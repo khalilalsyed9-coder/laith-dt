@@ -210,6 +210,12 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
 .lb-body.z img{max-width:none;max-height:none;width:220%;cursor:zoom-out}
 .lb-hint{color:#cbd5e1;text-align:center;font-size:12px;padding:4px}
 @media(max-width:768px){.top-actions{flex-wrap:wrap}}
+.chan-btn.sculpt{background:#0d9488}
+.ccard{display:flex;flex-direction:column;gap:10px}
+.ccard .chead{display:flex;gap:12px;align-items:center}
+.ccard .cthumb{width:84px;height:84px;border-radius:12px;object-fit:cover;background:#e9eef5;flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:32px}
+.ccard h3{margin:0 0 4px;color:var(--primary)}
+.ccard .cnt{font-size:12px;color:var(--muted,#64748b)}
 </style>
 </head>
 <body>
@@ -233,6 +239,7 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
         <span>واتساب</span>
       </a>
       <a class="chan-btn" href="https://whatsapp.com/channel/0029Vb9Up6H4IBhHAEI2k42L" target="_blank" rel="noopener">قناة المنصة 📢</a>
+      <a class="chan-btn sculpt" href="https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R" target="_blank" rel="noopener">قناة النحت 🦷</a>
       <button id="refreshBtn" class="refresh-btn hidden" disabled onclick="refreshData()">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="confirmLogout()">خروج</button>
     </div>
@@ -255,13 +262,13 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '4.0.0';
+const APP_CODE_VERSION = '5.0.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
 const INSTITUTES = ['معهد فلسطين التقاني والفني', 'معهد جامعة دمشق'];
 const BOTH = 'كلاهما';
-const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+const GEMINI_DEFAULT_MODEL = 'gemini-3-flash-preview';
 // هل يظهر هذا العنصر لمعهد الطالب؟ (معهده حصراً + المحتوى المشترك «كلاهما»)
 function instOk(x) {
   const i = x && x.institute;
@@ -304,6 +311,8 @@ const S = {
   quiz: null,
   cache: {}
 };
+/* ===== الذاكرة الفورية (0ms): تُجلب البيانات مرة واحدة وتُحفظ في الذاكرة وفي localStorage ===== */
+window.APP_CACHE = { student: {}, studentChanged: false, admin: {}, adminDone: {} };
 const A = { tab: 'users', subjects: [], quizzes: [], requests: [], users: [], notes: [], courses: [], results: [], builder: null, openSubject: null, resFilter: {year: '', semester: '', subject: ''} };
 
 /* ===== أدوات مساعدة ===== */
@@ -499,10 +508,12 @@ const FETCH = {
   wa: async () => qres(await sb.from('payment_settings').select('admin_whatsapp,year,semester,institute'))
 };
 async function dsGet(name, fetcher, imgFields) {
+  if (APP_CACHE.student[name] !== undefined) return { data: APP_CACHE.student[name], fromCache: false };
   if (isOnline()) {
     try {
       const data = await fetcher();
       offSave(name, data, imgFields);
+      APP_CACHE.student[name] = data;
       return { data: data, fromCache: false };
     } catch (e) {
       if (!isNetErr(e)) throw e;
@@ -511,7 +522,24 @@ async function dsGet(name, fetcher, imgFields) {
   }
   const c = offGet(name, null);
   if (c === null) throw new Error('OFFLINE_NO_CACHE');
+  APP_CACHE.student[name] = c;
   return { data: c, fromCache: true };
+}
+// تحميل النسخة المحفوظة في localStorage إلى الذاكرة فور فتح التطبيق (عرض فوري حتى قبل اكتمال الشبكة)
+function hydrateStudentCache() {
+  ['subjects', 'quizzes', 'notes', 'courses', 'payment_wa', 'results'].forEach(n => {
+    if (APP_CACHE.student[n] === undefined) { const c = offGet(n, null); if (c !== null) APP_CACHE.student[n] = c; }
+  });
+}
+// لا تُعرض شاشة «جاري التحميل» إلا إذا كانت البيانات غير موجودة في الذاكرة إطلاقاً
+function coldLoad(names) {
+  if (!names.every(n => APP_CACHE.student[n] !== undefined)) setApp(loadingHtml());
+}
+function rerenderIfChanged() {
+  if (!APP_CACHE.studentChanged) return;
+  APP_CACHE.studentChanged = false;
+  if (S.role === 'student' && S.user && S.user.status === 'active' && !S.quiz && S.qsub !== 'stars' && !$('modalRoot').innerHTML && !$('lbRoot').innerHTML &&
+    ['quizzes', 'notes', 'courses', 'results'].indexOf(S.tab) >= 0) renderStudent();
 }
 function offlineCard(what) {
   return '<div class="card center"><h2>📴 لا يوجد اتصال</h2><p class="muted">' + esc(what || 'هذه الصفحة') + ' تتطلب اتصالاً بالإنترنت. ستعمل تلقائياً فور عودة الاتصال.</p></div>';
@@ -578,7 +606,7 @@ async function flushOutbox() {
 
 /* ---- نتائج الطالب المحلية ---- */
 function resGet() { return offGet('results', []); }
-function resSet(a) { offSet('results', a); }
+function resSet(a) { offSet('results', a); APP_CACHE.student.results = a; }
 function rkey(r) { return r.year + '|' + r.semester + '|' + r.subject_name + '|' + r.quiz_title; }
 function sameQuiz(a, m) {
   return Number(a.year) === Number(m.year) && Number(a.semester) === Number(m.semester) && a.subject_name === m.subject_name && a.quiz_title === m.quiz_title;
@@ -589,13 +617,17 @@ function localAddResult(row, ts, pending) {
   resSet(a);
 }
 async function dsResults() {
+  if (APP_CACHE.student.results !== undefined) {
+    if (isOnline() && obGet().length) flushOutbox();
+    return { data: APP_CACHE.student.results, fromCache: false };
+  }
   if (isOnline()) {
     await flushOutbox();
     if (isOnline() && obGet().length === 0) {
       try {
         const r = await sb.from('quiz_results').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false });
         if (r.error) throw r.error;
-        offSet('results', r.data || []);
+        resSet(r.data || []);
         return { data: r.data || [], fromCache: false };
       } catch (e) { if (!isNetErr(e)) throw e; markOffline(); }
     }
@@ -647,7 +679,13 @@ async function onReconnect() {
   if (!S.quiz && !$('modalRoot').innerHTML && S.user.status === 'active' && ['quizzes', 'notes', 'courses', 'results'].indexOf(S.tab) >= 0) renderStudent();
 }
 async function pull(name, fetcher, img) {
-  try { const d = await fetcher(); offSave(name, d, img); return d; }
+  try {
+    const d = await fetcher(); offSave(name, d, img);
+    const prev = APP_CACHE.student[name];
+    if (prev !== undefined && hashStr(JSON.stringify(prev)) !== hashStr(JSON.stringify(d))) APP_CACHE.studentChanged = true;
+    APP_CACHE.student[name] = d;
+    return d;
+  }
   catch (e) { if (isNetErr(e)) throw e; console.error('pull ' + name, e); return null; }
 }
 async function syncAll() {
@@ -666,7 +704,7 @@ async function syncAll() {
     await pull('payment_wa', FETCH.wa);
     if (obGet().length === 0) {
       const r = await sb.from('quiz_results').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false });
-      if (r.error) { if (isNetErr(r.error)) throw r.error; } else offSet('results', r.data || []);
+      if (r.error) { if (isNetErr(r.error)) throw r.error; } else resSet(r.data || []);
     }
     offSet('meta', { ts: Date.now() });
   } catch (e) {
@@ -695,6 +733,7 @@ function confirmLogout() {
 function logout() {
   try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
   S.role = null; S.user = null; S.admin = null; S.quiz = null; S.payment = null; S.cache = {};
+  APP_CACHE.student = {}; APP_CACHE.admin = {}; APP_CACHE.adminDone = {}; APP_CACHE.studentChanged = false;
   document.body.classList.remove('solving');
   closeModal();
   stopVersionWatch();
@@ -909,8 +948,9 @@ async function showPayment(req, mode) {
 async function routeStudent() {
   $('logoutBtn').classList.remove('hidden');
   $('refreshBtn').classList.remove('hidden');
+  hydrateStudentCache();
   startVersionWatch();
-  setApp(loadingHtml());
+  if (APP_CACHE.student.subjects === undefined) setApp(loadingHtml());
   updateOfflineBadge();
   try {
     let online = isOnline();
@@ -983,7 +1023,7 @@ function studentHeaderCard() {
 
 async function studentQuizzes() {
   if (S.qsub === 'stars') return renderStars();
-  setApp(loadingHtml());
+  coldLoad(['subjects', 'quizzes']);
   try {
     const un = unlockedList(S.user);
     const sr = await dsGet('subjects', FETCH.subjects);
@@ -1156,7 +1196,7 @@ function renderQuizReview() {
 }
 
 async function studentResults() {
-  setApp(loadingHtml());
+  coldLoad(['results']);
   try {
     const rs = await dsResults();
     const data = rs.data || [];
@@ -1179,7 +1219,7 @@ async function studentResults() {
 }
 
 async function studentNotes() {
-  setApp(loadingHtml());
+  coldLoad(['notes', 'payment_wa']);
   try {
     const nr = await dsGet('notes', FETCH.notes, ['image_url']);
     const data = (nr.data || []).filter(instOk);
@@ -1209,32 +1249,25 @@ function openNote(id) {
 }
 
 async function studentCourses() {
-  setApp(loadingHtml());
+  coldLoad(['courses', 'payment_wa']);
   try {
     const cr = await dsGet('courses', FETCH.courses, ['image_urls']);
     await getContactWa();
-    const rs = await safeResults();
-    const last = {}; (rs.data || []).forEach(r => { const k = rkey(r); if (!last[k]) last[k] = r; });
     const list = (cr.data || []).filter(c => (!c.year || !c.semester || hasSem(S.user, c.year, c.semester)) && instOk(c));
-    S.cache.courses = list; S.cache.matches = [];
+    S.cache.courses = list;
     let html = '<div class="card"><h2>🎓 الدورات التدريبية</h2></div>';
     if (!list.length) html += '<div class="card center muted">لا توجد دورات حالياً لمعهدك.</div>';
     else html += '<div class="cgrid">';
     list.forEach(c => {
-      const imgs = Array.isArray(c.image_urls) ? c.image_urls : []; const n = Array.isArray(c.questions) ? c.questions.length : 0;
-      const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
-      const m = (c.year && c.semester) ? { year: c.year, semester: c.semester, subject_name: c.subject_name || 'دورة', quiz_title: 'دورة: ' + c.title, kind: 'course' } : null;
-      const r = m ? last[rkey(m)] : null;
+      const imgs = Array.isArray(c.image_urls) ? c.image_urls : [];
       const open = 'onclick="openCourse(\'' + c.id + '\')"';
-      html += '<div class="card">' + (imgs[0] ? '<img class="cth" src="' + esc(imgs[0]) + '" alt="" loading="lazy" ' + open + '>' : '<div class="cth ph" ' + open + '>🎓</div>') +
-        '<h3 style="margin:10px 0 4px">' + esc(c.title) + '</h3>' + (meta ? '<div class="small muted" style="margin-bottom:6px">' + esc(meta) + '</div>' : '') +
-        '<p class="clamp3" style="white-space:pre-wrap;margin:0 0 10px">' + esc(c.description || '') + '</p>' +
-        '<button class="btn ghost block" style="margin-bottom:8px" ' + open + '>عرض صور وتفاصيل الدورة 🖼️</button>' +
-        (n ? '<button class="btn block" style="margin-bottom:8px" onclick="startCourse(\'' + c.id + '\')">' + (r ? 'حلّ أسئلة الدورة مجدداً' : 'ابدأ حل أسئلة الدورة') + ' (' + n + ')</button>' : '') +
-        (r ? '<div class="small" style="margin-bottom:8px"><span class="badge green">آخر نتيجة: ' + r.score + ' / ' + r.total + '</span>' + (r._pending ? ' <span class="badge amber">⏳ بانتظار المزامنة</span>' : '') + '</div>' +
-          '<button class="btn orange block" style="margin-bottom:8px" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') +
+      html += '<div class="card ccard"><div class="chead">' +
+        (imgs[0] ? '<img class="cthumb" src="' + esc(imgs[0]) + '" alt="" loading="lazy" ' + open + '>' : '<div class="cthumb" ' + open + '>🎓</div>') +
+        '<div style="min-width:0"><h3>' + esc(c.title) + '</h3>' + (imgs.length ? '<div class="cnt">🖼️ ' + imgs.length + ' صورة</div>' : '') + '</div></div>' +
+        '<p class="clamp3" style="white-space:pre-wrap;margin:0">' + esc(c.description || '') + '</p>' +
+        '<button class="btn ghost block" ' + open + '>عرض صور وتفاصيل الدورة 🖼️</button>' +
         '<a class="btn wa block" target="_blank" rel="noopener" href="' +
-        esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">اشتراك عبر واتساب</a></div>';
+        esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">التسجيل عبر واتساب</a></div>';
     });
     if (list.length) html += '</div>';
     setApp(html);
@@ -1260,15 +1293,7 @@ function openCourse(id) {
     '<div id="galBox">' + galHtml() + '</div>' +
     '<p style="white-space:pre-wrap">' + esc(c.description || '') + '</p>' +
     '<div class="btn-row"><a class="btn wa block" target="_blank" rel="noopener" href="' +
-    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">اشتراك عبر واتساب</a></div>');
-}
-
-function startCourse(id) {
-  const c = (S.cache.courses || []).find(x => x.id === id);
-  if (!c || !Array.isArray(c.questions) || !c.questions.length) return;
-  S.quiz = { kind: 'course', id: 'c' + c.id, quiz: { title: c.title, questions: c.questions }, subject: { name: c.subject_name || 'دورة', year: c.year, semester: c.semester },
-    idx: 0, answers: new Array(c.questions.length).fill(null), shown: {}, done: false };
-  renderQuiz();
+    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">التسجيل عبر واتساب</a></div>');
 }
 
 async function studentActivate() {
@@ -1317,8 +1342,57 @@ async function submitActivate() {
 /* =====================================================
    لوحة المدير
    ===================================================== */
+/* ---- ذاكرة المدير: وعود مخزّنة لكل جدول، تُجلب مرة واحدة عند الدخول وتُحدَّث فقط عند التعديل ---- */
+const ADMIN_FETCH = {
+  requests: async () => qres(await sb.from('semester_requests').select('*').eq('status', 'pending').order('created_at')),
+  users: async () => qres(await sb.from('users').select('*').in('status', ['active', 'suspended']).order('created_at', { ascending: false })),
+  subjects: async () => qres(await sb.from('subjects').select('*').order('year').order('semester').order('name')),
+  quizzes: async () => qres(await sb.from('quizzes').select('*').order('title')),
+  notes: async () => qres(await sb.from('notes').select('*').order('title')),
+  courses: async () => qres(await sb.from('courses').select('*').order('title')),
+  payments: async () => qres(await sb.from('payment_settings').select('*')),
+  results: async () => qres(await sb.from('quiz_results').select('*').order('created_at', { ascending: false })),
+  drafts: async () => qres(await sb.from('draft_quizzes').select('*').order('created_at', { ascending: false }).order('position')),
+  keys: async () => qres(await sb.from('gemini_keys').select('*').order('created_at')),
+  model: async () => { const r = await sb.from('ai_settings').select('*').eq('id', 1).maybeSingle(); if (r.error) throw r.error; return (r.data && r.data.gemini_model) || GEMINI_DEFAULT_MODEL; }
+};
+const ADMIN_NEED = { users: ['requests', 'users'], quizzes: ['subjects', 'quizzes'], notes: ['notes'], courses: ['courses'], payment: ['payments'], results: ['results', 'subjects'], drafts: ['drafts'], gemini: ['keys', 'model'] };
+const ADMIN_EXT = { users: ['requests', 'users'], results: ['results'], drafts: ['drafts'], gemini: ['keys'] };
+function acGet(k) {
+  if (!APP_CACHE.admin[k]) {
+    const p = ADMIN_FETCH[k]();
+    APP_CACHE.admin[k] = p;
+    p.then(() => { APP_CACHE.adminDone[k] = true; }, () => { if (APP_CACHE.admin[k] === p) { delete APP_CACHE.admin[k]; delete APP_CACHE.adminDone[k]; } });
+  }
+  return APP_CACHE.admin[k];
+}
+// يمسح الجداول المعدَّلة ويعيد جلبها فوراً في الخلفية ليبقى ما في الذاكرة محدَّثاً
+function acBump() {
+  const ks = arguments.length ? Array.prototype.slice.call(arguments) : Object.keys(ADMIN_FETCH);
+  ks.forEach(k => { delete APP_CACHE.admin[k]; delete APP_CACHE.adminDone[k]; });
+  ks.forEach(k => { acGet(k).catch(() => {}); });
+}
+function acReady(keys) { return keys.every(k => APP_CACHE.adminDone[k]); }
+function preloadAdmin() { Object.keys(ADMIN_FETCH).forEach(k => { acGet(k).catch(() => {}); }); }
+// جداول يغيّرها الطلاب/البوت من الخارج: نعرض من الذاكرة فوراً ثم نتحقق بصمت ونحدّث العرض إن تغيّرت
+async function acRevalidate(tab) {
+  const ks = ADMIN_EXT[tab]; if (!ks) return;
+  let changed = false;
+  for (const k of ks) {
+    try {
+      const fresh = await ADMIN_FETCH[k]();
+      let old; try { old = await APP_CACHE.admin[k]; } catch (e) { old = undefined; }
+      if (old === undefined || hashStr(JSON.stringify(fresh)) !== hashStr(JSON.stringify(old))) { APP_CACHE.admin[k] = Promise.resolve(fresh); APP_CACHE.adminDone[k] = true; changed = true; }
+    } catch (e) {}
+  }
+  const ae = document.activeElement;
+  if (changed && A.tab === tab && !A.builder && !$('modalRoot').innerHTML && !(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) ADMIN_FN()[tab]();
+}
+function ADMIN_FN() { return { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, payment: adminPayment, results: adminResults, drafts: adminDrafts, gemini: adminGemini, settings: adminSettings }; }
+
 function enterAdmin() {
   stopVersionWatch();
+  preloadAdmin();
   $('refreshBtn').classList.add('hidden');
   $('logoutBtn').classList.remove('hidden');
   $('bottomNav').classList.add('hidden');
@@ -1327,10 +1401,10 @@ function enterAdmin() {
 }
 function renderAdmin() {
   const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['payment', 'الدفع'], ['results', 'النتائج'], ['drafts', 'الاختبارات المؤقتة 📝'], ['gemini', 'مفاتيح الذكاء الاصطناعي 🔑'], ['settings', 'الإعدادات']];
-  const tb = '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + loadingHtml() + '</div>';
+  const tb = '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + (acReady(ADMIN_NEED[A.tab] || []) ? '' : loadingHtml()) + '</div>';
   setApp(tb);
-  const fn = { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, payment: adminPayment, results: adminResults, drafts: adminDrafts, gemini: adminGemini, settings: adminSettings }[A.tab];
-  fn();
+  ADMIN_FN()[A.tab]();
+  acRevalidate(A.tab);
 }
 function adminTab(t) { A.tab = t; A.builder = null; renderAdmin(); }
 function body(html) { const b = $('adminBody'); if (b) b.innerHTML = html; }
@@ -1338,11 +1412,8 @@ function body(html) { const b = $('adminBody'); if (b) b.innerHTML = html; }
 /* ---- المستخدمون والطلبات ---- */
 async function adminUsers() {
   try {
-    const rq = await sb.from('semester_requests').select('*').eq('status', 'pending').order('created_at');
-    if (rq.error) throw rq.error;
-    const us = await sb.from('users').select('*').in('status', ['active', 'suspended']).order('created_at', { ascending: false });
-    if (us.error) throw us.error;
-    A.requests = rq.data || []; A.users = us.data || [];
+    const mem = await Promise.all([acGet('requests'), acGet('users')]);
+    A.requests = mem[0] || []; A.users = mem[1] || [];
     let html = '<div class="card"><h2>⏳ طلبات قيد المراجعة (' + A.requests.length + ')</h2>';
     if (!A.requests.length) html += '<p class="muted">لا توجد طلبات حالياً.</p>';
     else {
@@ -1418,7 +1489,7 @@ async function saveStudentPass(id) {
     const a = await sb.from('users').update({ password: p }).eq('id', id);
     if (a.error) throw a.error;
     await sb.from('semester_requests').update({ password: p }).eq('user_id', id);
-    closeModal(); toast('تم تغيير كلمة المرور', 'good'); adminUsers();
+    acBump('users', 'requests'); closeModal(); toast('تم تغيير كلمة المرور', 'good'); adminUsers();
   } catch (e) { dbErr(e); }
 }
 async function toggleStudent(id) {
@@ -1433,7 +1504,7 @@ async function resetStudentData(id) {
   if (!confirm('حذف جميع نتائج اختبارات الطالب «' + u.full_name + '» فقط؟\nسيبقى حسابه وكلمة مروره وفصوله المفعّلة كما هي.')) return;
   const { error } = await sb.from('quiz_results').delete().eq('user_id', id);
   if (error) return dbErr(error);
-  toast('تم تصفير نتائج الطالب', 'good');
+  acBump('results'); toast('تم تصفير نتائج الطالب', 'good');
 }
 async function deleteStudent(id) {
   const u = A.users.find(x => x.id === id); if (!u) return;
@@ -1443,18 +1514,15 @@ async function deleteStudent(id) {
     await sb.from('semester_requests').delete().eq('user_id', id);
     const { error } = await sb.from('users').delete().eq('id', id);
     if (error) throw error;
-    toast('تم حذف الطالب', 'good'); adminUsers();
+    acBump('users', 'requests', 'results'); toast('تم حذف الطالب', 'good'); adminUsers();
   } catch (e) { dbErr(e); }
 }
 
 /* ---- الاختبارات والمواد ---- */
 async function adminQuizzes() {
   try {
-    const s = await sb.from('subjects').select('*').order('year').order('semester').order('name');
-    if (s.error) throw s.error;
-    const q = await sb.from('quizzes').select('*').order('title');
-    if (q.error) throw q.error;
-    A.subjects = s.data || []; A.quizzes = q.data || [];
+    const mem = await Promise.all([acGet('subjects'), acGet('quizzes')]);
+    A.subjects = mem[0] || []; A.quizzes = mem[1] || [];
     if (A.builder) return renderBuilder();
     let html = '<div class="card"><h2>➕ إنشاء مادة / مجموعة</h2><div class="row">' +
       '<div style="flex:2 1 200px"><label>المعهد</label><select id="sj_inst" class="input">' + instAdminOptions('') + '</select></div>' +
@@ -1508,7 +1576,7 @@ function normQs(arr) {
   const qs = (Array.isArray(arr) ? arr : []).map(x => {
     const o = Array.isArray(x.options) ? x.options : [];
     const isTf = o.length === 2 && o[0] === 'صح' && o[1] === 'خطأ';
-    return { type: x.type || (isTf ? 'tf' : 'mcq'), question: x.question || '', options: o.slice(), correct_index: Number(x.correct_index) || 0, answer: x.answer || '', explanation: x.explanation || '' };
+    return { type: x.type || (isTf ? 'tf' : 'mcq'), question: x.question || '', options: o.slice(), correct_index: Number(x.correct_index) || 0, answer: x.answer || '', explanation: x.explanation || '', order_index: x.order_index, batch: x.batch };
   });
   return qs.length ? qs : [blankQuestion('mcq')];
 }
@@ -1519,11 +1587,6 @@ function newQuiz(subjectId) {
 function editQuiz(id) {
   const q = A.quizzes.find(x => x.id === id); if (!q) return;
   A.builder = { kind: 'quiz', id: q.id, subject_id: q.subject_id, institute: q.institute || BOTH, title: q.title, questions: normQs(q.questions) };
-  renderBuilder();
-}
-function editCourseQs(id) {
-  const c = A.courses.find(x => x.id === id); if (!c) return;
-  A.builder = { kind: 'course', id: c.id, subject_id: null, title: c.title, questions: normQs(c.questions) };
   renderBuilder();
 }
 function renderBuilder() {
@@ -1593,6 +1656,8 @@ async function saveQuiz() {
       if (opts.some(o => !o)) return errBox('bq_err', 'يوجد خيار فارغ في السؤال ' + (i + 1));
       item.options = opts; item.correct_index = q.correct_index;
     }
+    if (q.order_index) item.order_index = q.order_index;
+    if (q.batch) item.batch = q.batch;
     out.push(item);
   }
   $('bq_save').disabled = true;
@@ -1610,8 +1675,7 @@ async function saveQuiz() {
 /* ---- النوط ---- */
 async function adminNotes() {
   try {
-    const { data, error } = await sb.from('notes').select('*').order('title');
-    if (error) throw error;
+    const data = await acGet('notes');
     IMG.note = '';
     let html = '<div class="card"><h2>➕ إضافة نوطة</h2>' +
       '<label>المعهد</label><select id="nt_inst" class="input">' + instAdminOptions('') + '</select>' +
@@ -1648,37 +1712,30 @@ async function deleteNote(id) {
 /* ---- الدورات ---- */
 async function adminCourses() {
   try {
-    const { data, error } = await sb.from('courses').select('*').order('title');
-    if (error) throw error;
-    A.courses = data || []; IMG.course = [];
-    if (A.builder) return renderBuilder();
-    let html = '<div class="card"><h2>➕ إضافة دورة</h2>' +
+    A.courses = await acGet('courses') || []; IMG.course = [];
+    let html = '<div class="card"><h2>➕ إضافة دورة تدريبية (صور وشرح)</h2>' +
       '<label>المعهد</label><select id="cr_inst" class="input">' + instAdminOptions('') + '</select>' +
-      '<label>العنوان</label><input id="cr_title" class="input">' +
-      '<div class="row"><div><label>السنة (اختياري)</label><select id="cr_year" class="input">' + selectOptions(YEARS, '', 'عامة') + '</select></div>' +
-      '<div><label>الفصل (اختياري)</label><select id="cr_sem" class="input">' + selectOptions(SEMS, '', 'عامة') + '</select></div>' +
-      '<div style="flex:2 1 160px"><label>المادة (اختياري)</label><input id="cr_subj" class="input"></div></div>' +
+      '<label>عنوان الدورة</label><input id="cr_title" class="input">' +
       '<label>صور الدورة (رفع من الجهاز — يمكن اختيار عدة صور)</label><input type="file" accept="image/*" multiple class="input" onchange="handleImage(this,\'course\',\'cr_prev\',1000,0.75)"><div id="cr_prev" class="prev-box"></div>' +
-      '<label>الشرح</label><textarea id="cr_desc" class="input"></textarea>' +
-      '<p class="hint">بعد الإضافة اضغط «الأسئلة» لبناء بنك أسئلة الدورة (اختيار من متعدد / صح وخطأ / سؤال وجواب).</p>' +
+      '<label>شرح الدورة</label><textarea id="cr_desc" class="input"></textarea>' +
       '<div id="cr_err"></div><div class="btn-row"><button class="btn" onclick="addCourse()">إضافة</button></div></div>' +
       '<div class="card"><h2>🎓 الدورات الحالية</h2>';
     if (!A.courses.length) html += '<p class="muted">لا توجد دورات.</p>';
     A.courses.forEach(c => {
-      const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
-      html += '<div class="quiz-line"><div><b>' + esc(c.title) + '</b><div class="small muted">' + (meta ? esc(meta) + ' • ' : '') + (Array.isArray(c.questions) ? c.questions.length : 0) + ' سؤال • ' + (Array.isArray(c.image_urls) ? c.image_urls.length : 0) + ' صورة ' + instBadge(c) + '</div></div>' +
-        '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="editCourseQs(\'' + c.id + '\')">الأسئلة</button><button class="btn sm danger" onclick="deleteCourse(\'' + c.id + '\')">حذف</button></div></div>';
+      const imgs = Array.isArray(c.image_urls) ? c.image_urls : [];
+      html += '<div class="quiz-line"><div style="display:flex;gap:10px;align-items:center">' + (imgs[0] ? '<img src="' + esc(imgs[0]) + '" style="width:50px;height:50px;object-fit:cover;border-radius:8px" alt="">' : '') +
+        '<div><b>' + esc(c.title) + '</b><div class="small muted">' + imgs.length + ' صورة ' + instBadge(c) + '</div></div></div>' +
+        '<div class="btn-row" style="margin:0"><button class="btn sm danger" onclick="deleteCourse(\'' + c.id + '\')">حذف</button></div></div>';
     });
     html += '</div>';
     body(html);
   } catch (e) { dbErr(e); }
 }
 async function addCourse() {
-  const title = v('cr_title'); const year = parseInt(v('cr_year'), 10) || null; const semester = parseInt(v('cr_sem'), 10) || null;
+  const title = v('cr_title');
   if (!title) return errBox('cr_err', 'العنوان مطلوب');
   if (!v('cr_inst')) return errBox('cr_err', 'اختر المعهد');
-  if ((year && !semester) || (!year && semester)) return errBox('cr_err', 'اختر السنة والفصل معاً أو اتركهما «عامة»');
-  const { error } = await sb.from('courses').insert({ title, institute: v('cr_inst'), image_urls: IMG.course || [], description: v('cr_desc'), year: year, semester: semester, subject_name: v('cr_subj') || null, questions: [] });
+  const { error } = await sb.from('courses').insert({ title, institute: v('cr_inst'), image_urls: IMG.course || [], description: v('cr_desc'), year: null, semester: null, subject_name: null, questions: [] });
   if (error) return dbErr(error);
   bumpVersion(); toast('تمت الإضافة', 'good'); adminCourses();
 }
@@ -1695,12 +1752,15 @@ async function adminPayment() {
     if (!A.payYear) A.payYear = 1;
     if (!A.paySem) A.paySem = 1;
     if (!A.payInst) A.payInst = INSTITUTES[0];
-    const q = await sb.from('payment_settings').select('*').eq('institute', A.payInst).eq('year', A.payYear).eq('semester', A.paySem).limit(1);
-    if (q.error) throw q.error;
-    let ps = q.data && q.data[0];
+    const findPs = (all) => (all || []).find(x => x.institute === A.payInst && Number(x.year) === A.payYear && Number(x.semester) === A.paySem);
+    let ps = findPs(await acGet('payments'));
     if (!ps) {
-      const ins = await sb.from('payment_settings').insert({ institute: A.payInst, year: A.payYear, semester: A.paySem, sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA }).select().single();
-      if (ins.error) throw ins.error; ps = ins.data;
+      const ins = await sb.from('payment_settings').upsert({ institute: A.payInst, year: A.payYear, semester: A.paySem, sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA },
+        { onConflict: 'institute,year,semester', ignoreDuplicates: true });
+      if (ins.error) throw ins.error;
+      acBump('payments');
+      ps = findPs(await acGet('payments'));
+      if (!ps) throw new Error('تعذّر إنشاء إعدادات الدفع لهذا الفصل');
     }
     A.paymentId = ps.id;
     IMG.pay = ps.sham_cash_qr_url || '';
@@ -1726,9 +1786,10 @@ function changePayTarget(val) {
   const p = val.split('-'); A.payYear = parseInt(p[0], 10); A.paySem = parseInt(p[1], 10); adminPayment();
 }
 async function savePayment() {
-  const { error } = await sb.from('payment_settings').update({
+  const { error } = await sb.from('payment_settings').upsert({
+    institute: A.payInst, year: A.payYear, semester: A.paySem,
     sham_cash_qr_url: IMG.pay || '', sham_cash_code: v('ps_code'), subscription_price: fmtPrice(v('ps_price')), admin_whatsapp: v('ps_wa')
-  }).eq('id', A.paymentId);
+  }, { onConflict: 'institute,year,semester' });
   if (error) return dbErr(error);
   bumpVersion(); S.cache.contactWa = null;
   toast('تم حفظ إعدادات ' + semLabel(A.payYear, A.paySem), 'good'); adminPayment();
@@ -1737,12 +1798,11 @@ async function savePayment() {
 /* ---- الاختبارات المؤقتة (مسودة التدقيق) ---- */
 async function adminDrafts() {
   try {
-    const { data, error } = await sb.from('draft_quizzes').select('*').order('created_at', { ascending: false }).order('position');
-    if (error) throw error;
-    A.drafts = data || [];
+    A.drafts = await acGet('drafts') || [];
     const groups = {}, order = [];
     A.drafts.forEach(d => { const k = d.batch_id || ('t:' + d.title); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(d); });
-    A.draftGroups = order.map(k => groups[k]);
+    // ترتيب كل مجموعة حسب التسلسل الأصلي في المحاضرة (order_index)
+    A.draftGroups = order.map(k => groups[k].slice().sort((a, b) => draftOrder(a) - draftOrder(b)));
     let html = '<div class="card"><h2>📝 الاختبارات المؤقتة (مسودة التدقيق)</h2><p class="muted small">أسئلة ولّدها البوت من ملفات PDF. راجعها وعدّلها ثم انشرها (لا يراها الطلاب قبل النشر).</p></div>';
     if (!A.draftGroups.length) html += '<div class="card center muted">لا توجد أسئلة مؤقتة حالياً.</div>';
     A.draftGroups.forEach((g, gi) => {
@@ -1752,7 +1812,7 @@ async function adminDrafts() {
         '<div class="btn-row" style="margin:0 0 10px"><button class="btn sm ok" onclick="publishBatch(' + gi + ')">🚀 نشر المجموعة كلها</button><button class="btn sm danger" onclick="deleteBatch(' + gi + ')">🗑️ حذف المجموعة</button></div>';
       g.forEach((d, i) => {
         const q = d.question || {}; if (!Array.isArray(q.options)) q.options = [];
-        html += '<div class="qb"><div class="qh"><span>سؤال ' + (i + 1) + ' <span class="badge blue">' + (q.type === 'tf' ? 'صح/خطأ' : 'MCQ') + '</span></span></div>' +
+        html += '<div class="qb"><div class="qh"><span>سؤال ' + (draftOrder(d) || (i + 1)) + ' <span class="badge blue">' + (q.type === 'tf' ? 'صح/خطأ' : 'MCQ') + '</span></span></div>' +
           '<div style="font-weight:700;margin-bottom:6px">' + esc(q.question) + '</div>' + optsReview(q, null) +
           (q.explanation ? '<div class="small muted" style="margin:6px 0">💡 ' + esc(q.explanation) + '</div>' : '') +
           '<div class="btn-row" style="margin:6px 0 0"><button class="btn sm ghost" onclick="editDraft(\'' + d.id + '\')">تعديل السؤال ✏️</button>' +
@@ -1763,6 +1823,23 @@ async function adminDrafts() {
     });
     body(html);
   } catch (e) { dbErr(e, 'adminDrafts'); }
+}
+function draftOrder(d) {
+  const q = d && d.question || {};
+  const n = Number(q.order_index);
+  if (n > 0) return n;
+  return Number(d && d.position) + 1 || 0;
+}
+// يدمج الأسئلة الجديدة مع القديمة ويرتبها حسب order_index داخل كل ملف PDF (batch) بغضّ النظر عن ترتيب موافقة الأدمن
+function mergeOrdered(existing, incoming) {
+  const all = existing.concat(incoming), rank = {}; let n = 0;
+  const keyed = all.map((q, i) => {
+    const b = q && q.batch ? 'b:' + q.batch : 'p:' + i;
+    if (!(b in rank)) rank[b] = n++;
+    return { q: q, i: i, r: rank[b], o: Number(q && q.order_index) || 0 };
+  });
+  keyed.sort((a, b) => a.r - b.r || a.o - b.o || a.i - b.i);
+  return keyed.map(x => x.q);
 }
 function editDraft(id) {
   const d = A.drafts.find(x => x.id === id); if (!d) return;
@@ -1786,24 +1863,29 @@ async function saveDraftEdit() {
   q.question = q.question.trim(); q.options = q.options.map(o => String(o).trim()); q.explanation = String(q.explanation || '').trim();
   const { error } = await sb.from('draft_quizzes').update({ question: q }).eq('id', E.id);
   if (error) return dbErr(error);
-  closeModal(); toast('تم حفظ التعديل', 'good'); adminDrafts();
+  acBump('drafts'); closeModal(); toast('تم حفظ التعديل', 'good'); adminDrafts();
 }
 async function deleteDraft(id) {
   if (!confirm('حذف هذا السؤال؟')) return;
   const { error } = await sb.from('draft_quizzes').delete().eq('id', id);
   if (error) return dbErr(error);
-  toast('تم حذف السؤال'); adminDrafts();
+  acBump('drafts'); toast('تم حذف السؤال'); adminDrafts();
 }
 async function deleteBatch(gi) {
   const g = A.draftGroups[gi]; if (!g) return;
   if (!confirm('حذف جميع أسئلة «' + g[0].title + '» (' + g.length + ' سؤال)؟')) return;
   const { error } = await sb.from('draft_quizzes').delete().in('id', g.map(x => x.id));
   if (error) return dbErr(error);
-  toast('تم حذف المجموعة'); adminDrafts();
+  acBump('drafts'); toast('تم حذف المجموعة'); adminDrafts();
 }
-// ينقل الأسئلة إلى جدول الاختبارات أو الدورات الرسمي (حسب المعهد + السنة + الفصل + المادة + العنوان)
+// ينقل الأسئلة إلى جدول الاختبارات الرسمي (حسب المعهد + السنة + الفصل + المادة + العنوان) محفوظةً بترتيب المحاضرة الأصلي
 async function publishGroup(list) {
-  const d = list[0], inst = d.institute, qs = list.map(x => x.question);
+  const d = list[0], inst = d.institute;
+  const qs = list.slice().sort((a, b) => draftOrder(a) - draftOrder(b)).map(x => {
+    const q = Object.assign({}, x.question || {}, { order_index: draftOrder(x) });
+    if (x.batch_id) q.batch = x.batch_id;
+    return q;
+  });
   let subj = null;
   if (d.subject_id) { const r = await sb.from('subjects').select('*').eq('id', d.subject_id).maybeSingle(); if (r.error) throw r.error; subj = r.data; }
   if (!subj) {
@@ -1815,25 +1897,21 @@ async function publishGroup(list) {
       if (ins.error) throw ins.error; subj = ins.data;
     }
   }
-  const tbl = d.kind === 'course' ? 'courses' : 'quizzes';
-  let f = sb.from(tbl).select('id,questions').eq('title', d.title).in('institute', [inst, BOTH]);
-  f = d.kind === 'course' ? f.eq('subject_name', subj.name).eq('year', d.year).eq('semester', d.semester) : f.eq('subject_id', subj.id);
-  const fr = await f.limit(1); if (fr.error) throw fr.error;
+  const fr = await sb.from('quizzes').select('id,questions').eq('title', d.title).in('institute', [inst, BOTH]).eq('subject_id', subj.id).limit(1);
+  if (fr.error) throw fr.error;
   let row = fr.data && fr.data[0];
   if (!row) {
-    const base = d.kind === 'course'
-      ? { title: d.title, image_urls: [], description: '', year: d.year, semester: d.semester, subject_name: subj.name, institute: inst, questions: [] }
-      : { subject_id: subj.id, title: d.title, institute: inst, questions: [] };
-    const ins = await sb.from(tbl).insert(base).select('id,questions').single();
+    const ins = await sb.from('quizzes').insert({ subject_id: subj.id, title: d.title, institute: inst, questions: [] }).select('id,questions').single();
     if (ins.error) throw ins.error; row = ins.data;
   }
-  const next = (Array.isArray(row.questions) ? row.questions : []).concat(qs);
-  const up = await sb.from(tbl).update({ questions: next }).eq('id', row.id);
+  const next = mergeOrdered(Array.isArray(row.questions) ? row.questions : [], qs);
+  const up = await sb.from('quizzes').update({ questions: next }).eq('id', row.id);
   if (up.error) throw up.error;
   const del = await sb.from('draft_quizzes').delete().in('id', list.map(x => x.id));
   if (del.error) throw del.error;
+  acBump('drafts');
   bumpVersion();
-  toast('تم النشر إلى ' + (d.kind === 'course' ? 'الدورة' : 'الاختبار') + ' «' + d.title + '» — ' + subj.name + ' (' + next.length + ' سؤال)', 'good');
+  toast('تم النشر إلى الاختبار «' + d.title + '» — ' + subj.name + ' (' + next.length + ' سؤال بترتيب المحاضرة)', 'good');
 }
 async function publishDraft(id) {
   const d = A.drafts.find(x => x.id === id); if (!d) return;
@@ -1850,9 +1928,8 @@ const KEY_ST = { ok: ['green', 'صالح ✅'], quota: ['amber', 'انتهى ا�
 function maskKey(k) { k = String(k || ''); return k.length > 12 ? k.slice(0, 6) + '••••••' + k.slice(-4) : '••••••'; }
 async function adminGemini() {
   try {
-    const [k, m] = await Promise.all([sb.from('gemini_keys').select('*').order('created_at'), sb.from('ai_settings').select('*').eq('id', 1).maybeSingle()]);
-    if (k.error) throw k.error; if (m.error) throw m.error;
-    A.keys = k.data || []; A.model = (m.data && m.data.gemini_model) || GEMINI_DEFAULT_MODEL;
+    const mem = await Promise.all([acGet('keys'), acGet('model')]);
+    A.keys = mem[0] || []; A.model = mem[1] || GEMINI_DEFAULT_MODEL;
     const cur = A.keys.find(x => x.is_active);
     let html = '<div class="card"><h2>🔑 مفاتيح الذكاء الاصطناعي (Gemini API Vault)</h2>' +
       '<label>الموديل (يقرأ منه بوت تيليجرام تلقائياً)</label><div class="row" style="flex-wrap:nowrap"><input id="gm_model" class="input" dir="ltr" value="' + esc(A.model) + '">' +
@@ -1883,26 +1960,26 @@ async function saveModel() {
   const m = v('gm_model') || GEMINI_DEFAULT_MODEL;
   const { error } = await sb.from('ai_settings').upsert({ id: 1, gemini_model: m, updated_at: new Date().toISOString() });
   if (error) return dbErr(error);
-  toast('تم حفظ الموديل: ' + m, 'good'); adminGemini();
+  acBump('model'); toast('تم حفظ الموديل: ' + m, 'good'); adminGemini();
 }
 async function addKey() {
   const name = v('gk_name'), key = v('gk_key');
   if (!name || !key) return errBox('gk_err', 'أدخل اسم المفتاح والمفتاح نفسه');
   const { error } = await sb.from('gemini_keys').insert({ name: name, api_key: key, is_active: true });
   if (error) return dbErr(error);
-  toast('تمت إضافة المفتاح', 'good'); adminGemini();
+  acBump('keys'); toast('تمت إضافة المفتاح', 'good'); adminGemini();
 }
 async function toggleKey(id) {
   const x = A.keys.find(k => k.id === id); if (!x) return;
   const { error } = await sb.from('gemini_keys').update({ is_active: !x.is_active }).eq('id', id);
   if (error) return dbErr(error);
-  adminGemini();
+  acBump('keys'); adminGemini();
 }
 async function deleteKey(id) {
   if (!confirm('حذف هذا المفتاح؟')) return;
   const { error } = await sb.from('gemini_keys').delete().eq('id', id);
   if (error) return dbErr(error);
-  toast('تم حذف المفتاح'); adminGemini();
+  acBump('keys'); toast('تم حذف المفتاح'); adminGemini();
 }
 async function testGeminiKey(key, model) {
   try {
@@ -1923,14 +2000,17 @@ async function checkKeys() {
   if (!A.keys.length) return toast('لا توجد مفاتيح للفحص', 'bad');
   const b = $('gk_check'); if (b) { b.disabled = true; b.textContent = 'جاري الفحص...'; }
   const model = v('gm_model') || A.model || GEMINI_DEFAULT_MODEL;
-  let firstOk = null;
-  for (const k of A.keys) {
+  // فحص متوازٍ لكل المفاتيح في اللحظة نفسها (Promise.all) بدل التتابع
+  const results = await Promise.all(A.keys.map(async k => {
     const st = await testGeminiKey(k.api_key, model);
     const patch = { last_status: st, last_checked: new Date().toISOString() };
     if (st !== 'error') patch.is_active = st === 'ok';
     await sb.from('gemini_keys').update(patch).eq('id', k.id);
-    if (st === 'ok' && !firstOk) firstOk = k.name;
-  }
+    return { k: k, st: st };
+  }));
+  const okRes = results.find(r => r.st === 'ok');
+  const firstOk = okRes ? okRes.k.name : null;
+  acBump('keys');
   toast(firstOk ? 'المفتاح الصالح الآن: ' + firstOk : 'لا يوجد أي مفتاح صالح!', firstOk ? 'good' : 'bad');
   adminGemini();
 }
@@ -1938,13 +2018,9 @@ async function checkKeys() {
 /* ---- النتائج ---- */
 async function adminResults() {
   try {
-    const [r, s] = await Promise.all([
-      sb.from('quiz_results').select('*').order('created_at', { ascending: false }),
-      sb.from('subjects').select('name')
-    ]);
-    if (r.error) throw r.error; if (s.error) throw s.error;
-    A.results = r.data || [];
-    A.subjectNames = Array.from(new Set((s.data || []).map(x => x.name).concat(A.results.map(x => x.subject_name).filter(Boolean))));
+    const mem = await Promise.all([acGet('results'), acGet('subjects')]);
+    A.results = mem[0] || [];
+    A.subjectNames = Array.from(new Set((mem[1] || []).map(x => x.name).concat(A.results.map(x => x.subject_name).filter(Boolean))));
     renderResultsView();
   } catch (e) { dbErr(e); }
 }
@@ -2093,7 +2169,7 @@ async function unlockDevice(id) {
   if (!confirm('فك قفل الجهاز للطالب «' + u.full_name + '»؟ سيتمكن من الدخول من جهاز جديد.')) return;
   const { error } = await sb.from('users').update({ device_token: null }).eq('id', id);
   if (error) return dbErr(error);
-  toast('تم فك قفل الجهاز', 'good'); adminUsers();
+  acBump('users'); toast('تم فك قفل الجهاز', 'good'); adminUsers();
 }
 
 /* ===== نظام التحديث التلقائي (بدون أي تدخل من الأدمن) ===== */
@@ -2182,6 +2258,7 @@ async function checkVersion(forceCode) {
       if (sig !== null) lsSet(LS_SIG, sig);
       VW.syncedKey = r.ver + '|' + sig;
       await syncAll();
+      rerenderIfChanged();
     } else {
       if (seenV === null && r.ver !== null) lsSet(LS_DATA, r.ver);
       if (seenS === null && sig !== null) lsSet(LS_SIG, sig);
@@ -2238,6 +2315,7 @@ async function refreshData() {
 }
 // يرفع رقم إصدار البيانات بصمت بعد أي تعديل من الأدمن (لا يوجد زر ولا تدخل يدوي)
 async function bumpVersion() {
+  acBump('subjects', 'quizzes', 'notes', 'courses', 'payments', 'requests', 'users');
   try {
     const cur = await sb.from('app_version').select('version_number').eq('id', 1).maybeSingle();
     const next = (cur.data ? Number(cur.data.version_number) : 0) + 1;
