@@ -137,6 +137,46 @@ nav.bottom button.active .ic{transform:scale(1.15)}
 .spinner{display:inline-block;width:18px;height:18px;border:3px solid #cbd5e1;border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .loading{text-align:center;padding:40px}
+
+/* ===== v2: هوية رقمية + حركات + جوال ===== */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.75)}50%{box-shadow:0 0 0 9px rgba(245,158,11,0)}}
+header.top{background:linear-gradient(135deg,#0f2342,#1e3f6e 60%,#2a5798)}
+body{background:radial-gradient(1100px 480px at 90% -10%,#e3ecfa,transparent),var(--bg)}
+.card{border:1px solid rgba(30,63,110,.07);animation:slideUp .35s ease both}
+.tab,.btn,.opt,.item,.ico{transition:transform .15s,box-shadow .15s,background .15s,border-color .15s}
+.btn:active,.tab:active,.opt:active,.ico:active{transform:scale(.96)}
+.item:hover{transform:translateY(-3px)}
+.tab.active{background:linear-gradient(135deg,var(--primary),var(--primary-2))}
+.modal-bg{animation:fadeIn .2s ease}.modal{animation:slideUp .28s ease}
+.refresh-btn:disabled{background:rgba(255,255,255,.16);color:rgba(255,255,255,.5);cursor:not-allowed}
+.refresh-btn.glow{background:#f59e0b;color:#1b2433;animation:glow 1.3s infinite}
+.qz{padding:12px}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.qtitle{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qz .progress{margin:6px 0 10px;height:6px}
+.qrow{display:flex;gap:8px;align-items:flex-start}
+.qrow .qtext{flex:1;font-size:15px;margin:2px 0 10px;line-height:1.55}
+.qicons{display:flex;gap:4px;flex:none}
+.ico{border:0;background:#f1f4f8;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer;color:#94a3b8;padding:0}
+.ico.on{color:#f59e0b;background:#fef3c7}
+.qz .opt{padding:9px 12px;margin-bottom:6px;font-size:14px;line-height:1.45}
+.qz .btn-row{margin-top:8px}.qz .btn{padding:9px 14px}
+.ansbox{background:#ecfdf5;border:1.5px solid #86efac;border-radius:12px;padding:10px 12px;font-size:14px;animation:fadeIn .25s ease}
+body.solving main{padding-bottom:16px}
+@media(max-width:768px){
+  .top-in{flex-wrap:wrap;gap:8px;padding:8px 12px}
+  .brand{width:100%}
+  .brand>div{min-width:0;flex:1}
+  .brand h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small{font-size:11px}
+  .brand svg{width:34px;height:34px}
+  .top-actions{width:100%;gap:8px}
+  .top-actions>*{flex:1 1 0;justify-content:center;text-align:center;padding:8px 6px}
+  body.solving .top-actions,body.solving .brand small{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -159,7 +199,7 @@ nav.bottom button.active .ic{transform:scale(1.15)}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.600 15.100L2 22l5-1.300A10 10 0 1 0 12 2zm5.200 14.200c-.2.600-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.9 2.100c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l2 .9c.3.100.5.200.5.300.1.200.1.800-.1 1.400z"/></svg>
         <span>واتساب</span>
       </a>
-      <button id="refreshBtn" class="refresh-btn hidden" onclick="refreshData()">تحديث البيانات 🔄</button>
+      <button id="refreshBtn" class="refresh-btn hidden" disabled onclick="refreshData()">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="logout()">خروج</button>
     </div>
   </div>
@@ -178,12 +218,17 @@ nav.bottom button.active .ic{transform:scale(1.15)}
 const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
+// غيّر هذا الرقم عند كل تحديث للكود ليتفعّل زر «تحديث البيانات» عند الطلاب
+const APP_CODE_VERSION = '2.0.0';
+
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
 const INSTITUTES = ['معهد فلسطين التقاني والفني', 'معهد جامعة دمشق'];
 const YEARS = {1: 'السنة الأولى', 2: 'السنة الثانية'};
 const SEMS = {1: 'الفصل الأول', 2: 'الفصل الثاني'};
 const SESSION_KEY = 'quiz_platform_session_v1';
+const DEVICE_KEY = 'quiz_device_token_v1';
+const DEVICE_MSG = 'عذراً، هذا الحساب مرتبط بجهاز آخر! يمنع مشاركة الحسابات';
 const MIN_PASS = 8;
 
 let sb = null;
@@ -298,6 +343,7 @@ function saveSession() {
 function logout() {
   try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
   S.role = null; S.user = null; S.admin = null; S.quiz = null; S.payment = null; S.cache = {};
+  document.body.classList.remove('solving');
   stopVersionWatch();
   $('refreshBtn').classList.add('hidden');
   $('logoutBtn').classList.add('hidden');
@@ -365,6 +411,7 @@ async function doLogin() {
     if (!u.data || !u.data.length) { btn.disabled = false; return errBox('lg_err', 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     const user = u.data[0];
     if (user.status === 'suspended') { btn.disabled = false; return errBox('lg_err', 'تم إيقاف هذا الحساب. تواصل مع الإدارة عبر واتساب.'); }
+    if (!(await checkDevice(user))) { btn.disabled = false; toast(DEVICE_MSG, 'bad'); return errBox('lg_err', DEVICE_MSG); }
     S.role = 'student'; S.user = user; saveSession(); routeStudent();
   } catch (e) { btn.disabled = false; dbErr(e, 'login'); }
 }
@@ -420,7 +467,7 @@ async function submitRegister() {
     if (chk.data && chk.data.length) S.reg.username = await genUsername();
     const ins = await sb.from('users').insert({
       full_name: S.reg.name, username: S.reg.username, password: password, phone: phone,
-      institute: institute, status: 'pending', unlocked_semesters: []
+      institute: institute, status: 'pending', unlocked_semesters: [], device_token: getDeviceToken()
     }).select().single();
     if (ins.error) throw ins.error;
     const user = ins.data;
@@ -466,7 +513,7 @@ async function showPayment(req, mode) {
     '<h2>💳 الدفع عبر شام كاش</h2>' +
     '<p class="muted small">تم إرسال طلبك بنجاح لتفعيل: <b>' + esc(semLabel(req.year, req.semester)) + '</b></p>' +
     '<p class="muted small">المبلغ المطلوب تحويله</p>' +
-    '<div class="amount">' + (ps.subscription_price ? esc(ps.subscription_price) : '— (يحدده المدير)') + '</div>' +
+    '<div class="amount">' + (ps.subscription_price ? esc(fmtPrice(ps.subscription_price)) : '— (يحدده المدير)') + '</div>' +
     (ps.sham_cash_qr_url ? '<img class="qr" src="' + esc(ps.sham_cash_qr_url) + '" alt="باركود شام كاش">' : '<p class="muted">لم يتم رفع باركود بعد</p>') +
     (ps.sham_cash_code ? '<div class="code-box"><button class="btn sm ghost" onclick="copyText(S.payment.ps.sham_cash_code,\'تم نسخ الكود\')">نسخ الكود</button><b>' + esc(ps.sham_cash_code) + '</b></div>' : '') +
     '<div class="btn-row" style="flex-direction:column"><a class="btn wa block" href="' + esc(wa) + '" target="_blank" rel="noopener">إرسال إشعار الدفع عبر واتساب</a>' +
@@ -489,6 +536,7 @@ async function routeStudent() {
     if (!data) { toast('الحساب غير موجود', 'bad'); return logout(); }
     S.user = data;
     if (data.status === 'suspended') { toast('تم إيقاف هذا الحساب', 'bad'); return logout(); }
+    if (!(await checkDevice(data))) { toast(DEVICE_MSG, 'bad'); return logout(); }
     if (data.status === 'pending') return renderPending();
     S.tab = S.tab && ['quizzes', 'results', 'notes', 'courses', 'activate'].indexOf(S.tab) >= 0 ? S.tab : 'quizzes';
     renderStudent();
@@ -522,7 +570,7 @@ function renderStudent() {
   const bn = $('bottomNav');
   bn.innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'active' : '') + '" onclick="studentTab(\'' + n[0] + '\')"><span class="ic">' + n[1] + '</span>' + n[2] + '</button>').join('');
   bn.classList.remove('hidden');
-  S.quiz = null;
+  S.quiz = null; document.body.classList.remove('solving');
   if (S.tab === 'quizzes') return studentQuizzes();
   if (S.tab === 'results') return studentResults();
   if (S.tab === 'notes') return studentNotes();
@@ -536,6 +584,7 @@ function studentHeaderCard() {
 }
 
 async function studentQuizzes() {
+  if (S.qsub === 'stars') return renderStars();
   setApp(loadingHtml());
   try {
     const un = unlockedList(S.user);
@@ -549,7 +598,7 @@ async function studentQuizzes() {
       quizzes = qr.data || [];
     }
     S.cache.subs = subs; S.cache.quizzes = quizzes;
-    let html = studentHeaderCard();
+    let html = studentHeaderCard() + qsubTabs('list');
     if (!un.length) html += '<div class="warnbox">لا توجد فصول مفعّلة في حسابك حالياً. استخدم تبويب «تفعيل فصل».</div>';
     // تجميع حسب السنة والفصل
     const groups = {};
@@ -580,66 +629,114 @@ function startQuiz(id) {
   if (!q) return;
   const subj = (S.cache.subs || []).find(s => s.id === q.subject_id);
   if (!subj || !hasSem(S.user, subj.year, subj.semester)) return toast('هذا الاختبار غير متاح لحسابك', 'bad');
-  S.quiz = { quiz: q, subject: subj, idx: 0, answers: new Array(q.questions.length).fill(null), done: false };
+  S.quiz = { kind: 'quiz', id: q.id, quiz: q, subject: subj, idx: 0, answers: new Array(q.questions.length).fill(null), shown: {}, done: false };
   renderQuiz();
 }
 
-function renderQuiz() {
-  const Q = S.quiz; const qs = Q.quiz.questions; const cur = qs[Q.idx];
-  const pct = Math.round(((Q.idx + 1) / qs.length) * 100);
-  let html = '<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>' + esc(Q.quiz.title) + '</b><span class="badge blue">' + (Q.idx + 1) + ' / ' + qs.length + '</span></div>' +
-    '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
-    '<div class="qtext">' + esc(cur.question) + '</div>';
-  cur.options.forEach((o, i) => {
-    html += '<button class="opt ' + (Q.answers[Q.idx] === i ? 'sel' : '') + '" onclick="pickAnswer(' + i + ')">' + esc(o) + '</button>';
+let EXPL = [];
+function ex(t) { EXPL.push(t); return EXPL.length - 1; }
+function showExpl(t) { openModal('<h3>💡 شرح الإجابة</h3><p style="white-space:pre-wrap;margin:0 0 12px">' + esc(t) + '</p><button class="btn block" onclick="closeModal()">فهمت</button>'); }
+function starsKey() { return 'quiz_stars_' + (S.user ? S.user.id : 'x'); }
+function getStars() { try { return JSON.parse(localStorage.getItem(starsKey()) || '[]'); } catch (e) { return []; } }
+function setStars(a) { try { localStorage.setItem(starsKey(), JSON.stringify(a)); } catch (e) {} }
+function isStar(k) { return getStars().some(x => x.k === k); }
+function starBtn(i) {
+  const on = isStar(S.quiz.id + '#' + i);
+  return '<button id="st' + i + '" class="ico' + (on ? ' on' : '') + '" onclick="toggleStarQ(' + i + ')" aria-label="تمييز بنجمة">' + (on ? '★' : '☆') + '</button>';
+}
+function toggleStarQ(i) {
+  const Q = S.quiz, k = Q.id + '#' + i; let a = getStars(); const on = !a.some(x => x.k === k);
+  a = a.filter(x => x.k !== k); if (on) a.push({ k: k, title: Q.quiz.title, q: Q.quiz.questions[i] });
+  setStars(a);
+  const b = $('st' + i); if (b) { b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; }
+  toast(on ? 'أُضيف السؤال إلى المميزة ⭐' : 'أُزيل من المميزة', on ? 'good' : '');
+}
+function bulbBtn(q) { return q.explanation ? '<button class="ico" onclick="showExpl(EXPL[' + ex(q.explanation) + '])" aria-label="شرح">💡</button>' : ''; }
+function qsubTabs(cur) {
+  return '<div class="tabs" style="margin-bottom:8px"><button class="tab ' + (cur === 'list' ? 'active' : '') + '" onclick="S.qsub=\'list\';renderStudent()">📝 الاختبارات</button>' +
+    '<button class="tab ' + (cur === 'stars' ? 'active' : '') + '" onclick="S.qsub=\'stars\';renderStudent()">الأسئلة المميزة بنجمة ⭐</button></div>';
+}
+function optsReview(q, ua) {
+  if ((q.type || 'mcq') === 'qa') return '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + esc(q.answer || '') + '</div></div>';
+  const ca = Number(q.correct_index);
+  return q.options.map((o, j) => {
+    const cls = j === ca ? 'right' : (j === ua ? 'wrong' : '');
+    return '<div class="opt ' + cls + '" style="cursor:default">' + esc(o) + (j === ca ? ' ✔ (الإجابة الصحيحة)' : '') + (j === ua && j !== ca ? ' ✖ (إجابتك)' : '') + '</div>';
+  }).join('');
+}
+function renderStars() {
+  EXPL = []; const a = getStars();
+  let h = studentHeaderCard() + qsubTabs('stars');
+  if (!a.length) h += '<div class="card center muted">لم تميّز أي سؤال بعد. اضغط ☆ بجانب أي سؤال ليظهر هنا.</div>';
+  a.forEach((s, n) => {
+    h += '<div class="card qz"><div class="small muted">' + esc(s.title) + '</div><div class="qrow"><div class="qtext">' + esc(s.q.question) + '</div><div class="qicons">' + bulbBtn(s.q) +
+      '<button class="ico on" onclick="unstar(' + n + ')">★</button></div></div>' + optsReview(s.q, null) + '</div>';
   });
-  html += '<div class="btn-row">' +
-    '<button class="btn ghost" ' + (Q.idx === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">السابق</button>';
-  if (Q.idx < qs.length - 1) html += '<button class="btn" style="flex:1" onclick="quizMove(1)">التالي</button>';
-  else html += '<button class="btn ok" style="flex:1" onclick="finishQuiz()">إنهاء الاختبار</button>';
-  html += '</div><div class="btn-row"><button class="btn ghost sm" onclick="if(confirm(\'الخروج من الاختبار دون حفظ؟\'))renderStudent()">إلغاء الاختبار</button></div></div>';
-  setApp(html);
+  setApp(h);
+}
+function unstar(n) { const a = getStars(); a.splice(n, 1); setStars(a); renderStars(); }
+
+function renderQuiz() {
+  document.body.classList.add('solving'); $('bottomNav').classList.add('hidden'); EXPL = [];
+  const Q = S.quiz, qs = Q.quiz.questions, i = Q.idx, cur = qs[i], t = cur.type || 'mcq', ans = Q.answers[i];
+  const pct = Math.round(((i + 1) / qs.length) * 100);
+  const showBulb = cur.explanation && ((t === 'qa' && Q.shown[i]) || (t !== 'qa' && ans !== null));
+  let h = '<div class="card qz"><div class="qtop"><b class="qtitle">' + esc(Q.quiz.title) + '</b><span class="badge blue">' + (i + 1) + ' / ' + qs.length + '</span></div>' +
+    '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
+    '<div class="qrow"><div class="qtext">' + esc(cur.question) + '</div><div class="qicons">' + (showBulb ? bulbBtn(cur) : '') + starBtn(i) + '</div></div>';
+  if (t === 'qa') {
+    h += Q.shown[i] ? '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + esc(cur.answer || '') + '</div></div>'
+      : '<button class="btn block ghost" onclick="showQA()">إظهار الجواب</button>';
+  } else {
+    cur.options.forEach((o, j) => { h += '<button class="opt ' + (ans === j ? 'sel' : '') + '" onclick="pickAnswer(' + j + ')">' + esc(o) + '</button>'; });
+  }
+  h += '<div class="btn-row"><button class="btn ghost" ' + (i === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">السابق</button>' +
+    (i < qs.length - 1 ? '<button class="btn" style="flex:1" onclick="quizMove(1)">التالي</button>' : '<button class="btn ok" style="flex:1" onclick="finishQuiz()">إنهاء</button>') +
+    '<button class="btn ghost" aria-label="إلغاء" onclick="if(confirm(\'الخروج دون حفظ؟\'))renderStudent()">✕</button></div></div>';
+  setApp(h);
 }
 function pickAnswer(i) { S.quiz.answers[S.quiz.idx] = i; renderQuiz(); }
+function showQA() { S.quiz.shown[S.quiz.idx] = true; renderQuiz(); }
 function quizMove(d) { S.quiz.idx += d; renderQuiz(); }
 
 async function finishQuiz() {
-  const Q = S.quiz; const qs = Q.quiz.questions;
-  const unanswered = Q.answers.filter(a => a === null).length;
+  const Q = S.quiz, qs = Q.quiz.questions;
+  const gr = []; qs.forEach((q, i) => { if ((q.type || 'mcq') !== 'qa') gr.push(i); });
+  const unanswered = gr.filter(i => Q.answers[i] === null).length;
   if (unanswered && !confirm('لديك ' + unanswered + ' سؤال بدون إجابة. هل تريد الإنهاء؟')) return;
-  let score = 0;
-  qs.forEach((q, i) => { if (Q.answers[i] === Number(q.correct_index)) score++; });
+  let score = 0; gr.forEach(i => { if (Q.answers[i] === Number(qs[i].correct_index)) score++; });
+  Q.score = score; Q.total = gr.length;
+  const canSave = Q.total > 0 && (Q.kind !== 'course' || (Q.subject.year && Q.subject.semester));
   setApp(loadingHtml());
-  try {
-    const { error } = await sb.from('quiz_results').insert({
-      user_id: S.user.id, full_name: S.user.full_name, username: S.user.username,
-      year: Q.subject.year, semester: Q.subject.semester, subject_name: Q.subject.name,
-      quiz_title: Q.quiz.title, score: score, total: qs.length
-    });
-    if (error) throw error;
-  } catch (e) { dbErr(e, 'save result'); }
-  Q.done = true; Q.score = score;
+  if (canSave) {
+    try {
+      const { error } = await sb.from('quiz_results').insert({
+        user_id: S.user.id, full_name: S.user.full_name, username: S.user.username,
+        year: Q.subject.year, semester: Q.subject.semester, subject_name: Q.subject.name,
+        quiz_title: (Q.kind === 'course' ? 'دورة: ' : '') + Q.quiz.title, score: score, total: Q.total
+      });
+      if (error) throw error;
+    } catch (e) { dbErr(e, 'save result'); }
+  }
+  Q.done = true;
   renderQuizReview();
 }
 
 function renderQuizReview() {
-  const Q = S.quiz; const qs = Q.quiz.questions;
-  const pct = Math.round((Q.score / qs.length) * 100);
-  let html = '<div class="card center"><h2>نتيجتك</h2><div class="score-big">' + Q.score + ' / ' + qs.length + '</div>' +
-    '<div class="' + (pct >= 50 ? 'badge green' : 'badge red') + '">' + pct + '%</div></div>';
+  document.body.classList.remove('solving'); EXPL = [];
+  const Q = S.quiz, qs = Q.quiz.questions;
+  let h = '<div class="card center"><h2>' + (Q.total ? 'نتيجتك' : 'تمت المراجعة') + '</h2>';
+  if (Q.total) { const pct = Math.round((Q.score / Q.total) * 100); h += '<div class="score-big">' + Q.score + ' / ' + Q.total + '</div><div class="' + (pct >= 50 ? 'badge green' : 'badge red') + '">' + pct + '%</div>'; }
+  h += '</div>';
   qs.forEach((q, i) => {
-    const ua = Q.answers[i]; const ca = Number(q.correct_index);
-    html += '<div class="card"><div class="small muted">السؤال ' + (i + 1) + (ua === ca ? ' ✅' : ' ❌') + '</div><div class="qtext">' + esc(q.question) + '</div>';
-    q.options.forEach((o, j) => {
-      let cls = '';
-      if (j === ca) cls = 'right'; else if (j === ua) cls = 'wrong';
-      html += '<div class="opt ' + cls + '" style="cursor:default">' + esc(o) + (j === ca ? ' ✔ (الإجابة الصحيحة)' : '') + (j === ua && j !== ca ? ' ✖ (إجابتك)' : '') + '</div>';
-    });
-    if (ua === null) html += '<div class="small muted">لم تجب عن هذا السؤال</div>';
-    html += '</div>';
+    const t = q.type || 'mcq', ua = Q.answers[i];
+    const mark = t === 'qa' ? '' : (ua === Number(q.correct_index) ? ' ✅' : ' ❌');
+    h += '<div class="card qz"><div class="small muted">السؤال ' + (i + 1) + mark + '</div><div class="qrow"><div class="qtext">' + esc(q.question) + '</div><div class="qicons">' + bulbBtn(q) + starBtn(i) + '</div></div>' + optsReview(q, ua);
+    if (t !== 'qa' && ua === null) h += '<div class="small muted">لم تجب عن هذا السؤال</div>';
+    h += '</div>';
   });
-  html += '<div class="btn-row"><button class="btn block" onclick="S.tab=\'quizzes\';renderStudent()">العودة للاختبارات</button></div>';
-  setApp(html);
+  h += '<div class="btn-row"><button class="btn block" onclick="S.tab=(S.quiz.kind===\'course\'?\'courses\':\'quizzes\');renderStudent()">العودة</button></div>';
+  setApp(h);
 }
 
 async function studentResults() {
@@ -674,7 +771,7 @@ async function studentNotes() {
       html += '<div class="grid">';
       data.forEach(n => {
         html += '<div class="item" onclick="openNote(\'' + n.id + '\')">' + (n.image_url ? '<img src="' + esc(n.image_url) + '" alt="" loading="lazy">' : '') +
-          '<div class="b"><h4>' + esc(n.title) + '</h4>' + (n.price ? '<span class="price">' + esc(n.price) + '</span>' : '') + '</div></div>';
+          '<div class="b"><h4>' + esc(n.title) + '</h4>' + (n.price ? '<span class="price">' + esc(fmtPrice(n.price)) + '</span>' : '') + '</div></div>';
       });
       html += '</div>';
     }
@@ -685,7 +782,7 @@ function openNote(id) {
   const n = (S.cache.notes || []).find(x => x.id === id); if (!n) return;
   openModal((n.image_url ? '<img class="full" src="' + esc(n.image_url) + '" alt="">' : '') +
     '<h2 style="margin:0 0 8px;color:var(--primary)">' + esc(n.title) + '</h2>' +
-    (n.price ? '<div style="margin-bottom:10px"><span class="price" style="font-size:20px">السعر: ' + esc(n.price) + '</span></div>' : '') +
+    (n.price ? '<div style="margin-bottom:10px"><span class="price" style="font-size:20px">السعر: ' + esc(fmtPrice(n.price)) + '</span></div>' : '') +
     '<p style="white-space:pre-wrap">' + esc(n.description || '') + '</p>' +
     '<div class="btn-row"><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="' +
     esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بشراء نوطة: ' + n.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a>' +
@@ -698,18 +795,29 @@ async function studentCourses() {
     const { data, error } = await sb.from('courses').select('*').order('title');
     if (error) throw error;
     await getContactWa();
+    const list = (data || []).filter(c => !c.year || !c.semester || hasSem(S.user, c.year, c.semester));
+    S.cache.courses = list;
     let html = '<div class="card"><h2>🎓 الدورات التدريبية</h2></div>';
-    if (!data || !data.length) html += '<div class="card center muted">لا توجد دورات حالياً.</div>';
-    (data || []).forEach(c => {
-      const imgs = Array.isArray(c.image_urls) ? c.image_urls : [];
-      html += '<div class="card"><h3>' + esc(c.title) + '</h3>';
+    if (!list.length) html += '<div class="card center muted">لا توجد دورات حالياً.</div>';
+    list.forEach(c => {
+      const imgs = Array.isArray(c.image_urls) ? c.image_urls : []; const n = Array.isArray(c.questions) ? c.questions.length : 0;
+      const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
+      html += '<div class="card"><h3>' + esc(c.title) + '</h3>' + (meta ? '<div class="small muted" style="margin:-6px 0 8px">' + esc(meta) + '</div>' : '');
       imgs.forEach(u => { html += '<img src="' + esc(u) + '" alt="" loading="lazy" style="width:100%;border-radius:12px;margin-bottom:8px">'; });
       html += '<p style="white-space:pre-wrap">' + esc(c.description || '') + '</p>' +
+        (n ? '<button class="btn block" style="margin-bottom:8px" onclick="startCourse(\'' + c.id + '\')">ابدأ حل أسئلة الدورة (' + n + ')</button>' : '') +
         '<a class="btn wa block" target="_blank" rel="noopener" href="' +
         esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a></div>';
     });
     setApp(html);
   } catch (e) { dbErr(e); }
+}
+function startCourse(id) {
+  const c = (S.cache.courses || []).find(x => x.id === id);
+  if (!c || !Array.isArray(c.questions) || !c.questions.length) return;
+  S.quiz = { kind: 'course', id: 'c' + c.id, quiz: { title: c.title, questions: c.questions }, subject: { name: c.subject_name || 'دورة', year: c.year, semester: c.semester },
+    idx: 0, answers: new Array(c.questions.length).fill(null), shown: {}, done: false };
+  renderQuiz();
 }
 
 async function studentActivate() {
@@ -800,8 +908,9 @@ async function adminUsers() {
       html += '<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>كلمة المرور</th><th>الهاتف</th><th>الفصول المفعّلة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>';
       html += A.users.map(u => {
         return '<tr><td>' + esc(u.full_name) + '<div class="small muted">' + esc(u.institute || '') + '</div></td><td dir="ltr">' + esc(u.username) + '</td><td dir="ltr">' + esc(u.password) + '</td><td dir="ltr">' + esc(u.phone || '') + '</td>' +
-          '<td>' + semBadges(u) + '</td><td>' + (u.status === 'active' ? '<span class="badge green">فعّال</span>' : '<span class="badge red">موقوف</span>') + '</td>' +
+          '<td>' + semBadges(u) + '</td><td>' + (u.status === 'active' ? '<span class="badge green">فعّال</span>' : '<span class="badge red">موقوف</span>') + '<div class="small muted">' + (u.device_token ? '🔒 مرتبط بجهاز' : '🔓 غير مرتبط') + '</div></td>' +
           '<td><div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
+          '<button class="btn sm ghost" onclick="unlockDevice(\'' + u.id + '\')">فك قفل الجهاز 🔓</button>' +
           '<button class="btn sm orange" onclick="resetStudentData(\'' + u.id + '\')">تصفير بياناته</button>' +
           '<button class="btn sm slate" onclick="toggleStudent(\'' + u.id + '\')">' + (u.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
           '<button class="btn sm danger" onclick="deleteStudent(\'' + u.id + '\')">طرد/حذف</button></div></td></tr>';
@@ -937,47 +1046,64 @@ async function deleteQuiz(id) {
   toast('تم الحذف'); adminQuizzes();
 }
 function blankQuestion(type) {
-  return type === 'tf'
-    ? { type: 'tf', question: '', options: ['صح', 'خطأ'], correct_index: 0 }
-    : { type: 'mcq', question: '', options: ['', '', '', ''], correct_index: 0 };
+  const b = { type: type, question: '', options: ['', '', '', ''], correct_index: 0, answer: '', explanation: '' };
+  if (type === 'tf') b.options = ['صح', 'خطأ'];
+  if (type === 'qa') b.options = [];
+  return b;
+}
+function normQs(arr) {
+  const qs = (Array.isArray(arr) ? arr : []).map(x => {
+    const o = Array.isArray(x.options) ? x.options : [];
+    const isTf = o.length === 2 && o[0] === 'صح' && o[1] === 'خطأ';
+    return { type: x.type || (isTf ? 'tf' : 'mcq'), question: x.question || '', options: o.slice(), correct_index: Number(x.correct_index) || 0, answer: x.answer || '', explanation: x.explanation || '' };
+  });
+  return qs.length ? qs : [blankQuestion('mcq')];
 }
 function newQuiz(subjectId) {
-  A.builder = { id: null, subject_id: subjectId, title: '', questions: [blankQuestion('mcq')] };
+  A.builder = { kind: 'quiz', id: null, subject_id: subjectId, title: '', questions: [blankQuestion('mcq')] };
   renderBuilder();
 }
 function editQuiz(id) {
   const q = A.quizzes.find(x => x.id === id); if (!q) return;
-  const qs = (Array.isArray(q.questions) ? q.questions : []).map(x => {
-    const isTf = x.options && x.options.length === 2 && x.options[0] === 'صح' && x.options[1] === 'خطأ';
-    return { type: isTf ? 'tf' : 'mcq', question: x.question, options: x.options.slice(), correct_index: Number(x.correct_index) };
-  });
-  A.builder = { id: q.id, subject_id: q.subject_id, title: q.title, questions: qs.length ? qs : [blankQuestion('mcq')] };
+  A.builder = { kind: 'quiz', id: q.id, subject_id: q.subject_id, title: q.title, questions: normQs(q.questions) };
+  renderBuilder();
+}
+function editCourseQs(id) {
+  const c = A.courses.find(x => x.id === id); if (!c) return;
+  A.builder = { kind: 'course', id: c.id, subject_id: null, title: c.title, questions: normQs(c.questions) };
   renderBuilder();
 }
 function renderBuilder() {
-  const B = A.builder; const sj = A.subjects.find(s => s.id === B.subject_id);
-  let html = '<div class="card"><h2>' + (B.id ? '✏️ تعديل اختبار' : '🆕 اختبار جديد') + '</h2>' +
-    '<p class="small muted">المادة: <b>' + esc(sj ? sj.name + ' — ' + semLabel(sj.year, sj.semester) : '') + '</b></p>' +
-    '<label>عنوان الاختبار</label><input class="input" value="' + esc(B.title) + '" oninput="A.builder.title=this.value"></div>';
+  const B = A.builder, isC = B.kind === 'course'; const sj = A.subjects.find(s => s.id === B.subject_id);
+  let html = '<div class="card"><h2>' + (isC ? '🎓 أسئلة الدورة' : (B.id ? '✏️ تعديل اختبار' : '🆕 اختبار جديد')) + '</h2>' +
+    (isC ? '<p class="small muted">الدورة: <b>' + esc(B.title) + '</b></p>' :
+      '<p class="small muted">المادة: <b>' + esc(sj ? sj.name + ' — ' + semLabel(sj.year, sj.semester) : '') + '</b></p>' +
+      '<label>عنوان الاختبار</label><input class="input" value="' + esc(B.title) + '" oninput="A.builder.title=this.value">') + '</div>';
   B.questions.forEach((q, i) => {
+    const T = q.type;
     html += '<div class="qb"><div class="qh"><span>سؤال ' + (i + 1) + '</span><div class="btn-row" style="margin:0">' +
-      '<select class="input" style="width:auto;padding:5px 8px" onchange="setQType(' + i + ',this.value)"><option value="mcq"' + (q.type === 'mcq' ? ' selected' : '') + '>اختيار من متعدد</option><option value="tf"' + (q.type === 'tf' ? ' selected' : '') + '>صح / خطأ</option></select>' +
+      '<select class="input" style="width:auto;padding:5px 8px" onchange="setQType(' + i + ',this.value)">' +
+      [['mcq', 'اختيار من متعدد'], ['tf', 'صح / خطأ'], ['qa', 'سؤال وجواب']].map(o => '<option value="' + o[0] + '"' + (T === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
       '<button class="btn sm danger" onclick="removeQ(' + i + ')">حذف</button></div></div>' +
-      '<textarea class="input" placeholder="نص السؤال" oninput="A.builder.questions[' + i + '].question=this.value">' + esc(q.question) + '</textarea>' +
-      '<div class="small muted" style="margin:6px 0">الخيارات (حدد الإجابة الصحيحة):</div>';
-    q.options.forEach((o, j) => {
-      html += '<div class="optrow"><input type="radio" name="cor' + i + '" ' + (q.correct_index === j ? 'checked' : '') + ' onchange="A.builder.questions[' + i + '].correct_index=' + j + '">';
-      if (q.type === 'tf') html += '<span style="flex:1;font-weight:700">' + esc(o) + '</span>';
-      else html += '<input class="input" placeholder="الخيار ' + (j + 1) + '" value="' + esc(o) + '" oninput="A.builder.questions[' + i + '].options[' + j + ']=this.value">' +
-        (q.options.length > 2 ? '<button class="btn sm ghost" onclick="removeOpt(' + i + ',' + j + ')">✕</button>' : '');
-      html += '</div>';
-    });
-    if (q.type === 'mcq' && q.options.length < 6) html += '<button class="btn sm ghost" onclick="addOpt(' + i + ')">+ إضافة خيار</button>';
-    html += '</div>';
+      '<textarea class="input" placeholder="نص السؤال" oninput="A.builder.questions[' + i + '].question=this.value">' + esc(q.question) + '</textarea>';
+    if (T === 'qa') {
+      html += '<label>الجواب النموذجي (يظهر للطالب عند الضغط على «إظهار الجواب»)</label><textarea class="input" oninput="A.builder.questions[' + i + '].answer=this.value">' + esc(q.answer) + '</textarea>';
+    } else {
+      html += '<div class="small muted" style="margin:6px 0">الخيارات (حدد الإجابة الصحيحة):</div>';
+      q.options.forEach((o, j) => {
+        html += '<div class="optrow"><input type="radio" name="cor' + i + '" ' + (q.correct_index === j ? 'checked' : '') + ' onchange="A.builder.questions[' + i + '].correct_index=' + j + '">';
+        if (T === 'tf') html += '<span style="flex:1;font-weight:700">' + esc(o) + '</span>';
+        else html += '<input class="input" placeholder="الخيار ' + (j + 1) + '" value="' + esc(o) + '" oninput="A.builder.questions[' + i + '].options[' + j + ']=this.value">' +
+          (q.options.length > 2 ? '<button class="btn sm ghost" onclick="removeOpt(' + i + ',' + j + ')">✕</button>' : '');
+        html += '</div>';
+      });
+      if (T === 'mcq' && q.options.length < 6) html += '<button class="btn sm ghost" onclick="addOpt(' + i + ')">+ إضافة خيار</button>';
+    }
+    html += '<label>شرح/توضيح الإجابة (اختياري)</label><textarea class="input" style="min-height:56px" oninput="A.builder.questions[' + i + '].explanation=this.value">' + esc(q.explanation) + '</textarea></div>';
   });
   html += '<div class="card"><div class="btn-row" style="margin:0"><button class="btn ghost" onclick="addQ()">+ إضافة سؤال آخر</button>' +
-    '<button class="btn ok" style="flex:1" id="bq_save" onclick="saveQuiz()">حفظ الاختبار</button>' +
-    '<button class="btn ghost" onclick="A.builder=null;adminQuizzes()">إلغاء</button></div><div id="bq_err"></div></div>';
+    '<button class="btn ok" style="flex:1" id="bq_save" onclick="saveQuiz()">حفظ ' + (isC ? 'أسئلة الدورة' : 'الاختبار') + '</button>' +
+    '<button class="btn ghost" onclick="A.builder=null;' + (isC ? 'adminCourses()' : 'adminQuizzes()') + '">إلغاء</button></div><div id="bq_err"></div></div>';
   body(html);
 }
 function addQ() { A.builder.questions.push(blankQuestion('mcq')); renderBuilder(); }
@@ -986,7 +1112,8 @@ function removeQ(i) {
   A.builder.questions.splice(i, 1); renderBuilder();
 }
 function setQType(i, t) {
-  const old = A.builder.questions[i]; const nq = blankQuestion(t); nq.question = old.question;
+  const old = A.builder.questions[i]; const nq = blankQuestion(t);
+  nq.question = old.question; nq.explanation = old.explanation || ''; nq.answer = old.answer || '';
   A.builder.questions[i] = nq; renderBuilder();
 }
 function addOpt(i) { A.builder.questions[i].options.push(''); renderBuilder(); }
@@ -997,23 +1124,32 @@ function removeOpt(i, j) {
   renderBuilder();
 }
 async function saveQuiz() {
-  const B = A.builder;
-  if (!B.title.trim()) return errBox('bq_err', 'اكتب عنوان الاختبار');
+  const B = A.builder, isC = B.kind === 'course';
+  if (!isC && !B.title.trim()) return errBox('bq_err', 'اكتب عنوان الاختبار');
   const out = [];
   for (let i = 0; i < B.questions.length; i++) {
-    const q = B.questions[i];
+    const q = B.questions[i], t = q.type || 'mcq';
     if (!q.question.trim()) return errBox('bq_err', 'نص السؤال ' + (i + 1) + ' فارغ');
-    const opts = q.options.map(o => o.trim());
-    if (opts.some(o => !o)) return errBox('bq_err', 'يوجد خيار فارغ في السؤال ' + (i + 1));
-    out.push({ question: q.question.trim(), options: opts, correct_index: q.correct_index });
+    const item = { type: t, question: q.question.trim(), options: [], correct_index: 0, explanation: (q.explanation || '').trim() };
+    if (t === 'qa') {
+      if (!(q.answer || '').trim()) return errBox('bq_err', 'اكتب الجواب النموذجي للسؤال ' + (i + 1));
+      item.answer = q.answer.trim();
+    } else {
+      const opts = q.options.map(o => o.trim());
+      if (opts.some(o => !o)) return errBox('bq_err', 'يوجد خيار فارغ في السؤال ' + (i + 1));
+      item.options = opts; item.correct_index = q.correct_index;
+    }
+    out.push(item);
   }
   $('bq_save').disabled = true;
   try {
     let res;
-    if (B.id) res = await sb.from('quizzes').update({ title: B.title.trim(), questions: out }).eq('id', B.id);
+    if (isC) res = await sb.from('courses').update({ questions: out }).eq('id', B.id);
+    else if (B.id) res = await sb.from('quizzes').update({ title: B.title.trim(), questions: out }).eq('id', B.id);
     else res = await sb.from('quizzes').insert({ subject_id: B.subject_id, title: B.title.trim(), questions: out });
     if (res.error) throw res.error;
-    A.builder = null; toast('تم حفظ الاختبار', 'good'); adminQuizzes();
+    A.builder = null; toast('تم الحفظ', 'good');
+    if (isC) adminCourses(); else adminQuizzes();
   } catch (e) { $('bq_save').disabled = false; dbErr(e); }
 }
 
@@ -1027,13 +1163,13 @@ async function adminNotes() {
       '<label>العنوان</label><input id="nt_title" class="input">' +
       '<label>صورة النوطة (رفع من الجهاز)</label><input type="file" accept="image/*" class="input" onchange="handleImage(this,\'note\',\'nt_prev\',1000,0.78)"><div id="nt_prev" class="prev-box"></div>' +
       '<label>الشرح</label><textarea id="nt_desc" class="input"></textarea>' +
-      '<label>السعر</label><input id="nt_price" class="input" placeholder="مثال: 15000 ل.س">' +
+      '<label>السعر (بالليرة السورية الجديدة)</label><input id="nt_price" class="input" placeholder="مثال: 500 ل.س جديدة">' +
       '<div id="nt_err"></div><div class="btn-row"><button class="btn" onclick="addNote()">إضافة</button></div></div>' +
       '<div class="card"><h2>📚 النوط الحالية</h2>';
     if (!data || !data.length) html += '<p class="muted">لا توجد نوط.</p>';
     (data || []).forEach(n => {
       html += '<div class="quiz-line"><div style="display:flex;gap:10px;align-items:center">' + (n.image_url ? '<img src="' + esc(n.image_url) + '" style="width:50px;height:50px;object-fit:cover;border-radius:8px" alt="">' : '') +
-        '<div><b>' + esc(n.title) + '</b><div class="small muted">' + esc(n.price || '') + '</div></div></div><button class="btn sm danger" onclick="deleteNote(\'' + n.id + '\')">حذف</button></div>';
+        '<div><b>' + esc(n.title) + '</b><div class="small muted">' + esc(fmtPrice(n.price)) + '</div></div></div><button class="btn sm danger" onclick="deleteNote(\'' + n.id + '\')">حذف</button></div>';
     });
     html += '</div>';
     body(html);
@@ -1042,7 +1178,7 @@ async function adminNotes() {
 async function addNote() {
   const title = v('nt_title');
   if (!title) return errBox('nt_err', 'العنوان مطلوب');
-  const { error } = await sb.from('notes').insert({ title, image_url: IMG.note || '', description: v('nt_desc'), price: v('nt_price') });
+  const { error } = await sb.from('notes').insert({ title, image_url: IMG.note || '', description: v('nt_desc'), price: fmtPrice(v('nt_price')) });
   if (error) return dbErr(error);
   toast('تمت الإضافة', 'good'); adminNotes();
 }
@@ -1058,25 +1194,33 @@ async function adminCourses() {
   try {
     const { data, error } = await sb.from('courses').select('*').order('title');
     if (error) throw error;
-    IMG.course = [];
+    A.courses = data || []; IMG.course = [];
+    if (A.builder) return renderBuilder();
     let html = '<div class="card"><h2>➕ إضافة دورة</h2>' +
       '<label>العنوان</label><input id="cr_title" class="input">' +
+      '<div class="row"><div><label>السنة (اختياري)</label><select id="cr_year" class="input">' + selectOptions(YEARS, '', 'عامة') + '</select></div>' +
+      '<div><label>الفصل (اختياري)</label><select id="cr_sem" class="input">' + selectOptions(SEMS, '', 'عامة') + '</select></div>' +
+      '<div style="flex:2 1 160px"><label>المادة (اختياري)</label><input id="cr_subj" class="input"></div></div>' +
       '<label>صور الدورة (رفع من الجهاز — يمكن اختيار عدة صور)</label><input type="file" accept="image/*" multiple class="input" onchange="handleImage(this,\'course\',\'cr_prev\',1000,0.75)"><div id="cr_prev" class="prev-box"></div>' +
       '<label>الشرح</label><textarea id="cr_desc" class="input"></textarea>' +
+      '<p class="hint">بعد الإضافة اضغط «الأسئلة» لبناء بنك أسئلة الدورة (اختيار من متعدد / صح وخطأ / سؤال وجواب).</p>' +
       '<div id="cr_err"></div><div class="btn-row"><button class="btn" onclick="addCourse()">إضافة</button></div></div>' +
       '<div class="card"><h2>🎓 الدورات الحالية</h2>';
-    if (!data || !data.length) html += '<p class="muted">لا توجد دورات.</p>';
-    (data || []).forEach(c => {
-      html += '<div class="quiz-line"><div><b>' + esc(c.title) + '</b><div class="small muted">' + (Array.isArray(c.image_urls) ? c.image_urls.length : 0) + ' صورة</div></div><button class="btn sm danger" onclick="deleteCourse(\'' + c.id + '\')">حذف</button></div>';
+    if (!A.courses.length) html += '<p class="muted">لا توجد دورات.</p>';
+    A.courses.forEach(c => {
+      const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
+      html += '<div class="quiz-line"><div><b>' + esc(c.title) + '</b><div class="small muted">' + (meta ? esc(meta) + ' • ' : '') + (Array.isArray(c.questions) ? c.questions.length : 0) + ' سؤال • ' + (Array.isArray(c.image_urls) ? c.image_urls.length : 0) + ' صورة</div></div>' +
+        '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="editCourseQs(\'' + c.id + '\')">الأسئلة</button><button class="btn sm danger" onclick="deleteCourse(\'' + c.id + '\')">حذف</button></div></div>';
     });
     html += '</div>';
     body(html);
   } catch (e) { dbErr(e); }
 }
 async function addCourse() {
-  const title = v('cr_title');
+  const title = v('cr_title'); const year = parseInt(v('cr_year'), 10) || null; const semester = parseInt(v('cr_sem'), 10) || null;
   if (!title) return errBox('cr_err', 'العنوان مطلوب');
-  const { error } = await sb.from('courses').insert({ title, image_urls: IMG.course || [], description: v('cr_desc') });
+  if ((year && !semester) || (!year && semester)) return errBox('cr_err', 'اختر السنة والفصل معاً أو اتركهما «عامة»');
+  const { error } = await sb.from('courses').insert({ title, image_urls: IMG.course || [], description: v('cr_desc'), year: year, semester: semester, subject_name: v('cr_subj') || null, questions: [] });
   if (error) return dbErr(error);
   toast('تمت الإضافة', 'good'); adminCourses();
 }
@@ -1111,7 +1255,7 @@ async function adminPayment() {
       '<label>صورة باركود شام كاش (رفع من الجهاز)</label><input type="file" accept="image/*" class="input" onchange="handleImage(this,\'pay\',\'pay_prev\',900,0.85)">' +
       '<div id="pay_prev" class="prev-box">' + (ps.sham_cash_qr_url ? '<img src="' + esc(ps.sham_cash_qr_url) + '" alt="">' : '') + '</div>' +
       '<label>الكود الرقمي</label><input id="ps_code" class="input" dir="ltr" value="' + esc(ps.sham_cash_code || '') + '">' +
-      '<label>مبلغ الاشتراك لهذا الفصل</label><input id="ps_price" class="input" value="' + esc(ps.subscription_price || '') + '" placeholder="مثال: 50000 ل.س">' +
+      '<label>مبلغ الاشتراك لهذا الفصل (ل.س جديدة)</label><input id="ps_price" class="input" value="' + esc(ps.subscription_price || '') + '" placeholder="مثال: 500 ل.س جديدة">' +
       '<label>رقم واتساب استلام الإشعارات</label><input id="ps_wa" class="input" dir="ltr" value="' + esc(ps.admin_whatsapp || '') + '">' +
       '<div id="ps_err"></div><div class="btn-row"><button class="btn ok" onclick="savePayment()">حفظ إعدادات هذا الفصل</button></div></div>');
   } catch (e) { dbErr(e); }
@@ -1121,7 +1265,7 @@ function changePayTarget(val) {
 }
 async function savePayment() {
   const { error } = await sb.from('payment_settings').update({
-    sham_cash_qr_url: IMG.pay || '', sham_cash_code: v('ps_code'), subscription_price: v('ps_price'), admin_whatsapp: v('ps_wa')
+    sham_cash_qr_url: IMG.pay || '', sham_cash_code: v('ps_code'), subscription_price: fmtPrice(v('ps_price')), admin_whatsapp: v('ps_wa')
   }).eq('id', A.paymentId);
   if (error) return dbErr(error);
   S.cache.contactWa = null;
@@ -1253,8 +1397,45 @@ async function getContactWa() {
   return n;
 }
 
-/* ===== نظام نشر التحديثات ===== */
-const VW = { timer: null, known: null };
+/* ===== العملة: ل.س جديدة ===== */
+function fmtPrice(p) {
+  p = String(p || '').trim();
+  if (!p || !/\d/.test(p)) return p;
+  p = p.replace(/\s*(ل\s*\.?\s*س\s*\.?|ليرة(\s+سورية)?)(\s*جديدة)?\s*$/, '').trim();
+  return p ? p + ' ل.س جديدة' : '';
+}
+
+/* ===== قفل الجهاز (للطلاب فقط) ===== */
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, val) { try { localStorage.setItem(k, String(val)); } catch (e) {} }
+function getDeviceToken() {
+  let t = lsGet(DEVICE_KEY);
+  if (!t) {
+    t = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    lsSet(DEVICE_KEY, t);
+  }
+  return t;
+}
+async function checkDevice(user) {
+  const t = getDeviceToken();
+  if (user.device_token) return user.device_token === t;
+  const r = await sb.from('users').update({ device_token: t }).eq('id', user.id).is('device_token', null).select('device_token');
+  if (r.error) throw r.error;
+  if (r.data && r.data.length) { user.device_token = t; return true; }
+  const c = await sb.from('users').select('device_token').eq('id', user.id).maybeSingle();
+  return !!(c.data && c.data.device_token === t);
+}
+async function unlockDevice(id) {
+  const u = A.users.find(x => x.id === id); if (!u) return;
+  if (!confirm('فك قفل الجهاز للطالب «' + u.full_name + '»؟ سيتمكن من الدخول من جهاز جديد.')) return;
+  const { error } = await sb.from('users').update({ device_token: null }).eq('id', id);
+  if (error) return dbErr(error);
+  toast('تم فك قفل الجهاز', 'good'); adminUsers();
+}
+
+/* ===== نظام التحديث الذكي ===== */
+const VW = { timer: null, latest: null };
+const LS_DATA = 'quiz_data_version_seen', LS_CODE = 'quiz_code_version_seen';
 async function fetchVersion() {
   try {
     const { data, error } = await sb.from('app_version').select('version_number').eq('id', 1).maybeSingle();
@@ -1262,40 +1443,43 @@ async function fetchVersion() {
     return Number(data.version_number);
   } catch (e) { return null; }
 }
-async function startVersionWatch() {
-  if (VW.timer) return;
-  VW.timer = setInterval(checkVersion, 15000);
-  VW.known = await fetchVersion();
-}
-function stopVersionWatch() {
-  if (VW.timer) clearInterval(VW.timer);
-  VW.timer = null; VW.known = null;
-  const b = $('updateBanner'); if (b) b.classList.add('hidden');
+function setPending(on) {
+  const b = $('refreshBtn'), bn = $('updateBanner');
+  if (b) { b.disabled = !on; b.classList.toggle('glow', !!on); }
+  if (bn) {
+    if (on) bn.style.top = (document.querySelector('header.top').offsetHeight) + 'px';
+    bn.classList.toggle('hidden', !on);
+  }
 }
 async function checkVersion() {
   if (S.role !== 'student') return;
   const ver = await fetchVersion();
-  if (ver === null) return;
-  if (VW.known === null) { VW.known = ver; return; }
-  if (ver > VW.known) {
-    VW.known = ver;
-    $('updateBanner').classList.remove('hidden');
-    softRefresh();
-  }
+  if (ver !== null) { VW.latest = ver; if (lsGet(LS_DATA) === null) lsSet(LS_DATA, ver); }
+  if (lsGet(LS_CODE) === null) lsSet(LS_CODE, APP_CODE_VERSION);
+  const dataNew = ver !== null && ver > Number(lsGet(LS_DATA));
+  const codeNew = lsGet(LS_CODE) !== APP_CODE_VERSION;
+  setPending(dataNew || codeNew);
 }
-function softRefresh() {
-  // تحديث المحتوى تلقائياً دون مقاطعة اختبار جارٍ أو شاشة الدفع
-  if (S.role !== 'student' || S.quiz || $('bottomNav').classList.contains('hidden')) return;
-  S.cache = {};
-  routeStudent();
+function startVersionWatch() {
+  if (VW.timer) return;
+  VW.timer = setInterval(checkVersion, 15000);
+  checkVersion();
+}
+function stopVersionWatch() {
+  if (VW.timer) clearInterval(VW.timer);
+  VW.timer = null; VW.latest = null;
+  setPending(false);
 }
 async function refreshData() {
+  const b = $('refreshBtn'); if (b && b.disabled) return;
   toast('جاري تحديث البيانات...');
+  if (VW.latest !== null) lsSet(LS_DATA, VW.latest);
+  lsSet(LS_CODE, APP_CODE_VERSION);
   S.cache = {};
   try {
     if (window.caches && caches.keys) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
   } catch (e) {}
-  location.reload(true);
+  location.reload();
 }
 async function publishUpdate() {
   if (!confirm('نشر تحديث جديد لجميع الطلاب؟')) return;
