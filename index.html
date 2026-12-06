@@ -54,6 +54,12 @@ textarea.input{min-height:80px;resize:vertical}
 .btn.ghost{background:#eef2f7;color:var(--primary)}
 .btn.ghost:hover{background:#e0e7f0}
 .btn.ok{background:var(--ok)}.btn.danger{background:var(--bad)}.btn.warn{background:var(--warn)}.btn.wa{background:var(--wa)}
+.btn.orange{background:#f97316}.btn.orange:hover{background:#ea580c}
+.btn.slate{background:#475569}.btn.slate:hover{background:#334155}
+.btn.publish{background:linear-gradient(135deg,#f59e0b,#ea580c);font-size:16px;padding:14px 18px;box-shadow:0 4px 14px rgba(234,88,12,.35)}
+.refresh-btn{background:#f59e0b;color:#1b2433;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
+#updateBanner{position:sticky;top:62px;z-index:39;background:#ea580c;color:#fff;text-align:center;padding:10px 14px;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.2)}
+.prev-box img{max-width:100%;max-height:200px;border-radius:12px;margin:6px 6px 0 0;border:1px solid var(--line)}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .muted{color:var(--muted)}
 .small{font-size:13px}
@@ -153,10 +159,12 @@ nav.bottom button.active .ic{transform:scale(1.15)}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.600 15.100L2 22l5-1.300A10 10 0 1 0 12 2zm5.200 14.200c-.2.600-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.9 2.100c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l2 .9c.3.100.5.200.5.300.1.200.1.800-.1 1.400z"/></svg>
         <span>واتساب</span>
       </a>
+      <button id="refreshBtn" class="refresh-btn hidden" onclick="refreshData()">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="logout()">خروج</button>
     </div>
   </div>
 </header>
+<div id="updateBanner" class="hidden" onclick="refreshData()">يتوفر تحديث جديد من الإدارة! اضغط هنا للتحديث الآن</div>
 
 <main id="app"><div class="loading"><span class="spinner"></span></div></main>
 <nav class="bottom hidden" id="bottomNav"></nav>
@@ -167,8 +175,8 @@ nav.bottom button.active .ic{transform:scale(1.15)}
 /* =====================================================
    إعدادات Supabase — ضع بيانات مشروعك هنا
    ===================================================== */
-const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
+const SUPABASE_URL = 'PUT_YOUR_SUPABASE_URL_HERE';
+const SUPABASE_ANON_KEY = 'PUT_YOUR_SUPABASE_ANON_KEY_HERE';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -289,7 +297,9 @@ function saveSession() {
 }
 function logout() {
   try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-  S.role = null; S.user = null; S.admin = null; S.quiz = null; S.payment = null;
+  S.role = null; S.user = null; S.admin = null; S.quiz = null; S.payment = null; S.cache = {};
+  stopVersionWatch();
+  $('refreshBtn').classList.add('hidden');
   $('logoutBtn').classList.add('hidden');
   $('bottomNav').classList.add('hidden');
   renderAuth('login');
@@ -320,6 +330,7 @@ async function boot() {
 function renderAuth(tab) {
   $('bottomNav').classList.add('hidden');
   $('logoutBtn').classList.add('hidden');
+  $('refreshBtn').classList.add('hidden');
   const isLogin = tab !== 'register';
   let html = '<div class="auth-wrap"><div class="card">' +
     '<div class="auth-tabs"><button class="' + (isLogin ? 'active' : '') + '" onclick="renderAuth(\'login\')">تسجيل الدخول</button>' +
@@ -384,7 +395,7 @@ async function renderRegStep2() {
     '<div class="row" style="flex-wrap:nowrap"><input id="rg_user" class="input" readonly dir="ltr" value="' + esc(S.reg.username) + '">' +
     '<button class="btn ghost" style="flex:none" onclick="copyText(S.reg.username,\'تم نسخ اسم المستخدم\')">نسخ اسم المستخدم</button></div>' +
     '<label>كلمة المرور (8 خانات على الأقل)</label><input id="rg_pass" type="password" class="input" dir="ltr" autocomplete="new-password">' +
-    '<label>رقم الهاتف</label><input id="rg_phone" type="tel" class="input" dir="ltr" placeholder="09xxxxxxxx">' +
+    '<label>رقم الهاتف (يبدأ بـ 09 — 10 أرقام)</label><input id="rg_phone" type="tel" inputmode="numeric" maxlength="10" class="input" dir="ltr" placeholder="09xxxxxxxx">' +
     '<label>المعهد</label><select id="rg_inst" class="input">' + instituteOptions('') + '</select>' +
     '<label>السنة الدراسية</label><select id="rg_year" class="input">' + selectOptions(YEARS, '', 'اختر السنة') + '</select>' +
     '<label>الفصل الدراسي</label><select id="rg_sem" class="input">' + selectOptions(SEMS, '', 'اختر الفصل') + '</select>' +
@@ -394,10 +405,10 @@ async function renderRegStep2() {
 }
 
 async function submitRegister() {
-  const password = $('rg_pass').value; const phone = v('rg_phone');
+  const password = $('rg_pass').value; const phone = toLatinDigits(v('rg_phone'));
   const institute = v('rg_inst'); const year = parseInt(v('rg_year'), 10); const semester = parseInt(v('rg_sem'), 10);
   if (password.length < MIN_PASS) return errBox('rg_err', 'كلمة المرور يجب ألا تقل عن ' + MIN_PASS + ' خانات');
-  if (!phone || phone.replace(/\D/g, '').length < 7) return errBox('rg_err', 'أدخل رقم هاتف صحيح');
+  if (!/^09\d{8}$/.test(phone)) return errBox('rg_err', 'رقم الهاتف غير صحيح: يجب أن يبدأ بـ 09 ويتكون من 10 أرقام بالضبط (مثال: 0935706565)');
   if (!institute) return errBox('rg_err', 'اختر المعهد');
   if (!year) return errBox('rg_err', 'اختر السنة الدراسية');
   if (!semester) return errBox('rg_err', 'اختر الفصل الدراسي');
@@ -427,18 +438,19 @@ async function submitRegister() {
 /* =====================================================
    شاشة الدفع (شام كاش)
    ===================================================== */
-async function getPaymentSettings() {
-  const { data, error } = await sb.from('payment_settings').select('*').limit(1);
+async function getPaymentSettings(year, semester) {
+  const { data, error } = await sb.from('payment_settings').select('*').eq('year', year).eq('semester', semester).limit(1);
   if (error) throw error;
   return (data && data[0]) || { sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA };
 }
 
 async function showPayment(req, mode) {
   $('logoutBtn').classList.remove('hidden');
+  $('refreshBtn').classList.remove('hidden');
   $('bottomNav').classList.add('hidden');
   setApp(loadingHtml());
   let ps;
-  try { ps = await getPaymentSettings(); } catch (e) { dbErr(e); return; }
+  try { ps = await getPaymentSettings(req.year, req.semester); } catch (e) { dbErr(e); return; }
   S.payment = { ps: ps, req: req, mode: mode };
   const msg = 'السلام عليكم، قمت بتحويل مبلغ الاشتراك عبر شام كاش.\n' +
     'الاسم الكامل: ' + req.full_name + '\n' +
@@ -468,6 +480,8 @@ async function showPayment(req, mode) {
    ===================================================== */
 async function routeStudent() {
   $('logoutBtn').classList.remove('hidden');
+  $('refreshBtn').classList.remove('hidden');
+  startVersionWatch();
   setApp(loadingHtml());
   try {
     const { data, error } = await sb.from('users').select('*').eq('id', S.user.id).maybeSingle();
@@ -653,6 +667,7 @@ async function studentNotes() {
     const { data, error } = await sb.from('notes').select('*').order('title');
     if (error) throw error;
     S.cache.notes = data || [];
+    await getContactWa();
     let html = '<div class="card"><h2>📚 النوط</h2><p class="muted small">اضغط على أي نوطة لعرض التفاصيل.</p></div>';
     if (!data || !data.length) html += '<div class="card center muted">لا توجد نوط حالياً.</div>';
     else {
@@ -672,7 +687,8 @@ function openNote(id) {
     '<h2 style="margin:0 0 8px;color:var(--primary)">' + esc(n.title) + '</h2>' +
     (n.price ? '<div style="margin-bottom:10px"><span class="price" style="font-size:20px">السعر: ' + esc(n.price) + '</span></div>' : '') +
     '<p style="white-space:pre-wrap">' + esc(n.description || '') + '</p>' +
-    '<div class="btn-row">' + (n.buy_link ? '<a class="btn ok" style="flex:1" target="_blank" rel="noopener" href="' + esc(n.buy_link) + '">شراء / تواصل</a>' : '') +
+    '<div class="btn-row"><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="' +
+    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بشراء نوطة: ' + n.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a>' +
     '<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>');
 }
 
@@ -681,6 +697,7 @@ async function studentCourses() {
   try {
     const { data, error } = await sb.from('courses').select('*').order('title');
     if (error) throw error;
+    await getContactWa();
     let html = '<div class="card"><h2>🎓 الدورات التدريبية</h2></div>';
     if (!data || !data.length) html += '<div class="card center muted">لا توجد دورات حالياً.</div>';
     (data || []).forEach(c => {
@@ -688,7 +705,8 @@ async function studentCourses() {
       html += '<div class="card"><h3>' + esc(c.title) + '</h3>';
       imgs.forEach(u => { html += '<img src="' + esc(u) + '" alt="" loading="lazy" style="width:100%;border-radius:12px;margin-bottom:8px">'; });
       html += '<p style="white-space:pre-wrap">' + esc(c.description || '') + '</p>' +
-        (c.register_link ? '<a class="btn block" target="_blank" rel="noopener" href="' + esc(c.register_link) + '">التسجيل في الدورة</a>' : '') + '</div>';
+        '<a class="btn wa block" target="_blank" rel="noopener" href="' +
+        esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a></div>';
     });
     setApp(html);
   } catch (e) { dbErr(e); }
@@ -739,6 +757,8 @@ async function submitActivate() {
    لوحة المدير
    ===================================================== */
 function enterAdmin() {
+  stopVersionWatch();
+  $('refreshBtn').classList.add('hidden');
   $('logoutBtn').classList.remove('hidden');
   $('bottomNav').classList.add('hidden');
   A.tab = 'users';
@@ -746,7 +766,8 @@ function enterAdmin() {
 }
 function renderAdmin() {
   const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['payment', 'الدفع'], ['results', 'النتائج'], ['settings', 'الإعدادات']];
-  const tb = '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + loadingHtml() + '</div>';
+  const tb = '<div class="card" style="padding:12px"><button class="btn publish block" onclick="publishUpdate()">نشر تحديث جديد للطلاب 🔄</button></div>' +
+    '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + loadingHtml() + '</div>';
   setApp(tb);
   const fn = { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, payment: adminPayment, results: adminResults, settings: adminSettings }[A.tab];
   fn();
@@ -781,7 +802,8 @@ async function adminUsers() {
         return '<tr><td>' + esc(u.full_name) + '<div class="small muted">' + esc(u.institute || '') + '</div></td><td dir="ltr">' + esc(u.username) + '</td><td dir="ltr">' + esc(u.password) + '</td><td dir="ltr">' + esc(u.phone || '') + '</td>' +
           '<td>' + semBadges(u) + '</td><td>' + (u.status === 'active' ? '<span class="badge green">فعّال</span>' : '<span class="badge red">موقوف</span>') + '</td>' +
           '<td><div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
-          '<button class="btn sm warn" onclick="toggleStudent(\'' + u.id + '\')">' + (u.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
+          '<button class="btn sm orange" onclick="resetStudentData(\'' + u.id + '\')">تصفير بياناته</button>' +
+          '<button class="btn sm slate" onclick="toggleStudent(\'' + u.id + '\')">' + (u.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
           '<button class="btn sm danger" onclick="deleteStudent(\'' + u.id + '\')">طرد/حذف</button></div></td></tr>';
       }).join('');
       html += '</tbody></table></div>';
@@ -844,6 +866,13 @@ async function toggleStudent(id) {
   const { error } = await sb.from('users').update({ status: ns }).eq('id', id);
   if (error) return dbErr(error);
   toast(ns === 'active' ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب', 'good'); adminUsers();
+}
+async function resetStudentData(id) {
+  const u = A.users.find(x => x.id === id); if (!u) return;
+  if (!confirm('حذف جميع نتائج اختبارات الطالب «' + u.full_name + '» فقط؟\nسيبقى حسابه وكلمة مروره وفصوله المفعّلة كما هي.')) return;
+  const { error } = await sb.from('quiz_results').delete().eq('user_id', id);
+  if (error) return dbErr(error);
+  toast('تم تصفير نتائج الطالب', 'good');
 }
 async function deleteStudent(id) {
   const u = A.users.find(x => x.id === id); if (!u) return;
@@ -993,12 +1022,12 @@ async function adminNotes() {
   try {
     const { data, error } = await sb.from('notes').select('*').order('title');
     if (error) throw error;
+    IMG.note = '';
     let html = '<div class="card"><h2>➕ إضافة نوطة</h2>' +
       '<label>العنوان</label><input id="nt_title" class="input">' +
-      '<label>رابط الصورة</label><input id="nt_img" class="input" dir="ltr" placeholder="https://...">' +
+      '<label>صورة النوطة (رفع من الجهاز)</label><input type="file" accept="image/*" class="input" onchange="handleImage(this,\'note\',\'nt_prev\',1000,0.78)"><div id="nt_prev" class="prev-box"></div>' +
       '<label>الشرح</label><textarea id="nt_desc" class="input"></textarea>' +
-      '<div class="row"><div><label>السعر</label><input id="nt_price" class="input" placeholder="مثال: 15000 ل.س"></div>' +
-      '<div><label>رابط الشراء</label><input id="nt_link" class="input" dir="ltr" placeholder="https://..."></div></div>' +
+      '<label>السعر</label><input id="nt_price" class="input" placeholder="مثال: 15000 ل.س">' +
       '<div id="nt_err"></div><div class="btn-row"><button class="btn" onclick="addNote()">إضافة</button></div></div>' +
       '<div class="card"><h2>📚 النوط الحالية</h2>';
     if (!data || !data.length) html += '<p class="muted">لا توجد نوط.</p>';
@@ -1013,7 +1042,7 @@ async function adminNotes() {
 async function addNote() {
   const title = v('nt_title');
   if (!title) return errBox('nt_err', 'العنوان مطلوب');
-  const { error } = await sb.from('notes').insert({ title, image_url: v('nt_img'), description: v('nt_desc'), price: v('nt_price'), buy_link: v('nt_link') });
+  const { error } = await sb.from('notes').insert({ title, image_url: IMG.note || '', description: v('nt_desc'), price: v('nt_price') });
   if (error) return dbErr(error);
   toast('تمت الإضافة', 'good'); adminNotes();
 }
@@ -1029,11 +1058,11 @@ async function adminCourses() {
   try {
     const { data, error } = await sb.from('courses').select('*').order('title');
     if (error) throw error;
+    IMG.course = [];
     let html = '<div class="card"><h2>➕ إضافة دورة</h2>' +
       '<label>العنوان</label><input id="cr_title" class="input">' +
-      '<label>روابط الصور (رابط في كل سطر)</label><textarea id="cr_imgs" class="input" dir="ltr" placeholder="https://..."></textarea>' +
+      '<label>صور الدورة (رفع من الجهاز — يمكن اختيار عدة صور)</label><input type="file" accept="image/*" multiple class="input" onchange="handleImage(this,\'course\',\'cr_prev\',1000,0.75)"><div id="cr_prev" class="prev-box"></div>' +
       '<label>الشرح</label><textarea id="cr_desc" class="input"></textarea>' +
-      '<label>رابط التسجيل</label><input id="cr_link" class="input" dir="ltr" placeholder="https://...">' +
       '<div id="cr_err"></div><div class="btn-row"><button class="btn" onclick="addCourse()">إضافة</button></div></div>' +
       '<div class="card"><h2>🎓 الدورات الحالية</h2>';
     if (!data || !data.length) html += '<p class="muted">لا توجد دورات.</p>';
@@ -1047,8 +1076,7 @@ async function adminCourses() {
 async function addCourse() {
   const title = v('cr_title');
   if (!title) return errBox('cr_err', 'العنوان مطلوب');
-  const imgs = $('cr_imgs').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
-  const { error } = await sb.from('courses').insert({ title, image_urls: imgs, description: v('cr_desc'), register_link: v('cr_link') });
+  const { error } = await sb.from('courses').insert({ title, image_urls: IMG.course || [], description: v('cr_desc') });
   if (error) return dbErr(error);
   toast('تمت الإضافة', 'good'); adminCourses();
 }
@@ -1059,30 +1087,45 @@ async function deleteCourse(id) {
   toast('تم الحذف'); adminCourses();
 }
 
-/* ---- إعدادات الدفع ---- */
+/* ---- إعدادات الدفع (لكل سنة + فصل) ---- */
 async function adminPayment() {
   try {
-    let ps = await getPaymentSettings();
-    if (!ps.id) {
-      const ins = await sb.from('payment_settings').insert({ sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA }).select().single();
+    if (!A.payYear) A.payYear = 1;
+    if (!A.paySem) A.paySem = 1;
+    const q = await sb.from('payment_settings').select('*').eq('year', A.payYear).eq('semester', A.paySem).limit(1);
+    if (q.error) throw q.error;
+    let ps = q.data && q.data[0];
+    if (!ps) {
+      const ins = await sb.from('payment_settings').insert({ year: A.payYear, semester: A.paySem, sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA }).select().single();
       if (ins.error) throw ins.error; ps = ins.data;
     }
     A.paymentId = ps.id;
+    IMG.pay = ps.sham_cash_qr_url || '';
+    let opts = '';
+    [1, 2].forEach(y => [1, 2].forEach(se => {
+      opts += '<option value="' + y + '-' + se + '"' + (y === A.payYear && se === A.paySem ? ' selected' : '') + '>' + esc(semLabel(y, se)) + '</option>';
+    }));
     body('<div class="card"><h2>💳 إعدادات الدفع (شام كاش)</h2>' +
-      '<label>رابط صورة باركود شام كاش</label><input id="ps_qr" class="input" dir="ltr" value="' + esc(ps.sham_cash_qr_url || '') + '">' +
-      (ps.sham_cash_qr_url ? '<img class="qr" src="' + esc(ps.sham_cash_qr_url) + '" alt="">' : '') +
+      '<label>اختر السنة والفصل</label><select class="input" onchange="changePayTarget(this.value)">' + opts + '</select>' +
+      '<p class="small muted">الإعدادات أدناه خاصة بـ: <b>' + esc(semLabel(A.payYear, A.paySem)) + '</b> فقط.</p>' +
+      '<label>صورة باركود شام كاش (رفع من الجهاز)</label><input type="file" accept="image/*" class="input" onchange="handleImage(this,\'pay\',\'pay_prev\',900,0.85)">' +
+      '<div id="pay_prev" class="prev-box">' + (ps.sham_cash_qr_url ? '<img src="' + esc(ps.sham_cash_qr_url) + '" alt="">' : '') + '</div>' +
       '<label>الكود الرقمي</label><input id="ps_code" class="input" dir="ltr" value="' + esc(ps.sham_cash_code || '') + '">' +
-      '<label>قيمة الاشتراك</label><input id="ps_price" class="input" value="' + esc(ps.subscription_price || '') + '" placeholder="مثال: 50000 ل.س">' +
+      '<label>مبلغ الاشتراك لهذا الفصل</label><input id="ps_price" class="input" value="' + esc(ps.subscription_price || '') + '" placeholder="مثال: 50000 ل.س">' +
       '<label>رقم واتساب استلام الإشعارات</label><input id="ps_wa" class="input" dir="ltr" value="' + esc(ps.admin_whatsapp || '') + '">' +
-      '<div id="ps_err"></div><div class="btn-row"><button class="btn ok" onclick="savePayment()">حفظ الإعدادات</button></div></div>');
+      '<div id="ps_err"></div><div class="btn-row"><button class="btn ok" onclick="savePayment()">حفظ إعدادات هذا الفصل</button></div></div>');
   } catch (e) { dbErr(e); }
+}
+function changePayTarget(val) {
+  const p = val.split('-'); A.payYear = parseInt(p[0], 10); A.paySem = parseInt(p[1], 10); adminPayment();
 }
 async function savePayment() {
   const { error } = await sb.from('payment_settings').update({
-    sham_cash_qr_url: v('ps_qr'), sham_cash_code: v('ps_code'), subscription_price: v('ps_price'), admin_whatsapp: v('ps_wa')
+    sham_cash_qr_url: IMG.pay || '', sham_cash_code: v('ps_code'), subscription_price: v('ps_price'), admin_whatsapp: v('ps_wa')
   }).eq('id', A.paymentId);
   if (error) return dbErr(error);
-  toast('تم حفظ إعدادات الدفع', 'good'); adminPayment();
+  S.cache.contactWa = null;
+  toast('تم حفظ إعدادات ' + semLabel(A.payYear, A.paySem), 'good'); adminPayment();
 }
 
 /* ---- النتائج ---- */
@@ -1151,6 +1194,119 @@ async function resetPlatform() {
     const c = await sb.from('users').delete().neq('id', nil); if (c.error) throw c.error;
     toast('تم تصفير بيانات المنصة', 'good');
   } catch (e) { dbErr(e); }
+}
+
+/* ===== أدوات الصور (ضغط عبر Canvas وحفظ Base64) ===== */
+const IMG = {};
+function toLatinDigits(str) {
+  return String(str || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+}
+function compressImage(file, maxDim, quality) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('تعذر قراءة الملف'));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => reject(new Error('ملف الصورة غير صالح'));
+      im.onload = () => {
+        const sc = Math.min(1, maxDim / Math.max(im.width, im.height));
+        const w = Math.max(1, Math.round(im.width * sc)); const h = Math.max(1, Math.round(im.height * sc));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(im, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', quality));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function handleImage(input, key, prevId, maxDim, quality) {
+  const files = Array.from(input.files || []);
+  if (!files.length) return;
+  const prev = $(prevId);
+  if (prev) prev.innerHTML = '<span class="spinner"></span>';
+  try {
+    if (input.multiple) {
+      IMG[key] = [];
+      for (const f of files) IMG[key].push(await compressImage(f, maxDim, quality));
+      if (prev) prev.innerHTML = IMG[key].map(u => '<img src="' + u + '" alt="">').join('');
+    } else {
+      IMG[key] = await compressImage(files[0], maxDim, quality);
+      if (prev) prev.innerHTML = '<img src="' + IMG[key] + '" alt="">';
+    }
+  } catch (e) { if (prev) prev.innerHTML = ''; toast(e.message || 'فشل معالجة الصورة', 'bad'); }
+}
+
+/* ===== رقم واتساب التواصل ===== */
+async function getContactWa() {
+  if (S.cache.contactWa) return S.cache.contactWa;
+  let n = SITE_WA;
+  try {
+    const { data } = await sb.from('payment_settings').select('admin_whatsapp,year,semester');
+    const rows = (data || []).filter(r => r.admin_whatsapp);
+    const pref = S.user ? rows.find(r => hasSem(S.user, r.year, r.semester)) : null;
+    n = (pref || rows[0] || {}).admin_whatsapp || SITE_WA;
+  } catch (e) { console.error(e); }
+  S.cache.contactWa = n;
+  return n;
+}
+
+/* ===== نظام نشر التحديثات ===== */
+const VW = { timer: null, known: null };
+async function fetchVersion() {
+  try {
+    const { data, error } = await sb.from('app_version').select('version_number').eq('id', 1).maybeSingle();
+    if (error || !data) return null;
+    return Number(data.version_number);
+  } catch (e) { return null; }
+}
+async function startVersionWatch() {
+  if (VW.timer) return;
+  VW.timer = setInterval(checkVersion, 15000);
+  VW.known = await fetchVersion();
+}
+function stopVersionWatch() {
+  if (VW.timer) clearInterval(VW.timer);
+  VW.timer = null; VW.known = null;
+  const b = $('updateBanner'); if (b) b.classList.add('hidden');
+}
+async function checkVersion() {
+  if (S.role !== 'student') return;
+  const ver = await fetchVersion();
+  if (ver === null) return;
+  if (VW.known === null) { VW.known = ver; return; }
+  if (ver > VW.known) {
+    VW.known = ver;
+    $('updateBanner').classList.remove('hidden');
+    softRefresh();
+  }
+}
+function softRefresh() {
+  // تحديث المحتوى تلقائياً دون مقاطعة اختبار جارٍ أو شاشة الدفع
+  if (S.role !== 'student' || S.quiz || $('bottomNav').classList.contains('hidden')) return;
+  S.cache = {};
+  routeStudent();
+}
+async function refreshData() {
+  toast('جاري تحديث البيانات...');
+  S.cache = {};
+  try {
+    if (window.caches && caches.keys) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+  } catch (e) {}
+  location.reload(true);
+}
+async function publishUpdate() {
+  if (!confirm('نشر تحديث جديد لجميع الطلاب؟')) return;
+  try {
+    const cur = await sb.from('app_version').select('*').eq('id', 1).maybeSingle();
+    if (cur.error) throw cur.error;
+    const next = (cur.data ? Number(cur.data.version_number) : 0) + 1;
+    const r = await sb.from('app_version').upsert({ id: 1, version_number: next, updated_at: new Date().toISOString() });
+    if (r.error) throw r.error;
+    toast('تم إرسال التحديث لجميع الطلاب بنجاح', 'good');
+  } catch (e) { dbErr(e, 'publishUpdate'); }
 }
 
 /* ===== تشغيل ===== */
