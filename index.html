@@ -56,7 +56,6 @@ textarea.input{min-height:80px;resize:vertical}
 .btn.ok{background:var(--ok)}.btn.danger{background:var(--bad)}.btn.warn{background:var(--warn)}.btn.wa{background:var(--wa)}
 .btn.orange{background:#f97316}.btn.orange:hover{background:#ea580c}
 .btn.slate{background:#475569}.btn.slate:hover{background:#334155}
-.btn.publish{background:linear-gradient(135deg,#f59e0b,#ea580c);font-size:16px;padding:14px 18px;box-shadow:0 4px 14px rgba(234,88,12,.35)}
 .refresh-btn{background:#f59e0b;color:#1b2433;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
 #updateBanner{position:sticky;top:62px;z-index:39;background:#ea580c;color:#fff;text-align:center;padding:10px 14px;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.2)}
 .prev-box img{max-width:100%;max-height:200px;border-radius:12px;margin:6px 6px 0 0;border:1px solid var(--line)}
@@ -177,6 +176,10 @@ body.solving main{padding-bottom:16px}
   body.solving .top-actions,body.solving .brand small{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== v3: وضع عدم الاتصال + تحديث تلقائي ===== */
+#offlineBadge{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:92%;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;background:#334155;color:#fff;padding:8px 14px;border-radius:14px;font-size:12px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);text-align:center;line-height:1.55}
+body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
+.quiz-line.wrap{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -200,15 +203,16 @@ body.solving main{padding-bottom:16px}
         <span>واتساب</span>
       </a>
       <button id="refreshBtn" class="refresh-btn hidden" disabled onclick="refreshData()">تحديث البيانات 🔄</button>
-      <button id="logoutBtn" class="logout-btn hidden" onclick="logout()">خروج</button>
+      <button id="logoutBtn" class="logout-btn hidden" onclick="confirmLogout()">خروج</button>
     </div>
   </div>
 </header>
-<div id="updateBanner" class="hidden" onclick="refreshData()">يتوفر تحديث جديد من الإدارة! اضغط هنا للتحديث الآن</div>
+<div id="updateBanner" class="hidden" onclick="refreshData()">يتوفر تحديث جديد! اضغط هنا للتحديث الآن</div>
 
 <main id="app"><div class="loading"><span class="spinner"></span></div></main>
 <nav class="bottom hidden" id="bottomNav"></nav>
 <div id="modalRoot"></div>
+<div id="offlineBadge" class="hidden"></div>
 <div id="toast" class="hidden"></div>
 
 <script>
@@ -218,8 +222,8 @@ body.solving main{padding-bottom:16px}
 const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
-// غيّر هذا الرقم عند كل تحديث للكود ليتفعّل زر «تحديث البيانات» عند الطلاب
-const APP_CODE_VERSION = '2.0.0';
+// يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
+const APP_CODE_VERSION = '3.0.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -233,9 +237,21 @@ const MIN_PASS = 8;
 
 let sb = null;
 const CONFIGURED = SUPABASE_URL.indexOf('http') === 0 && SUPABASE_ANON_KEY.indexOf('PUT_') !== 0;
-if (CONFIGURED && window.supabase) {
-  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// fetch مع مهلة زمنية حتى لا يعلق التطبيق عند ضعف الشبكة
+function tfetch(url, opts) {
+  opts = opts || {};
+  const big = opts.body && String(opts.body).length > 200000;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), big ? 60000 : 15000);
+  if (opts.signal && opts.signal.addEventListener) opts.signal.addEventListener('abort', () => ctl.abort());
+  return fetch(url, Object.assign({}, opts, { signal: ctl.signal })).finally(() => clearTimeout(timer));
 }
+function makeClient() {
+  if (sb || !CONFIGURED || !window.supabase) return sb;
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: tfetch } });
+  return sb;
+}
+makeClient();
 
 /* ===== حالة التطبيق ===== */
 const S = {
@@ -300,7 +316,7 @@ function openModal(html) {
 }
 function closeModal() { $('modalRoot').innerHTML = ''; }
 function ensureDb() {
-  if (!sb) {
+  if (!CONFIGURED) {
     setApp('<div class="auth-wrap"><div class="card"><h2>⚠️ إعداد قاعدة البيانات</h2><p>افتح الملف <b>index.html</b> وضع قيمتي <code>SUPABASE_URL</code> و <code>SUPABASE_ANON_KEY</code> في أعلى كود الجافاسكريبت، ثم أعد تحميل الصفحة.</p></div></div>');
     return false;
   }
@@ -334,17 +350,290 @@ function dbErr(error, ctx) {
   toast('خطأ في الاتصال بقاعدة البيانات: ' + (error && error.message ? error.message : ''), 'bad');
 }
 
+/* =====================================================
+   طبقة العمل دون إنترنت + المزامنة التلقائية
+   ===================================================== */
+const OFF = { net: navigator.onLine !== false, flushing: false, syncing: false, noImages: false };
+const OB_KEY = 'qo1_outbox';
+const NET_MSG = 'تعذر الاتصال بالإنترنت. تسجيل الدخول وإنشاء الحساب يتطلبان اتصالاً بالشبكة.';
+
+function isOnline() { return OFF.net && !!sb; }
+function isNetErr(e) {
+  if (navigator.onLine === false) return true;
+  const m = String((e && (e.message || e.name)) || e || '');
+  return /failed to fetch|networkerror|network request failed|load failed|abort|timed? ?out|offline/i.test(m);
+}
+function setNet(ok) {
+  const was = OFF.net; OFF.net = !!ok;
+  updateOfflineBadge();
+  if (ok && !was) onReconnect();
+}
+function markOffline() { setNet(false); }
+
+// تحميل مكتبة Supabase عند عودة الإنترنت إن لم تُحمَّل (مثلاً فُتح التطبيق دون اتصال)
+let _libP = null;
+function initSb() {
+  if (makeClient()) return Promise.resolve(sb);
+  if (!CONFIGURED || navigator.onLine === false) return Promise.resolve(null);
+  if (_libP) return _libP;
+  _libP = new Promise(resolve => {
+    let done = false;
+    const fin = v => { if (done) return; done = true; _libP = null; resolve(v); };
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    s.onload = () => fin(makeClient());
+    s.onerror = () => fin(null);
+    setTimeout(() => fin(null), 6000);
+    document.head.appendChild(s);
+  });
+  return _libP;
+}
+function registerSW() {
+  try {
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+}
+
+/* ---- التخزين المحلي (لكل طالب) ---- */
+function offKey(name) { return 'qo1_' + (S.user ? S.user.id : 'x') + '_' + name; }
+function offGet(name, def) {
+  try { const t = localStorage.getItem(offKey(name)); return t === null ? def : JSON.parse(t); } catch (e) { return def; }
+}
+function offSet(name, val) {
+  try { localStorage.setItem(offKey(name), JSON.stringify(val)); return true; } catch (e) { return false; }
+}
+// حفظ مع احتياط: إن امتلأت مساحة المتصفح تُحفظ البيانات بدون الصور الكبيرة
+function offSave(name, data, imgFields) {
+  if (offSet(name, data)) return true;
+  if (imgFields && Array.isArray(data)) {
+    const lite = data.map(x => {
+      const c = Object.assign({}, x);
+      imgFields.forEach(f => { c[f] = Array.isArray(c[f]) ? [] : ''; });
+      return c;
+    });
+    if (offSet(name, lite)) { OFF.noImages = true; return true; }
+  }
+  return false;
+}
+function cacheUser(u) {
+  if (!u || !u.id) return;
+  const c = Object.assign({}, u); delete c.password;
+  try { localStorage.setItem('qo1_user_' + u.id, JSON.stringify(c)); } catch (e) {}
+}
+function getCachedUser(id) {
+  try { return JSON.parse(localStorage.getItem('qo1_user_' + id) || 'null'); } catch (e) { return null; }
+}
+
+/* ---- جلب من الشبكة مع الرجوع للنسخة المحفوظة ---- */
+function qres(r) { if (r.error) throw r.error; return r.data || []; }
+const FETCH = {
+  subjects: async () => qres(await sb.from('subjects').select('*').order('year').order('semester').order('name')),
+  quizzes: async (subs) => subs.length ? qres(await sb.from('quizzes').select('id,subject_id,title,questions').in('subject_id', subs.map(s => s.id))) : [],
+  notes: async () => qres(await sb.from('notes').select('*').order('title')),
+  courses: async () => qres(await sb.from('courses').select('*').order('title')),
+  wa: async () => qres(await sb.from('payment_settings').select('admin_whatsapp,year,semester'))
+};
+async function dsGet(name, fetcher, imgFields) {
+  if (isOnline()) {
+    try {
+      const data = await fetcher();
+      offSave(name, data, imgFields);
+      return { data: data, fromCache: false };
+    } catch (e) {
+      if (!isNetErr(e)) throw e;
+      markOffline();
+    }
+  }
+  const c = offGet(name, null);
+  if (c === null) throw new Error('OFFLINE_NO_CACHE');
+  return { data: c, fromCache: true };
+}
+function offlineCard(what) {
+  return '<div class="card center"><h2>📴 لا يوجد اتصال</h2><p class="muted">' + esc(what || 'هذه الصفحة') + ' تتطلب اتصالاً بالإنترنت. ستعمل تلقائياً فور عودة الاتصال.</p></div>';
+}
+function viewErr(e, ctx) {
+  if (e && e.message === 'OFFLINE_NO_CACHE') {
+    return setApp(studentHeaderCard() + '<div class="card center"><h2>📴 لا توجد بيانات محفوظة بعد</h2><p class="muted">اتصل بالإنترنت مرة واحدة على الأقل لتحميل البيانات، وبعدها ستعمل هنا بدون إنترنت.</p></div>');
+  }
+  dbErr(e, ctx);
+}
+
+/* ---- طابور الإرسال (نتائج / تصفير) أثناء انقطاع الإنترنت ---- */
+function obGet() {
+  try { const a = JSON.parse(localStorage.getItem(OB_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function obSet(a) {
+  try { localStorage.setItem(OB_KEY, JSON.stringify(a)); } catch (e) { console.error(e); }
+  updateOfflineBadge();
+}
+function obPush(it) {
+  const a = obGet();
+  it.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  it.fails = 0;
+  a.push(it); obSet(a);
+}
+async function obInsert(it) {
+  const row = Object.assign({}, it.row);
+  const iso = new Date(it.ts).toISOString();
+  // منع التكرار إن كان الإرسال السابق نجح دون أن يصل الرد
+  try {
+    const q = await sb.from('quiz_results').select('id').eq('user_id', row.user_id).eq('quiz_title', row.quiz_title).eq('subject_name', row.subject_name).eq('created_at', iso).limit(1);
+    if (q.error && isNetErr(q.error)) throw q.error;
+    if (!q.error && q.data && q.data.length) return;
+  } catch (e) { if (isNetErr(e)) throw e; }
+  let r = await sb.from('quiz_results').insert(Object.assign({}, row, { created_at: iso }));
+  if (r.error && !isNetErr(r.error)) r = await sb.from('quiz_results').insert(row);
+  if (r.error) throw r.error;
+}
+async function obDelete(it) {
+  const m = it.match;
+  const r = await sb.from('quiz_results').delete().eq('user_id', m.user_id).eq('year', m.year).eq('semester', m.semester).eq('subject_name', m.subject_name).eq('quiz_title', m.quiz_title);
+  if (r.error) throw r.error;
+}
+async function flushOutbox() {
+  if (OFF.flushing || !isOnline()) return 0;
+  const list = obGet(); if (!list.length) return 0;
+  OFF.flushing = true; let done = 0;
+  try {
+    for (const it of list) {
+      try {
+        if (it.op === 'insert') await obInsert(it); else if (it.op === 'delete') await obDelete(it);
+        obSet(obGet().filter(x => x.id !== it.id)); done++;
+      } catch (e) {
+        if (isNetErr(e)) { markOffline(); break; }
+        console.error('outbox item failed', e);
+        obSet(obGet().map(x => x.id === it.id ? Object.assign(x, { fails: (x.fails || 0) + 1 }) : x).filter(x => (x.fails || 0) < 5));
+      }
+    }
+  } finally { OFF.flushing = false; }
+  if (done && obGet().length === 0 && S.user) resSet(resGet().map(r => { const c = Object.assign({}, r); delete c._pending; return c; }));
+  if (done) toast('تمت مزامنة نتائجك مع الخادم ✅', 'good');
+  return done;
+}
+
+/* ---- نتائج الطالب المحلية ---- */
+function resGet() { return offGet('results', []); }
+function resSet(a) { offSet('results', a); }
+function rkey(r) { return r.year + '|' + r.semester + '|' + r.subject_name + '|' + r.quiz_title; }
+function sameQuiz(a, m) {
+  return Number(a.year) === Number(m.year) && Number(a.semester) === Number(m.semester) && a.subject_name === m.subject_name && a.quiz_title === m.quiz_title;
+}
+function localAddResult(row, ts, pending) {
+  const a = resGet();
+  a.unshift(Object.assign({}, row, { created_at: new Date(ts).toISOString(), _pending: !!pending }));
+  resSet(a);
+}
+async function dsResults() {
+  if (isOnline()) {
+    await flushOutbox();
+    if (isOnline() && obGet().length === 0) {
+      try {
+        const r = await sb.from('quiz_results').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false });
+        if (r.error) throw r.error;
+        offSet('results', r.data || []);
+        return { data: r.data || [], fromCache: false };
+      } catch (e) { if (!isNetErr(e)) throw e; markOffline(); }
+    }
+  }
+  return { data: resGet(), fromCache: true };
+}
+async function safeResults() { try { return await dsResults(); } catch (e) { return { data: [], fromCache: true }; } }
+
+/* ---- زر «إعادة المحاولة / تصفير حلي» ---- */
+function regMatch(m) { (S.cache.matches = S.cache.matches || []).push(m); return S.cache.matches.length - 1; }
+function resetMy(i) {
+  const m = (S.cache.matches || [])[i]; if (!m) return;
+  openModal('<div class="center"><div style="font-size:40px">🔄</div><h3 style="margin:6px 0">إعادة المحاولة</h3>' +
+    '<p class="muted" style="margin:0 0 6px">«' + esc(m.quiz_title) + '»</p>' +
+    '<p style="margin:0 0 14px">سيتم حذف نتيجتك السابقة لهذا الاختبار من حسابك ومن جهازك لتتمكن من حله من الصفر. هل تريد المتابعة؟</p>' +
+    '<div class="btn-row"><button class="btn orange" style="flex:1" onclick="doResetMy(' + i + ')">نعم، صفّر حلّي</button><button class="btn ghost" style="flex:1" onclick="closeModal()">إلغاء</button></div></div>');
+}
+async function doResetMy(i) {
+  const m = (S.cache.matches || [])[i]; closeModal(); if (!m) return;
+  const match = { user_id: S.user.id, year: m.year, semester: m.semester, subject_name: m.subject_name, quiz_title: m.quiz_title };
+  resSet(resGet().filter(r => !sameQuiz(r, m)));
+  obSet(obGet().filter(it => !(it.op === 'insert' && it.row && it.row.user_id === S.user.id && sameQuiz(it.row, m))));
+  let queued = false;
+  if (isOnline() && obGet().length === 0) {
+    try { await obDelete({ match: match }); }
+    catch (e) { if (isNetErr(e)) { markOffline(); queued = true; } else return dbErr(e, 'reset quiz'); }
+  } else queued = true;
+  if (queued) { obPush({ op: 'delete', match: match, ts: Date.now() }); if (isOnline()) flushOutbox(); }
+  toast(queued && !isOnline() ? 'تم التصفير على جهازك وسيُطبَّق على حسابك عند عودة الإنترنت' : 'تم تصفير حلّك. يمكنك الآن إعادة حل الاختبار من الصفر 🔄', 'good');
+  if (S.quiz && S.quiz.done) S.tab = m.kind === 'course' ? 'courses' : 'quizzes';
+  renderStudent();
+}
+
+/* ---- شارة عدم الاتصال ---- */
+function updateOfflineBadge() {
+  const b = $('offlineBadge'); if (!b) return;
+  if (!(S.role === 'student' && !isOnline())) { b.classList.add('hidden'); return; }
+  const n = obGet().length;
+  b.innerHTML = '📴 وضع عدم الاتصال - سيتم حفظ نتيجتك تلقائياً عند عودة الإنترنت' + (n ? '<div style="font-weight:600;opacity:.85">⏳ ' + n + ' بانتظار المزامنة</div>' : '');
+  b.classList.remove('hidden');
+}
+
+/* ---- المزامنة عند عودة الاتصال / التحديث الخلفي ---- */
+async function onReconnect() {
+  const n = await flushOutbox();
+  if (S.role !== 'student' || !S.user) return;
+  await syncAll();
+  if (!n) toast('عاد الاتصال ✅ تم تحديث بياناتك', 'good');
+  if (!S.quiz && !$('modalRoot').innerHTML && S.user.status === 'active' && ['quizzes', 'notes', 'courses', 'results'].indexOf(S.tab) >= 0) renderStudent();
+}
+async function pull(name, fetcher, img) {
+  try { const d = await fetcher(); offSave(name, d, img); return d; }
+  catch (e) { if (isNetErr(e)) throw e; console.error('pull ' + name, e); return null; }
+}
+async function syncAll() {
+  if (S.role !== 'student' || !S.user || !isOnline() || OFF.syncing) return;
+  OFF.syncing = true;
+  try {
+    await flushOutbox();
+    const fr = await sb.from('users').select('*').eq('id', S.user.id).maybeSingle();
+    if (fr.error) { if (isNetErr(fr.error)) throw fr.error; }
+    else if (fr.data) { S.user = fr.data; cacheUser(fr.data); }
+    const subs = await pull('subjects', FETCH.subjects);
+    const mine = (subs || []).filter(s => hasSem(S.user, s.year, s.semester));
+    await pull('quizzes', () => FETCH.quizzes(mine));
+    await pull('notes', FETCH.notes, ['image_url']);
+    await pull('courses', FETCH.courses, ['image_urls']);
+    await pull('payment_wa', FETCH.wa);
+    if (obGet().length === 0) {
+      const r = await sb.from('quiz_results').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false });
+      if (r.error) { if (isNetErr(r.error)) throw r.error; } else offSet('results', r.data || []);
+    }
+    offSet('meta', { ts: Date.now() });
+  } catch (e) {
+    if (isNetErr(e)) markOffline(); else console.error('syncAll', e);
+  } finally { OFF.syncing = false; }
+}
+
 /* ===== الجلسة ===== */
 function saveSession() {
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ role: S.role, id: S.role === 'admin' ? (S.admin && S.admin.id) : (S.user && S.user.id) }));
   } catch (e) {}
 }
+function confirmLogout() {
+  let extra = '';
+  if (S.role === 'student') {
+    const n = obGet().length;
+    if (n) extra += '<div class="warnbox" style="text-align:right">لديك ' + n + ' عملية لم تُرسل بعد؛ ستبقى محفوظة على جهازك وتُرسل تلقائياً عند عودة الإنترنت.</div>';
+    if (!isOnline()) extra += '<div class="warnbox" style="text-align:right">أنت غير متصل الآن: بعد الخروج لن تتمكن من الدخول مجدداً إلا بعد عودة الإنترنت.</div>';
+  }
+  openModal('<div class="center"><div style="font-size:42px">🚪</div><h3 style="margin:6px 0 8px">تسجيل الخروج</h3>' +
+    '<p style="margin:0 0 12px">هل أنت متأكد من رغبتك في تسجيل الخروج؟</p>' + extra +
+    '<div class="btn-row"><button class="btn danger" style="flex:1" onclick="closeModal();logout()">نعم، تسجيل الخروج</button>' +
+    '<button class="btn ghost" style="flex:1" onclick="closeModal()">إلغاء</button></div></div>');
+}
 function logout() {
   try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
   S.role = null; S.user = null; S.admin = null; S.quiz = null; S.payment = null; S.cache = {};
   document.body.classList.remove('solving');
+  closeModal();
   stopVersionWatch();
+  updateOfflineBadge();
   $('refreshBtn').classList.add('hidden');
   $('logoutBtn').classList.add('hidden');
   $('bottomNav').classList.add('hidden');
@@ -354,18 +643,39 @@ function logout() {
 /* ===== الإقلاع ===== */
 async function boot() {
   if (!ensureDb()) return;
+  registerSW();
+  window.addEventListener('online', () => { initSb().then(() => { if (sb) fetchVersion(); }); });
+  window.addEventListener('offline', () => setNet(false));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && S.role === 'student') checkVersion(true);
+  });
+  await initSb();
+  OFF.net = !!sb && navigator.onLine !== false;
   let sess = null;
   try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) {}
   if (sess && sess.id) {
-    try {
-      if (sess.role === 'admin') {
-        const { data } = await sb.from('admin_credentials').select('*').eq('id', sess.id).maybeSingle();
-        if (data) { S.role = 'admin'; S.admin = data; return enterAdmin(); }
-      } else {
-        const { data } = await sb.from('users').select('*').eq('id', sess.id).maybeSingle();
-        if (data) { S.role = 'student'; S.user = data; return routeStudent(); }
-      }
-    } catch (e) { console.error(e); }
+    if (sess.role === 'admin') {
+      if (isOnline()) {
+        try {
+          const { data } = await sb.from('admin_credentials').select('*').eq('id', sess.id).maybeSingle();
+          if (data) { S.role = 'admin'; S.admin = data; return enterAdmin(); }
+        } catch (e) { console.error(e); }
+      } else toast('لوحة المدير تحتاج اتصالاً بالإنترنت', 'bad');
+    } else {
+      let user = null;
+      if (isOnline()) {
+        try {
+          const { data, error } = await sb.from('users').select('*').eq('id', sess.id).maybeSingle();
+          if (error) throw error;
+          user = data;
+          if (user) cacheUser(user);
+        } catch (e) {
+          console.error(e);
+          if (isNetErr(e)) { OFF.net = false; user = getCachedUser(sess.id); }
+        }
+      } else user = getCachedUser(sess.id);
+      if (user) { S.role = 'student'; S.user = user; return routeStudent(); }
+    }
   }
   renderAuth('login');
 }
@@ -400,11 +710,12 @@ async function doLogin() {
   const username = v('lg_user'); const password = $('lg_pass').value;
   if (!username || !password) return errBox('lg_err', 'أدخل اسم المستخدم وكلمة المرور');
   const btn = $('lg_btn'); btn.disabled = true;
+  await initSb(); if (!sb) { btn.disabled = false; return errBox('lg_err', NET_MSG); }
   try {
     const a = await sb.from('admin_credentials').select('*').eq('username', username).eq('password', password).limit(1);
     if (a.error) throw a.error;
     if (a.data && a.data.length) {
-      S.role = 'admin'; S.admin = a.data[0]; saveSession(); return enterAdmin();
+      OFF.net = true; S.role = 'admin'; S.admin = a.data[0]; saveSession(); return enterAdmin();
     }
     const u = await sb.from('users').select('*').eq('username', username).eq('password', password).limit(1);
     if (u.error) throw u.error;
@@ -412,8 +723,8 @@ async function doLogin() {
     const user = u.data[0];
     if (user.status === 'suspended') { btn.disabled = false; return errBox('lg_err', 'تم إيقاف هذا الحساب. تواصل مع الإدارة عبر واتساب.'); }
     if (!(await checkDevice(user))) { btn.disabled = false; toast(DEVICE_MSG, 'bad'); return errBox('lg_err', DEVICE_MSG); }
-    S.role = 'student'; S.user = user; saveSession(); routeStudent();
-  } catch (e) { btn.disabled = false; dbErr(e, 'login'); }
+    OFF.net = true; cacheUser(user); S.role = 'student'; S.user = user; saveSession(); routeStudent();
+  } catch (e) { btn.disabled = false; if (isNetErr(e)) errBox('lg_err', NET_MSG); else dbErr(e, 'login'); }
 }
 
 function regNext() {
@@ -476,10 +787,10 @@ async function submitRegister() {
       institute: institute, year: year, semester: semester, status: 'pending'
     }).select().single();
     if (rq.error) throw rq.error;
-    S.role = 'student'; S.user = user; saveSession();
+    OFF.net = true; cacheUser(user); S.role = 'student'; S.user = user; saveSession();
     S.reg = { name: '', username: '' };
     showPayment(rq.data, 'new');
-  } catch (e) { btn.disabled = false; dbErr(e, 'register'); }
+  } catch (e) { btn.disabled = false; if (isNetErr(e)) errBox('rg_err', NET_MSG); else dbErr(e, 'register'); }
 }
 
 /* =====================================================
@@ -495,6 +806,7 @@ async function showPayment(req, mode) {
   $('logoutBtn').classList.remove('hidden');
   $('refreshBtn').classList.remove('hidden');
   $('bottomNav').classList.add('hidden');
+  if (!isOnline()) return setApp(offlineCard('صفحة الدفع'));
   setApp(loadingHtml());
   let ps;
   try { ps = await getPaymentSettings(req.year, req.semester); } catch (e) { dbErr(e); return; }
@@ -530,14 +842,30 @@ async function routeStudent() {
   $('refreshBtn').classList.remove('hidden');
   startVersionWatch();
   setApp(loadingHtml());
+  updateOfflineBadge();
   try {
-    const { data, error } = await sb.from('users').select('*').eq('id', S.user.id).maybeSingle();
-    if (error) throw error;
-    if (!data) { toast('الحساب غير موجود', 'bad'); return logout(); }
-    S.user = data;
-    if (data.status === 'suspended') { toast('تم إيقاف هذا الحساب', 'bad'); return logout(); }
-    if (!(await checkDevice(data))) { toast(DEVICE_MSG, 'bad'); return logout(); }
-    if (data.status === 'pending') return renderPending();
+    let online = isOnline();
+    if (online) {
+      try {
+        const { data, error } = await sb.from('users').select('*').eq('id', S.user.id).maybeSingle();
+        if (error) throw error;
+        if (!data) { toast('الحساب غير موجود', 'bad'); return logout(); }
+        S.user = data; cacheUser(data);
+        if (data.status === 'suspended') { toast('تم إيقاف هذا الحساب', 'bad'); return logout(); }
+        if (!(await checkDevice(data))) { toast(DEVICE_MSG, 'bad'); return logout(); }
+        if (data.status === 'pending') return renderPending();
+      } catch (e) {
+        if (isNetErr(e)) { markOffline(); online = false; } else throw e;
+      }
+    }
+    if (!online) {
+      const u = S.user;
+      if (u.device_token && u.device_token !== getDeviceToken()) { toast(DEVICE_MSG, 'bad'); return logout(); }
+      if (u.status !== 'active') {
+        $('bottomNav').classList.add('hidden');
+        return setApp('<div class="auth-wrap">' + offlineCard('حالة حسابك') + '<div class="btn-row"><button class="btn block" onclick="routeStudent()">إعادة المحاولة</button></div></div>');
+      }
+    }
     S.tab = S.tab && ['quizzes', 'results', 'notes', 'courses', 'activate'].indexOf(S.tab) >= 0 ? S.tab : 'quizzes';
     renderStudent();
   } catch (e) { dbErr(e, 'route'); }
@@ -545,6 +873,7 @@ async function routeStudent() {
 
 async function renderPending() {
   $('bottomNav').classList.add('hidden');
+  if (!isOnline()) return setApp('<div class="auth-wrap">' + offlineCard('حالة الطلب') + '</div>');
   const { data, error } = await sb.from('semester_requests').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false }).limit(1);
   if (error) return dbErr(error);
   const req = data && data[0];
@@ -588,16 +917,13 @@ async function studentQuizzes() {
   setApp(loadingHtml());
   try {
     const un = unlockedList(S.user);
-    const sr = await sb.from('subjects').select('*').order('year').order('semester').order('name');
-    if (sr.error) throw sr.error;
-    const subs = (sr.data || []).filter(s => hasSem(S.user, s.year, s.semester));
-    let quizzes = [];
-    if (subs.length) {
-      const qr = await sb.from('quizzes').select('id,subject_id,title,questions').in('subject_id', subs.map(s => s.id));
-      if (qr.error) throw qr.error;
-      quizzes = qr.data || [];
-    }
-    S.cache.subs = subs; S.cache.quizzes = quizzes;
+    const sr = await dsGet('subjects', FETCH.subjects);
+    const subs = sr.data.filter(s => hasSem(S.user, s.year, s.semester));
+    const qr = await dsGet('quizzes', () => FETCH.quizzes(subs));
+    const quizzes = qr.data.filter(q => subs.some(s => s.id === q.subject_id));
+    const rs = await safeResults();
+    const last = {}; (rs.data || []).forEach(r => { const k = rkey(r); if (!last[k]) last[k] = r; });
+    S.cache.subs = subs; S.cache.quizzes = quizzes; S.cache.matches = [];
     let html = studentHeaderCard() + qsubTabs('list');
     if (!un.length) html += '<div class="warnbox">لا توجد فصول مفعّلة في حسابك حالياً. استخدم تبويب «تفعيل فصل».</div>';
     // تجميع حسب السنة والفصل
@@ -612,8 +938,12 @@ async function studentQuizzes() {
         if (!qs.length) html += '<div class="muted small">لا توجد اختبارات بعد</div>';
         qs.forEach(q => {
           const n = Array.isArray(q.questions) ? q.questions.length : 0;
-          html += '<div class="quiz-line"><div><b>' + esc(q.title) + '</b><div class="small muted">' + n + ' سؤال</div></div>' +
-            '<button class="btn sm" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">ابدأ</button></div>';
+          const m = { year: s.year, semester: s.semester, subject_name: s.name, quiz_title: q.title, kind: 'quiz' };
+          const r = last[rkey(m)];
+          html += '<div class="quiz-line wrap"><div><b>' + esc(q.title) + '</b><div class="small muted">' + n + ' سؤال' +
+            (r ? ' • <span class="badge green">آخر نتيجة: ' + r.score + ' / ' + r.total + '</span>' + (r._pending ? ' <span class="badge amber">⏳ بانتظار المزامنة</span>' : '') : '') + '</div></div>' +
+            '<button class="btn sm" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">' + (r ? 'حلّ مجدداً' : 'ابدأ') + '</button>' +
+            (r ? '<button class="btn sm orange" style="flex:1 1 100%" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') + '</div>';
         });
         html += '</div>';
       });
@@ -621,7 +951,7 @@ async function studentQuizzes() {
     });
     if (un.length && !subs.length) html += '<div class="card center muted">لا توجد مواد مضافة لفصولك بعد.</div>';
     setApp(html);
-  } catch (e) { dbErr(e, 'quizzes'); }
+  } catch (e) { viewErr(e, 'quizzes'); }
 }
 
 function startQuiz(id) {
@@ -707,16 +1037,27 @@ async function finishQuiz() {
   let score = 0; gr.forEach(i => { if (Q.answers[i] === Number(qs[i].correct_index)) score++; });
   Q.score = score; Q.total = gr.length;
   const canSave = Q.total > 0 && (Q.kind !== 'course' || (Q.subject.year && Q.subject.semester));
-  setApp(loadingHtml());
+  Q.canSave = !!canSave; Q.pendingSave = false;
   if (canSave) {
-    try {
-      const { error } = await sb.from('quiz_results').insert({
-        user_id: S.user.id, full_name: S.user.full_name, username: S.user.username,
-        year: Q.subject.year, semester: Q.subject.semester, subject_name: Q.subject.name,
-        quiz_title: (Q.kind === 'course' ? 'دورة: ' : '') + Q.quiz.title, score: score, total: Q.total
-      });
-      if (error) throw error;
-    } catch (e) { dbErr(e, 'save result'); }
+    const ts = Date.now();
+    const row = {
+      user_id: S.user.id, full_name: S.user.full_name, username: S.user.username,
+      year: Q.subject.year, semester: Q.subject.semester, subject_name: Q.subject.name,
+      quiz_title: (Q.kind === 'course' ? 'دورة: ' : '') + Q.quiz.title, score: score, total: Q.total
+    };
+    let queue = false, hard = false;
+    if (isOnline() && obGet().length === 0) {
+      setApp(loadingHtml());
+      try {
+        const { error } = await sb.from('quiz_results').insert(row);
+        if (error) throw error;
+      } catch (e) {
+        if (isNetErr(e)) { markOffline(); queue = true; } else { hard = true; dbErr(e, 'save result'); }
+      }
+    } else queue = true;
+    if (queue) { obPush({ op: 'insert', row: row, ts: ts }); Q.pendingSave = true; }
+    if (!hard) localAddResult(row, ts, queue);
+    if (queue && isOnline()) flushOutbox();
   }
   Q.done = true;
   renderQuizReview();
@@ -728,6 +1069,7 @@ function renderQuizReview() {
   let h = '<div class="card center"><h2>' + (Q.total ? 'نتيجتك' : 'تمت المراجعة') + '</h2>';
   if (Q.total) { const pct = Math.round((Q.score / Q.total) * 100); h += '<div class="score-big">' + Q.score + ' / ' + Q.total + '</div><div class="' + (pct >= 50 ? 'badge green' : 'badge red') + '">' + pct + '%</div>'; }
   h += '</div>';
+  if (Q.pendingSave) h += '<div class="warnbox">📴 تم حفظ نتيجتك على جهازك وسيتم إرسالها تلقائياً عند عودة الإنترنت.</div>';
   qs.forEach((q, i) => {
     const t = q.type || 'mcq', ua = Q.answers[i];
     const mark = t === 'qa' ? '' : (ua === Number(q.correct_index) ? ' ✅' : ' ❌');
@@ -735,38 +1077,47 @@ function renderQuizReview() {
     if (t !== 'qa' && ua === null) h += '<div class="small muted">لم تجب عن هذا السؤال</div>';
     h += '</div>';
   });
-  h += '<div class="btn-row"><button class="btn block" onclick="S.tab=(S.quiz.kind===\'course\'?\'courses\':\'quizzes\');renderStudent()">العودة</button></div>';
+  h += '<div class="btn-row">';
+  if (Q.canSave) {
+    const m = { year: Q.subject.year, semester: Q.subject.semester, subject_name: Q.subject.name, quiz_title: (Q.kind === 'course' ? 'دورة: ' : '') + Q.quiz.title, kind: Q.kind };
+    h += '<button class="btn orange block" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>';
+  }
+  h += '<button class="btn block" onclick="S.tab=(S.quiz.kind===\'course\'?\'courses\':\'quizzes\');renderStudent()">العودة</button></div>';
   setApp(h);
 }
 
 async function studentResults() {
   setApp(loadingHtml());
   try {
-    const { data, error } = await sb.from('quiz_results').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false });
-    if (error) throw error;
+    const rs = await dsResults();
+    const data = rs.data || [];
+    S.cache.matches = [];
     let html = studentHeaderCard() + '<div class="card"><h2>📊 نتائجي</h2>';
-    if (!data || !data.length) html += '<p class="muted center">لا توجد نتائج بعد.</p>';
+    if (!data.length) html += '<p class="muted center">لا توجد نتائج بعد.</p>';
     else {
-      html += '<div class="table-wrap"><table><thead><tr><th>المادة</th><th>الاختبار</th><th>الفصل</th><th>الدرجة</th><th>التاريخ</th></tr></thead><tbody>';
+      html += '<div class="table-wrap"><table><thead><tr><th>المادة</th><th>الاختبار</th><th>الفصل</th><th>الدرجة</th><th>التاريخ</th><th></th></tr></thead><tbody>';
       data.forEach(r => {
-        html += '<tr><td>' + esc(r.subject_name) + '</td><td>' + esc(r.quiz_title) + '</td><td>' + esc(semLabel(r.year, r.semester)) + '</td><td><b>' + r.score + ' / ' + r.total + '</b></td><td>' + esc(fmtDate(r.created_at)) + '</td></tr>';
+        const m = { year: r.year, semester: r.semester, subject_name: r.subject_name, quiz_title: r.quiz_title, kind: String(r.quiz_title).indexOf('دورة: ') === 0 ? 'course' : 'quiz' };
+        html += '<tr><td>' + esc(r.subject_name) + '</td><td>' + esc(r.quiz_title) + '</td><td>' + esc(semLabel(r.year, r.semester)) + '</td><td><b>' + r.score + ' / ' + r.total + '</b></td><td>' + esc(fmtDate(r.created_at)) +
+          (r._pending ? '<div><span class="badge amber">⏳ بانتظار المزامنة</span></div>' : '') + '</td>' +
+          '<td><button class="btn sm ghost" onclick="resetMy(' + regMatch(m) + ')">تصفير 🔄</button></td></tr>';
       });
       html += '</tbody></table></div>';
     }
     html += '</div>';
     setApp(html);
-  } catch (e) { dbErr(e); }
+  } catch (e) { viewErr(e, 'results'); }
 }
 
 async function studentNotes() {
   setApp(loadingHtml());
   try {
-    const { data, error } = await sb.from('notes').select('*').order('title');
-    if (error) throw error;
-    S.cache.notes = data || [];
+    const nr = await dsGet('notes', FETCH.notes, ['image_url']);
+    const data = nr.data || [];
+    S.cache.notes = data;
     await getContactWa();
     let html = '<div class="card"><h2>📚 النوط</h2><p class="muted small">اضغط على أي نوطة لعرض التفاصيل.</p></div>';
-    if (!data || !data.length) html += '<div class="card center muted">لا توجد نوط حالياً.</div>';
+    if (!data.length) html += '<div class="card center muted">لا توجد نوط حالياً.</div>';
     else {
       html += '<div class="grid">';
       data.forEach(n => {
@@ -776,7 +1127,7 @@ async function studentNotes() {
       html += '</div>';
     }
     setApp(html);
-  } catch (e) { dbErr(e); }
+  } catch (e) { viewErr(e, 'notes'); }
 }
 function openNote(id) {
   const n = (S.cache.notes || []).find(x => x.id === id); if (!n) return;
@@ -792,25 +1143,30 @@ function openNote(id) {
 async function studentCourses() {
   setApp(loadingHtml());
   try {
-    const { data, error } = await sb.from('courses').select('*').order('title');
-    if (error) throw error;
+    const cr = await dsGet('courses', FETCH.courses, ['image_urls']);
     await getContactWa();
-    const list = (data || []).filter(c => !c.year || !c.semester || hasSem(S.user, c.year, c.semester));
-    S.cache.courses = list;
+    const rs = await safeResults();
+    const last = {}; (rs.data || []).forEach(r => { const k = rkey(r); if (!last[k]) last[k] = r; });
+    const list = (cr.data || []).filter(c => !c.year || !c.semester || hasSem(S.user, c.year, c.semester));
+    S.cache.courses = list; S.cache.matches = [];
     let html = '<div class="card"><h2>🎓 الدورات التدريبية</h2></div>';
     if (!list.length) html += '<div class="card center muted">لا توجد دورات حالياً.</div>';
     list.forEach(c => {
       const imgs = Array.isArray(c.image_urls) ? c.image_urls : []; const n = Array.isArray(c.questions) ? c.questions.length : 0;
       const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
+      const m = (c.year && c.semester) ? { year: c.year, semester: c.semester, subject_name: c.subject_name || 'دورة', quiz_title: 'دورة: ' + c.title, kind: 'course' } : null;
+      const r = m ? last[rkey(m)] : null;
       html += '<div class="card"><h3>' + esc(c.title) + '</h3>' + (meta ? '<div class="small muted" style="margin:-6px 0 8px">' + esc(meta) + '</div>' : '');
       imgs.forEach(u => { html += '<img src="' + esc(u) + '" alt="" loading="lazy" style="width:100%;border-radius:12px;margin-bottom:8px">'; });
       html += '<p style="white-space:pre-wrap">' + esc(c.description || '') + '</p>' +
-        (n ? '<button class="btn block" style="margin-bottom:8px" onclick="startCourse(\'' + c.id + '\')">ابدأ حل أسئلة الدورة (' + n + ')</button>' : '') +
+        (n ? '<button class="btn block" style="margin-bottom:8px" onclick="startCourse(\'' + c.id + '\')">' + (r ? 'حلّ أسئلة الدورة مجدداً' : 'ابدأ حل أسئلة الدورة') + ' (' + n + ')</button>' : '') +
+        (r ? '<div class="small" style="margin-bottom:8px"><span class="badge green">آخر نتيجة: ' + r.score + ' / ' + r.total + '</span>' + (r._pending ? ' <span class="badge amber">⏳ بانتظار المزامنة</span>' : '') + '</div>' +
+          '<button class="btn orange block" style="margin-bottom:8px" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') +
         '<a class="btn wa block" target="_blank" rel="noopener" href="' +
         esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a></div>';
     });
     setApp(html);
-  } catch (e) { dbErr(e); }
+  } catch (e) { viewErr(e, 'courses'); }
 }
 function startCourse(id) {
   const c = (S.cache.courses || []).find(x => x.id === id);
@@ -821,6 +1177,7 @@ function startCourse(id) {
 }
 
 async function studentActivate() {
+  if (!isOnline()) return setApp(offlineCard('تفعيل الفصول'));
   setApp(loadingHtml());
   try {
     const { data, error } = await sb.from('semester_requests').select('*').eq('user_id', S.user.id).order('created_at', { ascending: false });
@@ -851,6 +1208,7 @@ async function submitActivate() {
   if (hasSem(S.user, year, semester)) return errBox('ac_err', 'هذا الفصل مفعّل لديك مسبقاً');
   if ((S.cache.myReqs || []).some(r => r.status === 'pending' && r.year === year && r.semester === semester)) return errBox('ac_err', 'لديك طلب قيد المراجعة لهذا الفصل. افتح قائمة طلباتي واضغط «الدفع».');
   $('ac_btn').disabled = true;
+  if (!S.user.password) { try { const f = await sb.from('users').select('*').eq('id', S.user.id).maybeSingle(); if (f.data) S.user = f.data; } catch (e) {} }
   try {
     const { data, error } = await sb.from('semester_requests').insert({
       user_id: S.user.id, full_name: S.user.full_name, username: S.user.username, password: S.user.password,
@@ -874,8 +1232,7 @@ function enterAdmin() {
 }
 function renderAdmin() {
   const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['payment', 'الدفع'], ['results', 'النتائج'], ['settings', 'الإعدادات']];
-  const tb = '<div class="card" style="padding:12px"><button class="btn publish block" onclick="publishUpdate()">نشر تحديث جديد للطلاب 🔄</button></div>' +
-    '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + loadingHtml() + '</div>';
+  const tb = '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + loadingHtml() + '</div>';
   setApp(tb);
   const fn = { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, payment: adminPayment, results: adminResults, settings: adminSettings }[A.tab];
   fn();
@@ -943,14 +1300,14 @@ async function approveReq(id) {
     if (up.error) throw up.error;
     const rr = await sb.from('semester_requests').update({ status: 'approved' }).eq('id', id);
     if (rr.error) throw rr.error;
-    toast('تم قبول الطلب', 'good'); adminUsers();
+    bumpVersion(); toast('تم قبول الطلب', 'good'); adminUsers();
   } catch (e) { dbErr(e, 'approve'); }
 }
 async function rejectReq(id) {
   if (!confirm('رفض هذا الطلب؟')) return;
   const { error } = await sb.from('semester_requests').update({ status: 'rejected' }).eq('id', id);
   if (error) return dbErr(error);
-  toast('تم رفض الطلب'); adminUsers();
+  bumpVersion(); toast('تم رفض الطلب'); adminUsers();
 }
 function changeStudentPass(id) {
   const u = A.users.find(x => x.id === id); if (!u) return;
@@ -974,7 +1331,7 @@ async function toggleStudent(id) {
   const ns = u.status === 'active' ? 'suspended' : 'active';
   const { error } = await sb.from('users').update({ status: ns }).eq('id', id);
   if (error) return dbErr(error);
-  toast(ns === 'active' ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب', 'good'); adminUsers();
+  bumpVersion(); toast(ns === 'active' ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب', 'good'); adminUsers();
 }
 async function resetStudentData(id) {
   const u = A.users.find(x => x.id === id); if (!u) return;
@@ -1031,19 +1388,19 @@ async function addSubject() {
   if (!year || !semester || !name) return errBox('sj_err', 'أكمل السنة والفصل واسم المادة');
   const { error } = await sb.from('subjects').insert({ year, semester, name });
   if (error) return dbErr(error);
-  toast('تمت إضافة المادة', 'good'); adminQuizzes();
+  bumpVersion(); toast('تمت إضافة المادة', 'good'); adminQuizzes();
 }
 async function deleteSubject(id) {
   if (!confirm('حذف المادة وجميع اختباراتها؟')) return;
   const { error } = await sb.from('subjects').delete().eq('id', id);
   if (error) return dbErr(error);
-  toast('تم الحذف'); adminQuizzes();
+  bumpVersion(); toast('تم الحذف'); adminQuizzes();
 }
 async function deleteQuiz(id) {
   if (!confirm('حذف هذا الاختبار؟')) return;
   const { error } = await sb.from('quizzes').delete().eq('id', id);
   if (error) return dbErr(error);
-  toast('تم الحذف'); adminQuizzes();
+  bumpVersion(); toast('تم الحذف'); adminQuizzes();
 }
 function blankQuestion(type) {
   const b = { type: type, question: '', options: ['', '', '', ''], correct_index: 0, answer: '', explanation: '' };
@@ -1148,7 +1505,7 @@ async function saveQuiz() {
     else if (B.id) res = await sb.from('quizzes').update({ title: B.title.trim(), questions: out }).eq('id', B.id);
     else res = await sb.from('quizzes').insert({ subject_id: B.subject_id, title: B.title.trim(), questions: out });
     if (res.error) throw res.error;
-    A.builder = null; toast('تم الحفظ', 'good');
+    bumpVersion(); A.builder = null; toast('تم الحفظ', 'good');
     if (isC) adminCourses(); else adminQuizzes();
   } catch (e) { $('bq_save').disabled = false; dbErr(e); }
 }
@@ -1180,13 +1537,13 @@ async function addNote() {
   if (!title) return errBox('nt_err', 'العنوان مطلوب');
   const { error } = await sb.from('notes').insert({ title, image_url: IMG.note || '', description: v('nt_desc'), price: fmtPrice(v('nt_price')) });
   if (error) return dbErr(error);
-  toast('تمت الإضافة', 'good'); adminNotes();
+  bumpVersion(); toast('تمت الإضافة', 'good'); adminNotes();
 }
 async function deleteNote(id) {
   if (!confirm('حذف هذه النوطة؟')) return;
   const { error } = await sb.from('notes').delete().eq('id', id);
   if (error) return dbErr(error);
-  toast('تم الحذف'); adminNotes();
+  bumpVersion(); toast('تم الحذف'); adminNotes();
 }
 
 /* ---- الدورات ---- */
@@ -1222,13 +1579,13 @@ async function addCourse() {
   if ((year && !semester) || (!year && semester)) return errBox('cr_err', 'اختر السنة والفصل معاً أو اتركهما «عامة»');
   const { error } = await sb.from('courses').insert({ title, image_urls: IMG.course || [], description: v('cr_desc'), year: year, semester: semester, subject_name: v('cr_subj') || null, questions: [] });
   if (error) return dbErr(error);
-  toast('تمت الإضافة', 'good'); adminCourses();
+  bumpVersion(); toast('تمت الإضافة', 'good'); adminCourses();
 }
 async function deleteCourse(id) {
   if (!confirm('حذف هذه الدورة؟')) return;
   const { error } = await sb.from('courses').delete().eq('id', id);
   if (error) return dbErr(error);
-  toast('تم الحذف'); adminCourses();
+  bumpVersion(); toast('تم الحذف'); adminCourses();
 }
 
 /* ---- إعدادات الدفع (لكل سنة + فصل) ---- */
@@ -1268,7 +1625,7 @@ async function savePayment() {
     sham_cash_qr_url: IMG.pay || '', sham_cash_code: v('ps_code'), subscription_price: fmtPrice(v('ps_price')), admin_whatsapp: v('ps_wa')
   }).eq('id', A.paymentId);
   if (error) return dbErr(error);
-  S.cache.contactWa = null;
+  bumpVersion(); S.cache.contactWa = null;
   toast('تم حفظ إعدادات ' + semLabel(A.payYear, A.paySem), 'good'); adminPayment();
 }
 
@@ -1388,11 +1745,11 @@ async function getContactWa() {
   if (S.cache.contactWa) return S.cache.contactWa;
   let n = SITE_WA;
   try {
-    const { data } = await sb.from('payment_settings').select('admin_whatsapp,year,semester');
-    const rows = (data || []).filter(r => r.admin_whatsapp);
-    const pref = S.user ? rows.find(r => hasSem(S.user, r.year, r.semester)) : null;
+    const r = await dsGet('payment_wa', FETCH.wa);
+    const rows = (r.data || []).filter(x => x.admin_whatsapp);
+    const pref = S.user ? rows.find(x => hasSem(S.user, x.year, x.semester)) : null;
     n = (pref || rows[0] || {}).admin_whatsapp || SITE_WA;
-  } catch (e) { console.error(e); }
+  } catch (e) { if (!e || e.message !== 'OFFLINE_NO_CACHE') console.error(e); }
   S.cache.contactWa = n;
   return n;
 }
@@ -1433,15 +1790,60 @@ async function unlockDevice(id) {
   toast('تم فك قفل الجهاز', 'good'); adminUsers();
 }
 
-/* ===== نظام التحديث الذكي ===== */
-const VW = { timer: null, latest: null };
-const LS_DATA = 'quiz_data_version_seen', LS_CODE = 'quiz_code_version_seen';
+/* ===== نظام التحديث التلقائي (بدون أي تدخل من الأدمن) ===== */
+const VW = { timer: null, probe: null, busy: false, first: true, n: 0, latest: null, latestSig: null, syncedKey: null, dataPending: false, codePending: false, codeBase: null };
+const LS_DATA = 'quiz_data_version_seen', LS_SIG = 'quiz_sig_seen';
+const WATCH_MS = 30000;
+
+function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h + ':' + s.length; }
+
 async function fetchVersion() {
+  if (!sb) return { ok: false, ver: null };
   try {
     const { data, error } = await sb.from('app_version').select('version_number').eq('id', 1).maybeSingle();
-    if (error || !data) return null;
-    return Number(data.version_number);
+    if (error) {
+      if (isNetErr(error)) { setNet(false); return { ok: false, ver: null }; }
+      setNet(true); return { ok: true, ver: null };
+    }
+    setNet(true);
+    return { ok: true, ver: data ? Number(data.version_number) : null };
+  } catch (e) {
+    if (isNetErr(e)) setNet(false);
+    return { ok: false, ver: null };
+  }
+}
+// بصمة خفيفة (بدون صور أو أسئلة) لاكتشاف إضافة/حذف/تعديل مواد واختبارات ونوط ودورات
+async function lightSignature() {
+  try {
+    const rs = await Promise.all([
+      sb.from('subjects').select('id,name,year,semester'),
+      sb.from('quizzes').select('id,title,subject_id'),
+      sb.from('notes').select('id,title,price'),
+      sb.from('courses').select('id,title,year,semester')
+    ]);
+    if (rs.some(r => r.error)) return null;
+    const subs = (rs[0].data || []).filter(s => hasSem(S.user, s.year, s.semester));
+    const ids = subs.map(s => s.id);
+    const quizzes = (rs[1].data || []).filter(q => ids.indexOf(q.subject_id) >= 0);
+    const courses = (rs[3].data || []).filter(c => !c.year || !c.semester || hasSem(S.user, c.year, c.semester));
+    const norm = a => a.map(x => JSON.stringify(x)).sort().join('|');
+    return hashStr([norm(subs), norm(quizzes), norm(rs[2].data || []), norm(courses)].join('#'));
   } catch (e) { return null; }
+}
+// اكتشاف تحديث في كود الموقع نفسه
+async function checkCodeUpdate() {
+  if (!/^https?:$/.test(location.protocol)) return false;
+  try {
+    const r = await tfetch(location.pathname + '?_cv=' + Date.now(), { cache: 'no-store', headers: { 'Accept': 'text/html' } });
+    if (!r.ok) return false;
+    const txt = await r.text();
+    const m = txt.match(/APP_CODE_VERSION\s*=\s*'([^']+)'/);
+    const sig = (r.headers.get('etag') || '').replace(/^W\//, '') + '|' + (r.headers.get('last-modified') || '');
+    if (VW.codeBase === null) VW.codeBase = sig;
+    const verChanged = !!(m && m[1] !== APP_CODE_VERSION);
+    const hdrChanged = VW.codeBase !== '|' && sig !== '|' && sig !== VW.codeBase;
+    return verChanged || hdrChanged;
+  } catch (e) { return false; }
 }
 function setPending(on) {
   const b = $('refreshBtn'), bn = $('updateBanner');
@@ -1451,46 +1853,90 @@ function setPending(on) {
     bn.classList.toggle('hidden', !on);
   }
 }
-async function checkVersion() {
-  if (S.role !== 'student') return;
-  const ver = await fetchVersion();
-  if (ver !== null) { VW.latest = ver; if (lsGet(LS_DATA) === null) lsSet(LS_DATA, ver); }
-  if (lsGet(LS_CODE) === null) lsSet(LS_CODE, APP_CODE_VERSION);
-  const dataNew = ver !== null && ver > Number(lsGet(LS_DATA));
-  const codeNew = lsGet(LS_CODE) !== APP_CODE_VERSION;
-  setPending(dataNew || codeNew);
+function updatePending() { setPending(VW.dataPending || VW.codePending); }
+
+async function checkVersion(forceCode) {
+  if (S.role !== 'student' || !S.user || VW.busy) return;
+  VW.busy = true;
+  try {
+    VW.n++;
+    if (navigator.onLine === false) { setNet(false); return; }
+    if (!sb) { await initSb(); if (!sb) return; }
+    const r = await fetchVersion();
+    if (!r.ok) return;
+    await flushOutbox();
+    const sig = await lightSignature();
+    if (r.ver !== null) VW.latest = r.ver;
+    if (sig !== null) VW.latestSig = sig;
+    const seenV = lsGet(LS_DATA), seenS = lsGet(LS_SIG);
+    if (VW.first) {
+      // عند فتح التطبيق: تحديث صامت في الخلفية دون إزعاج الطالب
+      VW.first = false;
+      if (r.ver !== null) lsSet(LS_DATA, r.ver);
+      if (sig !== null) lsSet(LS_SIG, sig);
+      VW.syncedKey = r.ver + '|' + sig;
+      await syncAll();
+    } else {
+      if (seenV === null && r.ver !== null) lsSet(LS_DATA, r.ver);
+      if (seenS === null && sig !== null) lsSet(LS_SIG, sig);
+      const dataNew = (r.ver !== null && seenV !== null && r.ver > Number(seenV)) || (sig !== null && seenS !== null && sig !== seenS);
+      if (dataNew) {
+        VW.dataPending = true;
+        const key = r.ver + '|' + sig;
+        if (key !== VW.syncedKey) { VW.syncedKey = key; await syncAll(); }
+      }
+    }
+    if (forceCode === true || VW.codeBase === null || VW.n % 10 === 1) {
+      if (await checkCodeUpdate()) VW.codePending = true;
+    }
+    updatePending();
+  } finally { VW.busy = false; }
 }
+async function probeNet() { await initSb(); if (sb) await fetchVersion(); }
 function startVersionWatch() {
   if (VW.timer) return;
-  VW.timer = setInterval(checkVersion, 15000);
+  VW.timer = setInterval(() => checkVersion(), WATCH_MS);
+  VW.probe = setInterval(() => { if (!OFF.net && navigator.onLine !== false && S.role === 'student') probeNet(); }, 8000);
   checkVersion();
 }
 function stopVersionWatch() {
   if (VW.timer) clearInterval(VW.timer);
-  VW.timer = null; VW.latest = null;
+  if (VW.probe) clearInterval(VW.probe);
+  VW.timer = null; VW.probe = null;
+  VW.latest = null; VW.latestSig = null; VW.first = true; VW.n = 0; VW.syncedKey = null;
+  VW.dataPending = false; VW.codePending = false;
   setPending(false);
 }
 async function refreshData() {
   const b = $('refreshBtn'); if (b && b.disabled) return;
+  if (S.quiz && !S.quiz.done) return toast('أنهِ الاختبار الحالي أولاً ثم اضغط تحديث', 'bad');
+  if (VW.codePending) {
+    toast('جاري تحديث التطبيق...');
+    try {
+      if (window.caches && caches.keys) {
+        const ks = await caches.keys();
+        await Promise.all(ks.filter(k => k.indexOf('quiz-shell') !== 0).map(k => caches.delete(k)));
+      }
+    } catch (e) {}
+    return location.reload();
+  }
   toast('جاري تحديث البيانات...');
-  if (VW.latest !== null) lsSet(LS_DATA, VW.latest);
-  lsSet(LS_CODE, APP_CODE_VERSION);
+  VW.dataPending = false; updatePending();
   S.cache = {};
-  try {
-    if (window.caches && caches.keys) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
-  } catch (e) {}
-  location.reload();
+  await syncAll();
+  const sig = await lightSignature();
+  if (VW.latest !== null) lsSet(LS_DATA, VW.latest);
+  if (sig !== null) { lsSet(LS_SIG, sig); VW.latestSig = sig; }
+  routeStudent();
+  toast('تم تحديث البيانات ✅', 'good');
 }
-async function publishUpdate() {
-  if (!confirm('نشر تحديث جديد لجميع الطلاب؟')) return;
+// يرفع رقم إصدار البيانات بصمت بعد أي تعديل من الأدمن (لا يوجد زر ولا تدخل يدوي)
+async function bumpVersion() {
   try {
-    const cur = await sb.from('app_version').select('*').eq('id', 1).maybeSingle();
-    if (cur.error) throw cur.error;
+    const cur = await sb.from('app_version').select('version_number').eq('id', 1).maybeSingle();
     const next = (cur.data ? Number(cur.data.version_number) : 0) + 1;
-    const r = await sb.from('app_version').upsert({ id: 1, version_number: next, updated_at: new Date().toISOString() });
-    if (r.error) throw r.error;
-    toast('تم إرسال التحديث لجميع الطلاب بنجاح', 'good');
-  } catch (e) { dbErr(e, 'publishUpdate'); }
+    await sb.from('app_version').upsert({ id: 1, version_number: next, updated_at: new Date().toISOString() });
+  } catch (e) { console.error('bumpVersion', e); }
 }
 
 /* ===== تشغيل ===== */
