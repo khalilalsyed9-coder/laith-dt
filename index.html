@@ -180,6 +180,36 @@ body.solving main{padding-bottom:16px}
 #offlineBadge{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:92%;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;background:#334155;color:#fff;padding:8px 14px;border-radius:14px;font-size:12px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.3);text-align:center;line-height:1.55}
 body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
 .quiz-line.wrap{flex-wrap:wrap}
+/* ===== v4: معاهد + نوط/دورات رقمية + معرض صور ===== */
+.chan-btn{background:#7c3aed;color:#fff;text-decoration:none;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.cgrid .card{margin:0}
+.ncard{background:#fff;border-radius:14px;box-shadow:var(--shadow);overflow:hidden;cursor:pointer;display:flex;flex-direction:column;border:1px solid var(--line)}
+.ncard .th{width:100%;height:180px;object-fit:cover;background:#e9eef5;display:block}
+.ncard .ph,.cth.ph{height:180px;display:flex;align-items:center;justify-content:center;font-size:44px;background:#eef2f7}
+.ncard .b{padding:10px;display:flex;flex-direction:column;gap:6px;flex:1}
+.ncard h4{margin:0;font-size:14px;color:var(--primary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ncard .price{font-size:12px;padding:2px 10px;align-self:flex-start}
+.cth{width:100%;height:180px;object-fit:cover;border-radius:12px;background:#e9eef5;cursor:pointer;display:block}
+.clamp3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mtop{position:sticky;top:-18px;margin:-18px -18px 12px;padding:10px 18px;background:#fff;z-index:2;border-bottom:1px solid var(--line)}
+.modal img.full{max-height:60vh;object-fit:contain;background:#f1f4f8;cursor:zoom-in}
+.gal-main{position:relative;background:#f1f4f8;border-radius:12px;overflow:hidden}
+.gal-main img{width:100%;max-height:60vh;object-fit:contain;display:block;cursor:zoom-in}
+.gal-nav{position:absolute;top:50%;transform:translateY(-50%);border:0;background:rgba(19,42,74,.7);color:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer}
+.gal-nav.l{left:8px}.gal-nav.r{right:8px}
+.gal-strip{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.gal-strip img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;flex:none}
+.gal-strip img.on{border-color:var(--primary-2)}
+#lbRoot .lb{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:300;display:flex;flex-direction:column}
+.lb-bar{padding:10px}
+.lb-body{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center}
+.lb-body img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+.lb-body.z{display:block}
+.lb-body.z img{max-width:none;max-height:none;width:220%;cursor:zoom-out}
+.lb-hint{color:#cbd5e1;text-align:center;font-size:12px;padding:4px}
+@media(max-width:768px){.top-actions{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -202,6 +232,7 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.600 15.100L2 22l5-1.300A10 10 0 1 0 12 2zm5.200 14.200c-.2.600-1.300 1.200-1.800 1.200-.5.100-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.9 2.100c.1.200.1.400 0 .5l-.4.600c-.1.200-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.200 1 2.100 1.300 2.400 1.500.3.100.5.100.6-.1l.9-1.100c.2-.3.400-.2.600-.1l2 .9c.3.100.5.200.5.300.1.200.1.800-.1 1.400z"/></svg>
         <span>واتساب</span>
       </a>
+      <a class="chan-btn" href="https://whatsapp.com/channel/0029Vb9Up6H4IBhHAEI2k42L" target="_blank" rel="noopener">قناة المنصة 📢</a>
       <button id="refreshBtn" class="refresh-btn hidden" disabled onclick="refreshData()">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="confirmLogout()">خروج</button>
     </div>
@@ -212,6 +243,7 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
 <main id="app"><div class="loading"><span class="spinner"></span></div></main>
 <nav class="bottom hidden" id="bottomNav"></nav>
 <div id="modalRoot"></div>
+<div id="lbRoot"></div>
 <div id="offlineBadge" class="hidden"></div>
 <div id="toast" class="hidden"></div>
 
@@ -223,11 +255,19 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '3.0.0';
+const APP_CODE_VERSION = '4.0.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
 const INSTITUTES = ['معهد فلسطين التقاني والفني', 'معهد جامعة دمشق'];
+const BOTH = 'كلاهما';
+const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash';
+// هل يظهر هذا العنصر لمعهد الطالب؟ (معهده حصراً + المحتوى المشترك «كلاهما»)
+function instOk(x) {
+  const i = x && x.institute;
+  if (!i || i === BOTH) return true;
+  return !!(S.user && S.user.institute === i);
+}
 const YEARS = {1: 'السنة الأولى', 2: 'السنة الثانية'};
 const SEMS = {1: 'الفصل الأول', 2: 'الفصل الثاني'};
 const SESSION_KEY = 'quiz_platform_session_v1';
@@ -315,6 +355,22 @@ function openModal(html) {
   $('modalRoot').innerHTML = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">' + html + '</div></div>';
 }
 function closeModal() { $('modalRoot').innerHTML = ''; }
+// نافذة منبثقة بزر إغلاق بارز في الأعلى والأسفل
+function openBig(html) {
+  const cb = '<button class="btn danger block" onclick="closeModal()">✕ إغلاق</button>';
+  openModal('<div class="mtop">' + cb + '</div>' + html + '<div class="btn-row">' + cb + '</div>');
+}
+// عارض الصور بملء الشاشة مع تكبير/تصغير بالنقر
+const LBS = [];
+function lbReg(u) { LBS.push(u); return LBS.length - 1; }
+function openLb(i) {
+  const u = LBS[i]; if (!u) return;
+  const cb = '<button class="btn danger block" onclick="closeLb()">✕ إغلاق</button>';
+  $('lbRoot').innerHTML = '<div class="lb"><div class="lb-bar">' + cb + '</div><div class="lb-body" onclick="this.classList.toggle(\'z\')"><img src="' + esc(u) + '" alt=""></div>' +
+    '<div class="lb-hint">اضغط على الصورة للتكبير / التصغير</div><div class="lb-bar">' + cb + '</div></div>';
+}
+function closeLb() { $('lbRoot').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('lbRoot').innerHTML) closeLb(); else closeModal(); } });
 function ensureDb() {
   if (!CONFIGURED) {
     setApp('<div class="auth-wrap"><div class="card"><h2>⚠️ إعداد قاعدة البيانات</h2><p>افتح الملف <b>index.html</b> وضع قيمتي <code>SUPABASE_URL</code> و <code>SUPABASE_ANON_KEY</code> في أعلى كود الجافاسكريبت، ثم أعد تحميل الصفحة.</p></div></div>');
@@ -342,6 +398,15 @@ function instituteOptions(selected) {
   let h = '<option value="">اختر المعهد</option>';
   INSTITUTES.forEach(i => { h += '<option value="' + esc(i) + '"' + (selected === i ? ' selected' : '') + '>' + esc(i) + '</option>'; });
   return h;
+}
+function instAdminOptions(sel, noPlaceholder) {
+  let h = noPlaceholder ? '' : '<option value="">اختر المعهد</option>';
+  INSTITUTES.concat([BOTH]).forEach(i => { h += '<option value="' + esc(i) + '"' + (sel === i ? ' selected' : '') + '>' + esc(i === BOTH ? 'كلا المعهدين' : i) + '</option>'; });
+  return h;
+}
+function instBadge(x) {
+  const i = x && x.institute, both = !i || i === BOTH;
+  return '<span class="badge ' + (both ? 'amber' : 'blue') + '">🏫 ' + esc(both ? 'كلا المعهدين' : i) + '</span>';
 }
 function v(id) { const e = $(id); return e ? e.value.trim() : ''; }
 function errBox(id, msg) { const e = $(id); if (e) e.innerHTML = msg ? '<div class="err">' + esc(msg) + '</div>' : ''; }
@@ -428,10 +493,10 @@ function getCachedUser(id) {
 function qres(r) { if (r.error) throw r.error; return r.data || []; }
 const FETCH = {
   subjects: async () => qres(await sb.from('subjects').select('*').order('year').order('semester').order('name')),
-  quizzes: async (subs) => subs.length ? qres(await sb.from('quizzes').select('id,subject_id,title,questions').in('subject_id', subs.map(s => s.id))) : [],
+  quizzes: async (subs) => subs.length ? qres(await sb.from('quizzes').select('id,subject_id,institute,title,questions').in('subject_id', subs.map(s => s.id))) : [],
   notes: async () => qres(await sb.from('notes').select('*').order('title')),
   courses: async () => qres(await sb.from('courses').select('*').order('title')),
-  wa: async () => qres(await sb.from('payment_settings').select('admin_whatsapp,year,semester'))
+  wa: async () => qres(await sb.from('payment_settings').select('admin_whatsapp,year,semester,institute'))
 };
 async function dsGet(name, fetcher, imgFields) {
   if (isOnline()) {
@@ -594,7 +659,7 @@ async function syncAll() {
     if (fr.error) { if (isNetErr(fr.error)) throw fr.error; }
     else if (fr.data) { S.user = fr.data; cacheUser(fr.data); }
     const subs = await pull('subjects', FETCH.subjects);
-    const mine = (subs || []).filter(s => hasSem(S.user, s.year, s.semester));
+    const mine = (subs || []).filter(s => hasSem(S.user, s.year, s.semester) && instOk(s));
     await pull('quizzes', () => FETCH.quizzes(mine));
     await pull('notes', FETCH.notes, ['image_url']);
     await pull('courses', FETCH.courses, ['image_urls']);
@@ -796,10 +861,14 @@ async function submitRegister() {
 /* =====================================================
    شاشة الدفع (شام كاش)
    ===================================================== */
-async function getPaymentSettings(year, semester) {
-  const { data, error } = await sb.from('payment_settings').select('*').eq('year', year).eq('semester', semester).limit(1);
+// إعدادات دفع معهد الطالب أولاً، ثم الإعدادات المشتركة (كلا المعهدين)
+async function getPaymentSettings(year, semester, institute) {
+  const { data, error } = await sb.from('payment_settings').select('*').eq('year', year).eq('semester', semester);
   if (error) throw error;
-  return (data && data[0]) || { sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA };
+  const rows = data || [];
+  const filled = r => r.sham_cash_qr_url || r.sham_cash_code || r.subscription_price;
+  return rows.find(r => r.institute === institute && filled(r)) || rows.find(r => (!r.institute || r.institute === BOTH) && filled(r)) ||
+    rows.find(r => r.institute === institute) || { sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA };
 }
 
 async function showPayment(req, mode) {
@@ -809,7 +878,7 @@ async function showPayment(req, mode) {
   if (!isOnline()) return setApp(offlineCard('صفحة الدفع'));
   setApp(loadingHtml());
   let ps;
-  try { ps = await getPaymentSettings(req.year, req.semester); } catch (e) { dbErr(e); return; }
+  try { ps = await getPaymentSettings(req.year, req.semester, req.institute); } catch (e) { dbErr(e); return; }
   S.payment = { ps: ps, req: req, mode: mode };
   const msg = 'السلام عليكم، قمت بتحويل مبلغ الاشتراك عبر شام كاش.\n' +
     'الاسم الكامل: ' + req.full_name + '\n' +
@@ -918,9 +987,9 @@ async function studentQuizzes() {
   try {
     const un = unlockedList(S.user);
     const sr = await dsGet('subjects', FETCH.subjects);
-    const subs = sr.data.filter(s => hasSem(S.user, s.year, s.semester));
+    const subs = sr.data.filter(s => hasSem(S.user, s.year, s.semester) && instOk(s));
     const qr = await dsGet('quizzes', () => FETCH.quizzes(subs));
-    const quizzes = qr.data.filter(q => subs.some(s => s.id === q.subject_id));
+    const quizzes = qr.data.filter(q => subs.some(s => s.id === q.subject_id) && instOk(q));
     const rs = await safeResults();
     const last = {}; (rs.data || []).forEach(r => { const k = rkey(r); if (!last[k]) last[k] = r; });
     S.cache.subs = subs; S.cache.quizzes = quizzes; S.cache.matches = [];
@@ -1113,15 +1182,15 @@ async function studentNotes() {
   setApp(loadingHtml());
   try {
     const nr = await dsGet('notes', FETCH.notes, ['image_url']);
-    const data = nr.data || [];
+    const data = (nr.data || []).filter(instOk);
     S.cache.notes = data;
     await getContactWa();
     let html = '<div class="card"><h2>📚 النوط</h2><p class="muted small">اضغط على أي نوطة لعرض التفاصيل.</p></div>';
-    if (!data.length) html += '<div class="card center muted">لا توجد نوط حالياً.</div>';
+    if (!data.length) html += '<div class="card center muted">لا توجد نوط حالياً لمعهدك.</div>';
     else {
-      html += '<div class="grid">';
+      html += '<div class="ngrid">';
       data.forEach(n => {
-        html += '<div class="item" onclick="openNote(\'' + n.id + '\')">' + (n.image_url ? '<img src="' + esc(n.image_url) + '" alt="" loading="lazy">' : '') +
+        html += '<div class="ncard" onclick="openNote(\'' + n.id + '\')">' + (n.image_url ? '<img class="th" src="' + esc(n.image_url) + '" alt="" loading="lazy">' : '<div class="ph">📚</div>') +
           '<div class="b"><h4>' + esc(n.title) + '</h4>' + (n.price ? '<span class="price">' + esc(fmtPrice(n.price)) + '</span>' : '') + '</div></div>';
       });
       html += '</div>';
@@ -1131,13 +1200,12 @@ async function studentNotes() {
 }
 function openNote(id) {
   const n = (S.cache.notes || []).find(x => x.id === id); if (!n) return;
-  openModal((n.image_url ? '<img class="full" src="' + esc(n.image_url) + '" alt="">' : '') +
-    '<h2 style="margin:0 0 8px;color:var(--primary)">' + esc(n.title) + '</h2>' +
-    (n.price ? '<div style="margin-bottom:10px"><span class="price" style="font-size:20px">السعر: ' + esc(fmtPrice(n.price)) + '</span></div>' : '') +
+  openBig((n.image_url ? '<img class="full" src="' + esc(n.image_url) + '" alt="" onclick="openLb(' + lbReg(n.image_url) + ')">' : '') +
+    '<h2 style="margin:10px 0 8px;color:var(--primary)">' + esc(n.title) + '</h2>' +
+    (n.price ? '<div style="margin-bottom:10px"><span class="price" style="font-size:18px">السعر: ' + esc(fmtPrice(n.price)) + '</span></div>' : '') +
     '<p style="white-space:pre-wrap">' + esc(n.description || '') + '</p>' +
-    '<div class="btn-row"><a class="btn wa" style="flex:1" target="_blank" rel="noopener" href="' +
-    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بشراء نوطة: ' + n.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a>' +
-    '<button class="btn ghost" onclick="closeModal()">إغلاق</button></div>');
+    '<div class="btn-row"><a class="btn wa block" target="_blank" rel="noopener" href="' +
+    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بشراء نوطة: ' + n.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a></div>');
 }
 
 async function studentCourses() {
@@ -1147,27 +1215,54 @@ async function studentCourses() {
     await getContactWa();
     const rs = await safeResults();
     const last = {}; (rs.data || []).forEach(r => { const k = rkey(r); if (!last[k]) last[k] = r; });
-    const list = (cr.data || []).filter(c => !c.year || !c.semester || hasSem(S.user, c.year, c.semester));
+    const list = (cr.data || []).filter(c => (!c.year || !c.semester || hasSem(S.user, c.year, c.semester)) && instOk(c));
     S.cache.courses = list; S.cache.matches = [];
     let html = '<div class="card"><h2>🎓 الدورات التدريبية</h2></div>';
-    if (!list.length) html += '<div class="card center muted">لا توجد دورات حالياً.</div>';
+    if (!list.length) html += '<div class="card center muted">لا توجد دورات حالياً لمعهدك.</div>';
+    else html += '<div class="cgrid">';
     list.forEach(c => {
       const imgs = Array.isArray(c.image_urls) ? c.image_urls : []; const n = Array.isArray(c.questions) ? c.questions.length : 0;
       const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
       const m = (c.year && c.semester) ? { year: c.year, semester: c.semester, subject_name: c.subject_name || 'دورة', quiz_title: 'دورة: ' + c.title, kind: 'course' } : null;
       const r = m ? last[rkey(m)] : null;
-      html += '<div class="card"><h3>' + esc(c.title) + '</h3>' + (meta ? '<div class="small muted" style="margin:-6px 0 8px">' + esc(meta) + '</div>' : '');
-      imgs.forEach(u => { html += '<img src="' + esc(u) + '" alt="" loading="lazy" style="width:100%;border-radius:12px;margin-bottom:8px">'; });
-      html += '<p style="white-space:pre-wrap">' + esc(c.description || '') + '</p>' +
+      const open = 'onclick="openCourse(\'' + c.id + '\')"';
+      html += '<div class="card">' + (imgs[0] ? '<img class="cth" src="' + esc(imgs[0]) + '" alt="" loading="lazy" ' + open + '>' : '<div class="cth ph" ' + open + '>🎓</div>') +
+        '<h3 style="margin:10px 0 4px">' + esc(c.title) + '</h3>' + (meta ? '<div class="small muted" style="margin-bottom:6px">' + esc(meta) + '</div>' : '') +
+        '<p class="clamp3" style="white-space:pre-wrap;margin:0 0 10px">' + esc(c.description || '') + '</p>' +
+        '<button class="btn ghost block" style="margin-bottom:8px" ' + open + '>عرض صور وتفاصيل الدورة 🖼️</button>' +
         (n ? '<button class="btn block" style="margin-bottom:8px" onclick="startCourse(\'' + c.id + '\')">' + (r ? 'حلّ أسئلة الدورة مجدداً' : 'ابدأ حل أسئلة الدورة') + ' (' + n + ')</button>' : '') +
         (r ? '<div class="small" style="margin-bottom:8px"><span class="badge green">آخر نتيجة: ' + r.score + ' / ' + r.total + '</span>' + (r._pending ? ' <span class="badge amber">⏳ بانتظار المزامنة</span>' : '') + '</div>' +
           '<button class="btn orange block" style="margin-bottom:8px" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') +
         '<a class="btn wa block" target="_blank" rel="noopener" href="' +
-        esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">طلب وشراء عبر واتساب</a></div>';
+        esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">اشتراك عبر واتساب</a></div>';
     });
+    if (list.length) html += '</div>';
     setApp(html);
   } catch (e) { viewErr(e, 'courses'); }
 }
+// معرض صور الدورة (نافذة منبثقة)
+let GAL = { imgs: [], i: 0 };
+function galHtml() {
+  const g = GAL;
+  if (!g.imgs.length) return '<div class="muted center small" style="margin:8px 0">لا توجد صور لهذه الدورة.</div>';
+  return '<div class="gal-main"><img src="' + esc(g.imgs[g.i]) + '" alt="" onclick="openLb(' + lbReg(g.imgs[g.i]) + ')">' +
+    (g.imgs.length > 1 ? '<button class="gal-nav l" onclick="galGo(1)" aria-label="التالي">❮</button><button class="gal-nav r" onclick="galGo(-1)" aria-label="السابق">❯</button>' : '') + '</div>' +
+    '<div class="small center muted" style="margin-top:4px">' + (g.i + 1) + ' / ' + g.imgs.length + ' — اضغط الصورة للتكبير</div>' +
+    (g.imgs.length > 1 ? '<div class="gal-strip">' + g.imgs.map((u, j) => '<img class="' + (j === g.i ? 'on' : '') + '" src="' + esc(u) + '" alt="" onclick="galSet(' + j + ')">').join('') + '</div>' : '');
+}
+function galSet(i) { GAL.i = i; const b = $('galBox'); if (b) b.innerHTML = galHtml(); }
+function galGo(d) { galSet((GAL.i + d + GAL.imgs.length) % GAL.imgs.length); }
+function openCourse(id) {
+  const c = (S.cache.courses || []).find(x => x.id === id); if (!c) return;
+  GAL = { imgs: Array.isArray(c.image_urls) ? c.image_urls : [], i: 0 };
+  const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
+  openBig('<h2 style="margin:0 0 4px;color:var(--primary)">' + esc(c.title) + '</h2>' + (meta ? '<div class="small muted" style="margin-bottom:8px">' + esc(meta) + '</div>' : '') +
+    '<div id="galBox">' + galHtml() + '</div>' +
+    '<p style="white-space:pre-wrap">' + esc(c.description || '') + '</p>' +
+    '<div class="btn-row"><a class="btn wa block" target="_blank" rel="noopener" href="' +
+    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بالتسجيل في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">اشتراك عبر واتساب</a></div>');
+}
+
 function startCourse(id) {
   const c = (S.cache.courses || []).find(x => x.id === id);
   if (!c || !Array.isArray(c.questions) || !c.questions.length) return;
@@ -1231,10 +1326,10 @@ function enterAdmin() {
   renderAdmin();
 }
 function renderAdmin() {
-  const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['payment', 'الدفع'], ['results', 'النتائج'], ['settings', 'الإعدادات']];
+  const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['payment', 'الدفع'], ['results', 'النتائج'], ['drafts', 'الاختبارات المؤقتة 📝'], ['gemini', 'مفاتيح الذكاء الاصطناعي 🔑'], ['settings', 'الإعدادات']];
   const tb = '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + loadingHtml() + '</div>';
   setApp(tb);
-  const fn = { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, payment: adminPayment, results: adminResults, settings: adminSettings }[A.tab];
+  const fn = { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, payment: adminPayment, results: adminResults, drafts: adminDrafts, gemini: adminGemini, settings: adminSettings }[A.tab];
   fn();
 }
 function adminTab(t) { A.tab = t; A.builder = null; renderAdmin(); }
@@ -1362,6 +1457,7 @@ async function adminQuizzes() {
     A.subjects = s.data || []; A.quizzes = q.data || [];
     if (A.builder) return renderBuilder();
     let html = '<div class="card"><h2>➕ إنشاء مادة / مجموعة</h2><div class="row">' +
+      '<div style="flex:2 1 200px"><label>المعهد</label><select id="sj_inst" class="input">' + instAdminOptions('') + '</select></div>' +
       '<div><label>السنة</label><select id="sj_year" class="input">' + selectOptions(YEARS, '', 'اختر') + '</select></div>' +
       '<div><label>الفصل</label><select id="sj_sem" class="input">' + selectOptions(SEMS, '', 'اختر') + '</select></div>' +
       '<div style="flex:2 1 200px"><label>اسم المادة</label><input id="sj_name" class="input"></div></div>' +
@@ -1370,11 +1466,11 @@ async function adminQuizzes() {
     if (!A.subjects.length) html += '<p class="muted">لا توجد مواد بعد.</p>';
     A.subjects.forEach(sj => {
       const qs = A.quizzes.filter(x => x.subject_id === sj.id);
-      html += '<div class="subject"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:center"><div><h4 style="margin:0">' + esc(sj.name) + '</h4><div class="small muted">' + esc(semLabel(sj.year, sj.semester)) + '</div></div>' +
+      html += '<div class="subject"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:center"><div><h4 style="margin:0">' + esc(sj.name) + '</h4><div class="small muted">' + esc(semLabel(sj.year, sj.semester)) + ' ' + instBadge(sj) + '</div></div>' +
         '<div class="btn-row" style="margin:0"><button class="btn sm" onclick="newQuiz(\'' + sj.id + '\')">+ اختبار</button><button class="btn sm danger" onclick="deleteSubject(\'' + sj.id + '\')">حذف المادة</button></div></div>';
       if (!qs.length) html += '<div class="small muted" style="margin-top:6px">لا توجد اختبارات</div>';
       qs.forEach(x => {
-        html += '<div class="quiz-line"><div><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال</div></div>' +
+        html += '<div class="quiz-line"><div><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
           '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div></div>';
       });
       html += '</div>';
@@ -1384,9 +1480,9 @@ async function adminQuizzes() {
   } catch (e) { dbErr(e, 'adminQuizzes'); }
 }
 async function addSubject() {
-  const year = parseInt(v('sj_year'), 10), semester = parseInt(v('sj_sem'), 10), name = v('sj_name');
-  if (!year || !semester || !name) return errBox('sj_err', 'أكمل السنة والفصل واسم المادة');
-  const { error } = await sb.from('subjects').insert({ year, semester, name });
+  const year = parseInt(v('sj_year'), 10), semester = parseInt(v('sj_sem'), 10), name = v('sj_name'), institute = v('sj_inst');
+  if (!institute || !year || !semester || !name) return errBox('sj_err', 'أكمل المعهد والسنة والفصل واسم المادة');
+  const { error } = await sb.from('subjects').insert({ year, semester, name, institute });
   if (error) return dbErr(error);
   bumpVersion(); toast('تمت إضافة المادة', 'good'); adminQuizzes();
 }
@@ -1417,12 +1513,12 @@ function normQs(arr) {
   return qs.length ? qs : [blankQuestion('mcq')];
 }
 function newQuiz(subjectId) {
-  A.builder = { kind: 'quiz', id: null, subject_id: subjectId, title: '', questions: [blankQuestion('mcq')] };
+  A.builder = { kind: 'quiz', id: null, subject_id: subjectId, institute: (A.subjects.find(s => s.id === subjectId) || {}).institute || BOTH, title: '', questions: [blankQuestion('mcq')] };
   renderBuilder();
 }
 function editQuiz(id) {
   const q = A.quizzes.find(x => x.id === id); if (!q) return;
-  A.builder = { kind: 'quiz', id: q.id, subject_id: q.subject_id, title: q.title, questions: normQs(q.questions) };
+  A.builder = { kind: 'quiz', id: q.id, subject_id: q.subject_id, institute: q.institute || BOTH, title: q.title, questions: normQs(q.questions) };
   renderBuilder();
 }
 function editCourseQs(id) {
@@ -1435,6 +1531,7 @@ function renderBuilder() {
   let html = '<div class="card"><h2>' + (isC ? '🎓 أسئلة الدورة' : (B.id ? '✏️ تعديل اختبار' : '🆕 اختبار جديد')) + '</h2>' +
     (isC ? '<p class="small muted">الدورة: <b>' + esc(B.title) + '</b></p>' :
       '<p class="small muted">المادة: <b>' + esc(sj ? sj.name + ' — ' + semLabel(sj.year, sj.semester) : '') + '</b></p>' +
+      '<label>المعهد</label><select class="input" onchange="A.builder.institute=this.value">' + instAdminOptions(B.institute || BOTH, true) + '</select>' +
       '<label>عنوان الاختبار</label><input class="input" value="' + esc(B.title) + '" oninput="A.builder.title=this.value">') + '</div>';
   B.questions.forEach((q, i) => {
     const T = q.type;
@@ -1502,8 +1599,8 @@ async function saveQuiz() {
   try {
     let res;
     if (isC) res = await sb.from('courses').update({ questions: out }).eq('id', B.id);
-    else if (B.id) res = await sb.from('quizzes').update({ title: B.title.trim(), questions: out }).eq('id', B.id);
-    else res = await sb.from('quizzes').insert({ subject_id: B.subject_id, title: B.title.trim(), questions: out });
+    else if (B.id) res = await sb.from('quizzes').update({ title: B.title.trim(), institute: B.institute || BOTH, questions: out }).eq('id', B.id);
+    else res = await sb.from('quizzes').insert({ subject_id: B.subject_id, institute: B.institute || BOTH, title: B.title.trim(), questions: out });
     if (res.error) throw res.error;
     bumpVersion(); A.builder = null; toast('تم الحفظ', 'good');
     if (isC) adminCourses(); else adminQuizzes();
@@ -1517,6 +1614,7 @@ async function adminNotes() {
     if (error) throw error;
     IMG.note = '';
     let html = '<div class="card"><h2>➕ إضافة نوطة</h2>' +
+      '<label>المعهد</label><select id="nt_inst" class="input">' + instAdminOptions('') + '</select>' +
       '<label>العنوان</label><input id="nt_title" class="input">' +
       '<label>صورة النوطة (رفع من الجهاز)</label><input type="file" accept="image/*" class="input" onchange="handleImage(this,\'note\',\'nt_prev\',1000,0.78)"><div id="nt_prev" class="prev-box"></div>' +
       '<label>الشرح</label><textarea id="nt_desc" class="input"></textarea>' +
@@ -1526,7 +1624,7 @@ async function adminNotes() {
     if (!data || !data.length) html += '<p class="muted">لا توجد نوط.</p>';
     (data || []).forEach(n => {
       html += '<div class="quiz-line"><div style="display:flex;gap:10px;align-items:center">' + (n.image_url ? '<img src="' + esc(n.image_url) + '" style="width:50px;height:50px;object-fit:cover;border-radius:8px" alt="">' : '') +
-        '<div><b>' + esc(n.title) + '</b><div class="small muted">' + esc(fmtPrice(n.price)) + '</div></div></div><button class="btn sm danger" onclick="deleteNote(\'' + n.id + '\')">حذف</button></div>';
+        '<div><b>' + esc(n.title) + '</b><div class="small muted">' + esc(fmtPrice(n.price)) + ' ' + instBadge(n) + '</div></div></div><button class="btn sm danger" onclick="deleteNote(\'' + n.id + '\')">حذف</button></div>';
     });
     html += '</div>';
     body(html);
@@ -1535,7 +1633,8 @@ async function adminNotes() {
 async function addNote() {
   const title = v('nt_title');
   if (!title) return errBox('nt_err', 'العنوان مطلوب');
-  const { error } = await sb.from('notes').insert({ title, image_url: IMG.note || '', description: v('nt_desc'), price: fmtPrice(v('nt_price')) });
+  if (!v('nt_inst')) return errBox('nt_err', 'اختر المعهد');
+  const { error } = await sb.from('notes').insert({ title, institute: v('nt_inst'), image_url: IMG.note || '', description: v('nt_desc'), price: fmtPrice(v('nt_price')) });
   if (error) return dbErr(error);
   bumpVersion(); toast('تمت الإضافة', 'good'); adminNotes();
 }
@@ -1554,6 +1653,7 @@ async function adminCourses() {
     A.courses = data || []; IMG.course = [];
     if (A.builder) return renderBuilder();
     let html = '<div class="card"><h2>➕ إضافة دورة</h2>' +
+      '<label>المعهد</label><select id="cr_inst" class="input">' + instAdminOptions('') + '</select>' +
       '<label>العنوان</label><input id="cr_title" class="input">' +
       '<div class="row"><div><label>السنة (اختياري)</label><select id="cr_year" class="input">' + selectOptions(YEARS, '', 'عامة') + '</select></div>' +
       '<div><label>الفصل (اختياري)</label><select id="cr_sem" class="input">' + selectOptions(SEMS, '', 'عامة') + '</select></div>' +
@@ -1566,7 +1666,7 @@ async function adminCourses() {
     if (!A.courses.length) html += '<p class="muted">لا توجد دورات.</p>';
     A.courses.forEach(c => {
       const meta = [c.subject_name, c.year && c.semester ? semLabel(c.year, c.semester) : ''].filter(Boolean).join(' — ');
-      html += '<div class="quiz-line"><div><b>' + esc(c.title) + '</b><div class="small muted">' + (meta ? esc(meta) + ' • ' : '') + (Array.isArray(c.questions) ? c.questions.length : 0) + ' سؤال • ' + (Array.isArray(c.image_urls) ? c.image_urls.length : 0) + ' صورة</div></div>' +
+      html += '<div class="quiz-line"><div><b>' + esc(c.title) + '</b><div class="small muted">' + (meta ? esc(meta) + ' • ' : '') + (Array.isArray(c.questions) ? c.questions.length : 0) + ' سؤال • ' + (Array.isArray(c.image_urls) ? c.image_urls.length : 0) + ' صورة ' + instBadge(c) + '</div></div>' +
         '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="editCourseQs(\'' + c.id + '\')">الأسئلة</button><button class="btn sm danger" onclick="deleteCourse(\'' + c.id + '\')">حذف</button></div></div>';
     });
     html += '</div>';
@@ -1576,8 +1676,9 @@ async function adminCourses() {
 async function addCourse() {
   const title = v('cr_title'); const year = parseInt(v('cr_year'), 10) || null; const semester = parseInt(v('cr_sem'), 10) || null;
   if (!title) return errBox('cr_err', 'العنوان مطلوب');
+  if (!v('cr_inst')) return errBox('cr_err', 'اختر المعهد');
   if ((year && !semester) || (!year && semester)) return errBox('cr_err', 'اختر السنة والفصل معاً أو اتركهما «عامة»');
-  const { error } = await sb.from('courses').insert({ title, image_urls: IMG.course || [], description: v('cr_desc'), year: year, semester: semester, subject_name: v('cr_subj') || null, questions: [] });
+  const { error } = await sb.from('courses').insert({ title, institute: v('cr_inst'), image_urls: IMG.course || [], description: v('cr_desc'), year: year, semester: semester, subject_name: v('cr_subj') || null, questions: [] });
   if (error) return dbErr(error);
   bumpVersion(); toast('تمت الإضافة', 'good'); adminCourses();
 }
@@ -1593,11 +1694,12 @@ async function adminPayment() {
   try {
     if (!A.payYear) A.payYear = 1;
     if (!A.paySem) A.paySem = 1;
-    const q = await sb.from('payment_settings').select('*').eq('year', A.payYear).eq('semester', A.paySem).limit(1);
+    if (!A.payInst) A.payInst = INSTITUTES[0];
+    const q = await sb.from('payment_settings').select('*').eq('institute', A.payInst).eq('year', A.payYear).eq('semester', A.paySem).limit(1);
     if (q.error) throw q.error;
     let ps = q.data && q.data[0];
     if (!ps) {
-      const ins = await sb.from('payment_settings').insert({ year: A.payYear, semester: A.paySem, sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA }).select().single();
+      const ins = await sb.from('payment_settings').insert({ institute: A.payInst, year: A.payYear, semester: A.paySem, sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: SITE_WA }).select().single();
       if (ins.error) throw ins.error; ps = ins.data;
     }
     A.paymentId = ps.id;
@@ -1607,8 +1709,9 @@ async function adminPayment() {
       opts += '<option value="' + y + '-' + se + '"' + (y === A.payYear && se === A.paySem ? ' selected' : '') + '>' + esc(semLabel(y, se)) + '</option>';
     }));
     body('<div class="card"><h2>💳 إعدادات الدفع (شام كاش)</h2>' +
+      '<label>المعهد</label><select class="input" onchange="changePayInst(this.value)">' + instAdminOptions(A.payInst, true) + '</select>' +
       '<label>اختر السنة والفصل</label><select class="input" onchange="changePayTarget(this.value)">' + opts + '</select>' +
-      '<p class="small muted">الإعدادات أدناه خاصة بـ: <b>' + esc(semLabel(A.payYear, A.paySem)) + '</b> فقط.</p>' +
+      '<p class="small muted">الإعدادات أدناه خاصة بـ: <b>' + esc((A.payInst === BOTH ? 'كلا المعهدين (احتياطي مشترك)' : A.payInst) + ' — ' + semLabel(A.payYear, A.paySem)) + '</b> فقط. يرى الطالب إعدادات معهده أولاً، وإن لم تُملأ يرى إعدادات «كلا المعهدين».</p>' +
       '<label>صورة باركود شام كاش (رفع من الجهاز)</label><input type="file" accept="image/*" class="input" onchange="handleImage(this,\'pay\',\'pay_prev\',900,0.85)">' +
       '<div id="pay_prev" class="prev-box">' + (ps.sham_cash_qr_url ? '<img src="' + esc(ps.sham_cash_qr_url) + '" alt="">' : '') + '</div>' +
       '<label>الكود الرقمي</label><input id="ps_code" class="input" dir="ltr" value="' + esc(ps.sham_cash_code || '') + '">' +
@@ -1617,6 +1720,8 @@ async function adminPayment() {
       '<div id="ps_err"></div><div class="btn-row"><button class="btn ok" onclick="savePayment()">حفظ إعدادات هذا الفصل</button></div></div>');
   } catch (e) { dbErr(e); }
 }
+function changePayInst(val) { A.payInst = val; adminPayment(); }
+
 function changePayTarget(val) {
   const p = val.split('-'); A.payYear = parseInt(p[0], 10); A.paySem = parseInt(p[1], 10); adminPayment();
 }
@@ -1627,6 +1732,207 @@ async function savePayment() {
   if (error) return dbErr(error);
   bumpVersion(); S.cache.contactWa = null;
   toast('تم حفظ إعدادات ' + semLabel(A.payYear, A.paySem), 'good'); adminPayment();
+}
+
+/* ---- الاختبارات المؤقتة (مسودة التدقيق) ---- */
+async function adminDrafts() {
+  try {
+    const { data, error } = await sb.from('draft_quizzes').select('*').order('created_at', { ascending: false }).order('position');
+    if (error) throw error;
+    A.drafts = data || [];
+    const groups = {}, order = [];
+    A.drafts.forEach(d => { const k = d.batch_id || ('t:' + d.title); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(d); });
+    A.draftGroups = order.map(k => groups[k]);
+    let html = '<div class="card"><h2>📝 الاختبارات المؤقتة (مسودة التدقيق)</h2><p class="muted small">أسئلة ولّدها البوت من ملفات PDF. راجعها وعدّلها ثم انشرها (لا يراها الطلاب قبل النشر).</p></div>';
+    if (!A.draftGroups.length) html += '<div class="card center muted">لا توجد أسئلة مؤقتة حالياً.</div>';
+    A.draftGroups.forEach((g, gi) => {
+      const f = g[0];
+      html += '<div class="card"><h3>' + (f.kind === 'course' ? '🎓 ' : '📝 ') + esc(f.title) + '</h3>' +
+        '<div class="small muted" style="margin-bottom:8px">' + instBadge(f) + ' ' + esc(semLabel(f.year, f.semester)) + ' • 📘 ' + esc(f.subject_name || '') + ' • ' + g.length + ' سؤال</div>' +
+        '<div class="btn-row" style="margin:0 0 10px"><button class="btn sm ok" onclick="publishBatch(' + gi + ')">🚀 نشر المجموعة كلها</button><button class="btn sm danger" onclick="deleteBatch(' + gi + ')">🗑️ حذف المجموعة</button></div>';
+      g.forEach((d, i) => {
+        const q = d.question || {}; if (!Array.isArray(q.options)) q.options = [];
+        html += '<div class="qb"><div class="qh"><span>سؤال ' + (i + 1) + ' <span class="badge blue">' + (q.type === 'tf' ? 'صح/خطأ' : 'MCQ') + '</span></span></div>' +
+          '<div style="font-weight:700;margin-bottom:6px">' + esc(q.question) + '</div>' + optsReview(q, null) +
+          (q.explanation ? '<div class="small muted" style="margin:6px 0">💡 ' + esc(q.explanation) + '</div>' : '') +
+          '<div class="btn-row" style="margin:6px 0 0"><button class="btn sm ghost" onclick="editDraft(\'' + d.id + '\')">تعديل السؤال ✏️</button>' +
+          '<button class="btn sm danger" onclick="deleteDraft(\'' + d.id + '\')">حذف السؤال 🗑️</button>' +
+          '<button class="btn sm ok" onclick="publishDraft(\'' + d.id + '\')">نشر للمكان المناسب 🚀</button></div></div>';
+      });
+      html += '</div>';
+    });
+    body(html);
+  } catch (e) { dbErr(e, 'adminDrafts'); }
+}
+function editDraft(id) {
+  const d = A.drafts.find(x => x.id === id); if (!d) return;
+  const q = JSON.parse(JSON.stringify(d.question || {})); if (!Array.isArray(q.options)) q.options = [];
+  A.draftEdit = { id: id, q: q };
+  const isTf = q.type === 'tf';
+  let h = '<h3>✏️ تعديل السؤال</h3><label>نص السؤال</label><textarea class="input" oninput="A.draftEdit.q.question=this.value">' + esc(q.question) + '</textarea>' +
+    '<div class="small muted" style="margin:6px 0">الخيارات (حدد الإجابة الصحيحة):</div>';
+  q.options.forEach((o, j) => {
+    h += '<div class="optrow"><input type="radio" name="dcor" ' + (Number(q.correct_index) === j ? 'checked' : '') + ' onchange="A.draftEdit.q.correct_index=' + j + '">' +
+      (isTf ? '<span style="flex:1;font-weight:700">' + esc(o) + '</span>' : '<input class="input" value="' + esc(o) + '" oninput="A.draftEdit.q.options[' + j + ']=this.value">') + '</div>';
+  });
+  h += '<label>الشرح العلمي</label><textarea class="input" oninput="A.draftEdit.q.explanation=this.value">' + esc(q.explanation || '') + '</textarea>' +
+    '<div id="de_err"></div><div class="btn-row"><button class="btn ok" style="flex:1" onclick="saveDraftEdit()">حفظ</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>';
+  openModal(h);
+}
+async function saveDraftEdit() {
+  const E = A.draftEdit, q = E.q;
+  if (!String(q.question || '').trim()) return errBox('de_err', 'نص السؤال فارغ');
+  if (q.options.some(o => !String(o).trim())) return errBox('de_err', 'يوجد خيار فارغ');
+  q.question = q.question.trim(); q.options = q.options.map(o => String(o).trim()); q.explanation = String(q.explanation || '').trim();
+  const { error } = await sb.from('draft_quizzes').update({ question: q }).eq('id', E.id);
+  if (error) return dbErr(error);
+  closeModal(); toast('تم حفظ التعديل', 'good'); adminDrafts();
+}
+async function deleteDraft(id) {
+  if (!confirm('حذف هذا السؤال؟')) return;
+  const { error } = await sb.from('draft_quizzes').delete().eq('id', id);
+  if (error) return dbErr(error);
+  toast('تم حذف السؤال'); adminDrafts();
+}
+async function deleteBatch(gi) {
+  const g = A.draftGroups[gi]; if (!g) return;
+  if (!confirm('حذف جميع أسئلة «' + g[0].title + '» (' + g.length + ' سؤال)؟')) return;
+  const { error } = await sb.from('draft_quizzes').delete().in('id', g.map(x => x.id));
+  if (error) return dbErr(error);
+  toast('تم حذف المجموعة'); adminDrafts();
+}
+// ينقل الأسئلة إلى جدول الاختبارات أو الدورات الرسمي (حسب المعهد + السنة + الفصل + المادة + العنوان)
+async function publishGroup(list) {
+  const d = list[0], inst = d.institute, qs = list.map(x => x.question);
+  let subj = null;
+  if (d.subject_id) { const r = await sb.from('subjects').select('*').eq('id', d.subject_id).maybeSingle(); if (r.error) throw r.error; subj = r.data; }
+  if (!subj) {
+    const r = await sb.from('subjects').select('*').eq('year', d.year).eq('semester', d.semester).eq('name', d.subject_name).in('institute', [inst, BOTH]).limit(1);
+    if (r.error) throw r.error;
+    subj = r.data && r.data[0];
+    if (!subj) {
+      const ins = await sb.from('subjects').insert({ year: d.year, semester: d.semester, name: d.subject_name, institute: inst }).select().single();
+      if (ins.error) throw ins.error; subj = ins.data;
+    }
+  }
+  const tbl = d.kind === 'course' ? 'courses' : 'quizzes';
+  let f = sb.from(tbl).select('id,questions').eq('title', d.title).in('institute', [inst, BOTH]);
+  f = d.kind === 'course' ? f.eq('subject_name', subj.name).eq('year', d.year).eq('semester', d.semester) : f.eq('subject_id', subj.id);
+  const fr = await f.limit(1); if (fr.error) throw fr.error;
+  let row = fr.data && fr.data[0];
+  if (!row) {
+    const base = d.kind === 'course'
+      ? { title: d.title, image_urls: [], description: '', year: d.year, semester: d.semester, subject_name: subj.name, institute: inst, questions: [] }
+      : { subject_id: subj.id, title: d.title, institute: inst, questions: [] };
+    const ins = await sb.from(tbl).insert(base).select('id,questions').single();
+    if (ins.error) throw ins.error; row = ins.data;
+  }
+  const next = (Array.isArray(row.questions) ? row.questions : []).concat(qs);
+  const up = await sb.from(tbl).update({ questions: next }).eq('id', row.id);
+  if (up.error) throw up.error;
+  const del = await sb.from('draft_quizzes').delete().in('id', list.map(x => x.id));
+  if (del.error) throw del.error;
+  bumpVersion();
+  toast('تم النشر إلى ' + (d.kind === 'course' ? 'الدورة' : 'الاختبار') + ' «' + d.title + '» — ' + subj.name + ' (' + next.length + ' سؤال)', 'good');
+}
+async function publishDraft(id) {
+  const d = A.drafts.find(x => x.id === id); if (!d) return;
+  try { await publishGroup([d]); adminDrafts(); } catch (e) { dbErr(e, 'publishDraft'); }
+}
+async function publishBatch(gi) {
+  const g = A.draftGroups[gi]; if (!g) return;
+  if (!confirm('نشر ' + g.length + ' سؤال من «' + g[0].title + '» إلى المكان الرسمي؟')) return;
+  try { await publishGroup(g); adminDrafts(); } catch (e) { dbErr(e, 'publishBatch'); }
+}
+
+/* ---- خزنة مفاتيح Gemini ---- */
+const KEY_ST = { ok: ['green', 'صالح ✅'], quota: ['amber', 'انتهى الرصيد'], invalid: ['red', 'غير صالح'], model: ['red', 'الموديل غير مدعوم'], error: ['amber', 'تعذّر الفحص'] };
+function maskKey(k) { k = String(k || ''); return k.length > 12 ? k.slice(0, 6) + '••••••' + k.slice(-4) : '••••••'; }
+async function adminGemini() {
+  try {
+    const [k, m] = await Promise.all([sb.from('gemini_keys').select('*').order('created_at'), sb.from('ai_settings').select('*').eq('id', 1).maybeSingle()]);
+    if (k.error) throw k.error; if (m.error) throw m.error;
+    A.keys = k.data || []; A.model = (m.data && m.data.gemini_model) || GEMINI_DEFAULT_MODEL;
+    const cur = A.keys.find(x => x.is_active);
+    let html = '<div class="card"><h2>🔑 مفاتيح الذكاء الاصطناعي (Gemini API Vault)</h2>' +
+      '<label>الموديل (يقرأ منه بوت تيليجرام تلقائياً)</label><div class="row" style="flex-wrap:nowrap"><input id="gm_model" class="input" dir="ltr" value="' + esc(A.model) + '">' +
+      '<button class="btn ok" style="flex:none" onclick="saveModel()">حفظ الموديل</button></div></div>' +
+      '<div class="card"><h3>➕ إضافة مفتاح</h3><div class="row"><div><label>اسم المفتاح</label><input id="gk_name" class="input" placeholder="مثال: حساب 1"></div>' +
+      '<div style="flex:2 1 220px"><label>مفتاح API</label><input id="gk_key" class="input" dir="ltr" autocomplete="off" placeholder="AIza..."></div></div>' +
+      '<div id="gk_err"></div><div class="btn-row"><button class="btn" onclick="addKey()">إضافة</button></div></div>' +
+      '<div class="card"><h3>🗝️ المفاتيح المحفوظة (' + A.keys.length + ')</h3>' +
+      '<p class="small muted">يستخدم البوت المفاتيح الفعّالة بالترتيب، ويبدّل تلقائياً عند انتهاء رصيد أحدها. المفتاح المستخدم حالياً: <b>' + esc(cur ? cur.name : 'لا يوجد') + '</b></p>' +
+      '<div class="btn-row" style="margin:0 0 10px"><button class="btn orange" id="gk_check" onclick="checkKeys()">فحص وتبديل المفتاح الصالح الآن ⚡</button></div>';
+    if (!A.keys.length) html += '<p class="muted">لا توجد مفاتيح بعد.</p>';
+    else {
+      html += '<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>المفتاح</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>';
+      A.keys.forEach(x => {
+        const st = KEY_ST[x.last_status] || ['blue', 'لم يُفحص'];
+        html += '<tr><td>' + esc(x.name) + (cur && cur.id === x.id ? ' <span class="badge green">الحالي</span>' : '') + '</td><td dir="ltr">' + esc(maskKey(x.api_key)) + '</td>' +
+          '<td><span class="badge ' + st[0] + '">' + st[1] + '</span> ' + (x.is_active ? '<span class="badge blue">فعّال</span>' : '<span class="badge red">معطّل</span>') +
+          (x.last_checked ? '<div class="small muted">' + esc(fmtDate(x.last_checked)) + '</div>' : '') + '</td>' +
+          '<td><div class="btn-row" style="margin:0"><button class="btn sm slate" onclick="toggleKey(\'' + x.id + '\')">' + (x.is_active ? 'تعطيل' : 'تفعيل') + '</button>' +
+          '<button class="btn sm danger" onclick="deleteKey(\'' + x.id + '\')">حذف</button></div></td></tr>';
+      });
+      html += '</tbody></table></div>';
+    }
+    body(html + '</div>');
+  } catch (e) { dbErr(e, 'adminGemini'); }
+}
+async function saveModel() {
+  const m = v('gm_model') || GEMINI_DEFAULT_MODEL;
+  const { error } = await sb.from('ai_settings').upsert({ id: 1, gemini_model: m, updated_at: new Date().toISOString() });
+  if (error) return dbErr(error);
+  toast('تم حفظ الموديل: ' + m, 'good'); adminGemini();
+}
+async function addKey() {
+  const name = v('gk_name'), key = v('gk_key');
+  if (!name || !key) return errBox('gk_err', 'أدخل اسم المفتاح والمفتاح نفسه');
+  const { error } = await sb.from('gemini_keys').insert({ name: name, api_key: key, is_active: true });
+  if (error) return dbErr(error);
+  toast('تمت إضافة المفتاح', 'good'); adminGemini();
+}
+async function toggleKey(id) {
+  const x = A.keys.find(k => k.id === id); if (!x) return;
+  const { error } = await sb.from('gemini_keys').update({ is_active: !x.is_active }).eq('id', id);
+  if (error) return dbErr(error);
+  adminGemini();
+}
+async function deleteKey(id) {
+  if (!confirm('حذف هذا المفتاح؟')) return;
+  const { error } = await sb.from('gemini_keys').delete().eq('id', id);
+  if (error) return dbErr(error);
+  toast('تم حذف المفتاح'); adminGemini();
+}
+async function testGeminiKey(key, model) {
+  try {
+    const r = await tfetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'ping' }] }], generationConfig: { maxOutputTokens: 8 } })
+    });
+    if (r.ok) return 'ok';
+    const j = await r.json().catch(() => ({})); const msg = (j.error && j.error.message) || '';
+    if (r.status === 429 || /quota|exhausted/i.test(msg)) return 'quota';
+    if (/api key/i.test(msg) || r.status === 401 || r.status === 403) return 'invalid';
+    if (r.status === 404 || /not found|not supported/i.test(msg)) return 'model';
+    return 'invalid';
+  } catch (e) { return 'error'; }
+}
+// يفحص كل المفاتيح: الصالح يُفعَّل، والمنتهي/الخاطئ يُعطَّل، ليبقى أول مفتاح فعّال هو الذي يستخدمه البوت
+async function checkKeys() {
+  if (!A.keys.length) return toast('لا توجد مفاتيح للفحص', 'bad');
+  const b = $('gk_check'); if (b) { b.disabled = true; b.textContent = 'جاري الفحص...'; }
+  const model = v('gm_model') || A.model || GEMINI_DEFAULT_MODEL;
+  let firstOk = null;
+  for (const k of A.keys) {
+    const st = await testGeminiKey(k.api_key, model);
+    const patch = { last_status: st, last_checked: new Date().toISOString() };
+    if (st !== 'error') patch.is_active = st === 'ok';
+    await sb.from('gemini_keys').update(patch).eq('id', k.id);
+    if (st === 'ok' && !firstOk) firstOk = k.name;
+  }
+  toast(firstOk ? 'المفتاح الصالح الآن: ' + firstOk : 'لا يوجد أي مفتاح صالح!', firstOk ? 'good' : 'bad');
+  adminGemini();
 }
 
 /* ---- النتائج ---- */
@@ -1746,8 +2052,8 @@ async function getContactWa() {
   let n = SITE_WA;
   try {
     const r = await dsGet('payment_wa', FETCH.wa);
-    const rows = (r.data || []).filter(x => x.admin_whatsapp);
-    const pref = S.user ? rows.find(x => hasSem(S.user, x.year, x.semester)) : null;
+    const rows = (r.data || []).filter(x => x.admin_whatsapp && (!S.user || instOk(x)));
+    const pref = S.user ? (rows.find(x => x.institute === S.user.institute && hasSem(S.user, x.year, x.semester)) || rows.find(x => hasSem(S.user, x.year, x.semester))) : null;
     n = (pref || rows[0] || {}).admin_whatsapp || SITE_WA;
   } catch (e) { if (!e || e.message !== 'OFFLINE_NO_CACHE') console.error(e); }
   S.cache.contactWa = n;
@@ -1816,18 +2122,18 @@ async function fetchVersion() {
 async function lightSignature() {
   try {
     const rs = await Promise.all([
-      sb.from('subjects').select('id,name,year,semester'),
-      sb.from('quizzes').select('id,title,subject_id'),
-      sb.from('notes').select('id,title,price'),
-      sb.from('courses').select('id,title,year,semester')
+      sb.from('subjects').select('id,name,year,semester,institute'),
+      sb.from('quizzes').select('id,title,subject_id,institute'),
+      sb.from('notes').select('id,title,price,institute'),
+      sb.from('courses').select('id,title,year,semester,institute')
     ]);
     if (rs.some(r => r.error)) return null;
-    const subs = (rs[0].data || []).filter(s => hasSem(S.user, s.year, s.semester));
+    const subs = (rs[0].data || []).filter(s => hasSem(S.user, s.year, s.semester) && instOk(s));
     const ids = subs.map(s => s.id);
-    const quizzes = (rs[1].data || []).filter(q => ids.indexOf(q.subject_id) >= 0);
-    const courses = (rs[3].data || []).filter(c => !c.year || !c.semester || hasSem(S.user, c.year, c.semester));
+    const quizzes = (rs[1].data || []).filter(q => ids.indexOf(q.subject_id) >= 0 && instOk(q));
+    const courses = (rs[3].data || []).filter(c => (!c.year || !c.semester || hasSem(S.user, c.year, c.semester)) && instOk(c));
     const norm = a => a.map(x => JSON.stringify(x)).sort().join('|');
-    return hashStr([norm(subs), norm(quizzes), norm(rs[2].data || []), norm(courses)].join('#'));
+    return hashStr([norm(subs), norm(quizzes), norm((rs[2].data || []).filter(instOk)), norm(courses)].join('#'));
   } catch (e) { return null; }
 }
 // اكتشاف تحديث في كود الموقع نفسه
