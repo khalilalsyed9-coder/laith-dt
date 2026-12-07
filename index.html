@@ -3,6 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
+const SITE_BUILD_VERSION = "7.0.0";
+(function () {
+  try {
+    var KEY = 'saved_build_version';
+    var saved = localStorage.getItem(KEY);
+    if (saved === SITE_BUILD_VERSION) return;
+    if (navigator.onLine === false) return; // دون إنترنت: لا نمسح الكاش حتى لا ينكسر وضع عدم الاتصال
+    localStorage.setItem(KEY, SITE_BUILD_VERSION);
+    if (localStorage.getItem(KEY) !== SITE_BUILD_VERSION) return; // التخزين غير متاح: نتجنب حلقة إعادة التحميل
+    window.__BUILD_RELOADING = true;
+    var jobs = [];
+    if (window.caches && caches.keys) jobs.push(caches.keys().then(function (names) { return Promise.all(names.map(function (n) { return caches.delete(n); })); }));
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+    var go = function () { if (go.d) return; go.d = 1; window.location.reload(true); };
+    Promise.all(jobs.map(function (p) { return p.catch(function () {}); })).then(go, go);
+    setTimeout(go, 2500);
+  } catch (e) {}
+})();
+</script>
 <title>منصة اختبارات مع د. ليث السيد</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,7 +78,6 @@ textarea.input{min-height:80px;resize:vertical}
 .btn.orange{background:#f97316}.btn.orange:hover{background:#ea580c}
 .btn.slate{background:#475569}.btn.slate:hover{background:#334155}
 .refresh-btn{background:#f59e0b;color:#1b2433;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:700;font-size:13px;white-space:nowrap}
-#updateBanner{position:sticky;top:62px;z-index:39;background:#ea580c;color:#fff;text-align:center;padding:10px 14px;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.2)}
 .prev-box img{max-width:100%;max-height:200px;border-radius:12px;margin:6px 6px 0 0;border:1px solid var(--line)}
 .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .muted{color:var(--muted)}
@@ -270,6 +290,79 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
 .stat .lab{font-size:13px;color:var(--muted);font-weight:700}
 .usage{margin:10px 0}.urow{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px;flex-wrap:wrap}
 .ubar{height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden}.ubar>div{height:100%;border-radius:999px;transition:width .6s ease}
+/* ===== v7.0: التفاف النصوص + نافذة منبثقة عصرية + معرض صور + واجهة اختبار مشجعة ===== */
+.pm-title,.pm-desc,.pdesc,.pbody h4,.ncard h4,.ccard2 h3,.ccard2 p,.sheet,.sheet *,.modal,.modal *,.card h2,.card h3,.qtext,.ansbox,.quiz-line b,.navcard .nt,.warnbox,.cbadge,.pbody{overflow-wrap:anywhere;word-break:break-word}
+.pm-title,.pm-desc,.pdesc,.ccard2 p,.sheet-body p,.sheet-title,.qtext,.ansbox,.qopt .qo-t,.modal p{white-space:pre-wrap}
+.sheet-body img{max-width:100%}
+body.lock{overflow:hidden}
+.sheet-bg{position:fixed;inset:0;z-index:100;background:rgba(15,41,66,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(15,41,66,.28);animation:slideUp .28s ease;overflow:hidden}
+.sheet-head{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fff}
+.sheet-title{flex:1;min-width:0;margin:0;font-size:16px;font-weight:800;color:var(--primary);line-height:1.5}
+.sheet-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:#eef2f7;color:#475569;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.sheet-x:active{background:#dbe3ee}
+.sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;max-height:85vh;padding:14px 16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet-foot{flex:none;display:flex;gap:8px;align-items:stretch;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}
+.sheet-foot .btn{padding:11px 12px}
+.sheet-foot .main{flex:1 1 auto;min-width:0}
+.sheet-foot .close{flex:none}
+@media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:22px}}
+.gal2{margin-bottom:10px}
+.gal2-frame{position:relative;background:#f1f5f9;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+.gal2-frame img{width:100%;max-height:45vh;object-fit:contain;display:block;cursor:zoom-in;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.gal2-count{position:absolute;top:8px;right:8px;background:rgba(15,41,66,.74);color:#fff;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px}
+.gal2-ctl{display:flex;gap:8px;margin-top:8px}
+.gal2-ctl .btn{flex:1;padding:8px 10px;font-size:13px}
+.gal2-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
+.gal2-strip{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.gal2-strip img{width:58px;height:58px;object-fit:cover;border-radius:9px;border:2px solid transparent;opacity:.7;cursor:pointer;flex:none;transition:.15s}
+.gal2-strip img.on{border-color:var(--primary-2);opacity:1}
+.lb2{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.95);display:flex;flex-direction:column;animation:fadeIn .15s ease}
+.lb2-bar{flex:none;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;position:relative;z-index:2}
+.lb2-count{color:#e2e8f0;font-size:13px;font-weight:700;min-width:48px}
+.lb2-sp{flex:1}
+.lb2-btn,.lb2-x{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.lb2-x{background:rgba(255,255,255,.28);font-size:20px}
+.lb2-body{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;-webkit-overflow-scrolling:touch}
+.lb2-body img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;-webkit-user-drag:none}
+.lb2-body.z{display:block}
+.lb2-body.z img{max-height:none;cursor:zoom-out;display:block}
+.lb2-body.z1 img{max-width:none;width:200%}
+.lb2-body.z2 img{max-width:none;width:380%}
+.lb2-hint{flex:none;color:#cbd5e1;text-align:center;font-size:12px;padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+.lb2-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:22px;cursor:pointer;z-index:2}
+.lb2-nav.l{left:10px}.lb2-nav.r{right:10px}
+/* واجهة حل الاختبار */
+body.solving #app>*{animation:none}
+body.solving #refreshBtn{display:none!important}
+.qz2{max-width:720px;margin:0 auto}
+.qz2-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.qz2-no{font-weight:800;color:var(--primary);font-size:14px;white-space:nowrap}
+.qz2-title{flex:1;min-width:0;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.qz2-ok{background:#dcfce7;color:#166534;font-weight:800;font-size:13px;padding:2px 12px;border-radius:999px;white-space:nowrap}
+.qz2-bar{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:12px}
+.qz2-bar>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0284c7,#14b8a6 55%,#10b981);transition:width .6s cubic-bezier(.22,.8,.3,1)}
+.qz2-card{background:linear-gradient(180deg,#ffffff,#f4faff);border:1px solid #dbeafe;border-radius:20px;padding:16px;box-shadow:0 8px 26px rgba(2,132,199,.10)}
+.qz2 .qrow{display:flex;gap:8px;align-items:flex-start}
+.qz2 .qtext{flex:1;min-width:0;font-size:17px;font-weight:800;line-height:1.85;color:#0f2942;margin:0}
+.wm2{margin:12px 0 14px;padding:6px 10px;border-radius:10px;background:rgba(15,41,66,.06);color:#475569;font-size:12.5px;font-weight:700;text-align:center;direction:rtl;overflow-wrap:anywhere}
+.qopt{display:flex;align-items:center;gap:10px;width:100%;text-align:right;border:2px solid #e2e8f0;background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:9px;cursor:pointer;color:#1b2433;font-weight:600;font-size:15px;line-height:1.6;transition:transform .15s,border-color .2s,background .2s,box-shadow .2s}
+.qopt:active:not(:disabled){transform:scale(.98)}
+.qopt:hover:not(:disabled){border-color:#7dd3fc;background:#f0f9ff}
+.qopt .qo-l{flex:none;width:28px;height:28px;border-radius:50%;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.qopt .qo-t{flex:1;min-width:0}
+.qopt .qo-m{flex:none;font-weight:800;font-size:18px}
+.qopt:disabled{cursor:default}
+.qopt.right{border-color:#10b981;background:linear-gradient(135deg,#ecfdf5,#d1fae5);box-shadow:0 0 0 4px rgba(16,185,129,.16);color:#065f46}
+.qopt.right .qo-l{background:#10b981;color:#fff}
+.qopt.wrong{border-color:#f87171;background:#fef2f2;color:#991b1b}
+.qopt.wrong .qo-l{background:#ef4444;color:#fff}
+.qopt.dim{opacity:.55}
+.qfb{border-radius:14px;padding:10px 12px;margin-top:4px;font-weight:700;font-size:14px;line-height:1.7;animation:fadeUp .3s ease both}
+.qfb.ok{background:#ecfdf5;color:#065f46;border:1.5px solid #6ee7b7}
+.qfb.bad{background:#fef2f2;color:#991b1b;border:1.5px solid #fecaca}
+.qfb small{display:block;font-weight:600;opacity:.9}
+.qz2 .btn-row{margin-top:12px}
 </style>
 </head>
 <body>
@@ -299,7 +392,6 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
     </div>
   </div>
 </header>
-<div id="updateBanner" class="hidden" onclick="refreshData()">يتوفر تحديث جديد! اضغط هنا للتحديث الآن</div>
 
 <main id="app"><div class="loading"><span class="spinner"></span></div></main>
 <nav class="bottom hidden" id="bottomNav"></nav>
@@ -316,7 +408,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '6.0.0';
+const APP_CODE_VERSION = '7.0.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -383,7 +475,7 @@ function toast(msg, type) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { t.className = 'hidden'; }, 3200);
 }
-function setApp(html) { $('app').innerHTML = html; window.scrollTo(0, 0); }
+function setApp(html) { $('app').innerHTML = html; window.scrollTo(0, 0); scheduleSync(); }
 function loadingHtml() { return '<div class="loading"><span class="spinner"></span><p class="muted">جاري التحميل...</p></div>'; }
 function fmtDate(d) {
   if (!d) return '';
@@ -416,24 +508,123 @@ function fallbackCopy(text, cb) {
 }
 function openModal(html) {
   $('modalRoot').innerHTML = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">' + html + '</div></div>';
+  uiChanged();
 }
-function closeModal() { $('modalRoot').innerHTML = ''; }
-// نافذة منبثقة بزر إغلاق بارز في الأعلى والأسفل
-function openBig(html) {
-  const cb = '<button class="btn danger block" onclick="closeModal()">✕ إغلاق</button>';
-  openModal('<div class="mtop">' + cb + '</div>' + html + '<div class="btn-row">' + cb + '</div>');
+function closeModal() { $('modalRoot').innerHTML = ''; uiChanged(); }
+// نافذة منبثقة عصرية (Bottom Sheet): هيدر ثابت بالعنوان وزر ✕ صغير + محتوى قابل للتمرير + شريط سفلي ثابت للإجراء الرئيسي
+function openSheet(title, bodyHtml, footHtml) {
+  $('modalRoot').innerHTML = '<div class="sheet-bg" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-modal="true">' +
+    '<div class="sheet-head"><h3 class="sheet-title">' + esc(title) + '</h3><button class="sheet-x" onclick="closeModal()" aria-label="إغلاق">✕</button></div>' +
+    '<div class="sheet-body">' + bodyHtml + '</div>' +
+    '<div class="sheet-foot">' + (footHtml || '') + '<button class="btn ghost close" onclick="closeModal()">إغلاق</button></div></div></div>';
+  uiChanged();
 }
-// عارض الصور بملء الشاشة مع تكبير/تصغير بالنقر
+
+/* ---- السحب بالإصبع (Touch Swipe) ---- */
+const SW = { x: 0, y: 0, n: 0 };
+function swTS(e) { const t = e.touches && e.touches[0]; if (!t) return; SW.x = t.clientX; SW.y = t.clientY; SW.n = e.touches.length; }
+function swTE(e, kind) {
+  const t = e.changedTouches && e.changedTouches[0]; if (!t || SW.n > 1) return;
+  const dx = t.clientX - SW.x, dy = t.clientY - SW.y;
+  if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+  if (kind === 'lb' && LB.z) return;
+  const d = dx > 0 ? 1 : -1; // الواجهة RTL: السحب لليمين = التالي
+  if (kind === 'lb') lbGo(d); else galGo(d);
+}
+
+/* ---- عارض الصور بملء الشاشة (Lightbox) مع تكبير وتنقل ---- */
 const LBS = [];
+const LB = { imgs: [], i: 0, z: 0 };
 function lbReg(u) { LBS.push(u); return LBS.length - 1; }
-function openLb(i) {
-  const u = LBS[i]; if (!u) return;
-  const cb = '<button class="btn danger block" onclick="closeLb()">✕ إغلاق</button>';
-  $('lbRoot').innerHTML = '<div class="lb"><div class="lb-bar">' + cb + '</div><div class="lb-body" onclick="this.classList.toggle(\'z\')"><img src="' + esc(u) + '" alt=""></div>' +
-    '<div class="lb-hint">اضغط على الصورة للتكبير / التصغير</div><div class="lb-bar">' + cb + '</div></div>';
+function openLb(i) { const u = LBS[i]; if (u) openLightbox([u], 0); }
+function openLightbox(imgs, i) { LB.imgs = (imgs || []).slice(); LB.i = i || 0; LB.z = 0; renderLb(); }
+function renderLb() {
+  const n = LB.imgs.length, u = LB.imgs[LB.i]; if (!u) return closeLb();
+  $('lbRoot').innerHTML = '<div class="lb2"><div class="lb2-bar"><span class="lb2-count">' + (n > 1 ? (LB.i + 1) + ' / ' + n : '') + '</span><span class="lb2-sp"></span>' +
+    '<button class="lb2-btn" onclick="lbZoom(-1)" aria-label="تصغير">−</button><button class="lb2-btn" onclick="lbZoom(1)" aria-label="تكبير">+</button>' +
+    '<button class="lb2-x" onclick="closeLb()" aria-label="إغلاق">✕</button></div>' +
+    '<div class="lb2-body' + (LB.z ? ' z z' + LB.z : '') + '" id="lbBody" ontouchstart="swTS(event)" ontouchend="swTE(event,\'lb\')"><img src="' + esc(u) + '" alt="" onclick="lbZoom(LB.z?-9:1)"></div>' +
+    (n > 1 ? '<button class="lb2-nav l" onclick="lbGo(1)" aria-label="التالي">❮</button><button class="lb2-nav r" onclick="lbGo(-1)" aria-label="السابق">❯</button>' : '') +
+    '<div class="lb2-hint">اضغط الصورة أو زر + للتكبير' + (n > 1 ? ' • اسحب يميناً/يساراً للتنقل' : '') + '</div></div>';
+  uiChanged();
 }
-function closeLb() { $('lbRoot').innerHTML = ''; }
+function lbGo(d) { const n = LB.imgs.length; if (n < 2) return; LB.i = (LB.i + d + n) % n; LB.z = 0; renderLb(); }
+function lbZoom(d) {
+  LB.z = d === -9 ? 0 : Math.max(0, Math.min(2, LB.z + d));
+  const b = $('lbBody'); if (!b) return;
+  b.className = 'lb2-body' + (LB.z ? ' z z' + LB.z : '');
+  if (LB.z) { try { const mx = (b.scrollWidth - b.clientWidth) / 2; b.scrollLeft = getComputedStyle(b).direction === 'rtl' ? -mx : mx; b.scrollTop = (b.scrollHeight - b.clientHeight) / 2; } catch (e) {} }
+}
+function closeLb() { $('lbRoot').innerHTML = ''; uiChanged(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('lbRoot').innerHTML) closeLb(); else closeModal(); } });
+
+/* =====================================================
+   زر الرجوع في الهاتف (History API): كل مستوى داخل المنصة = خطوة في سجل المتصفح
+   ===================================================== */
+const NAVH = { depth: 0, skip: 0, skipUntil: 0, timer: null };
+function navLevel() {
+  let d = 0;
+  if (S.role === 'student' && S.user) {
+    if (S.tab !== 'quizzes') d++;
+    else { if (S.qsub === 'stars') d++; if (S.nav && S.nav.sem) d++; if (S.nav && S.nav.subj) d++; }
+    if (S.quiz) d++;
+  } else if (S.role === 'admin') {
+    if (A.tab !== 'users') d++;
+    if (A.builder) d++;
+  }
+  if ($('modalRoot') && $('modalRoot').innerHTML) d++;
+  if ($('lbRoot') && $('lbRoot').innerHTML) d++;
+  return d;
+}
+function syncHistory() {
+  NAVH.timer = null;
+  if (NAVH.skip > 0 && Date.now() < NAVH.skipUntil) return scheduleSync(); // ننتظر انتهاء رجوع سابق
+  const want = navLevel();
+  if (want > NAVH.depth) {
+    for (let k = NAVH.depth; k < want; k++) { try { history.pushState({ lvl: k + 1 }, ''); } catch (e) {} }
+    NAVH.depth = want;
+  } else if (want < NAVH.depth) {
+    const back = NAVH.depth - want; NAVH.depth = want;
+    NAVH.skip = 1; NAVH.skipUntil = Date.now() + 900;
+    try { history.go(-back); } catch (e) { NAVH.skip = 0; }
+  }
+}
+function scheduleSync() { if (NAVH.timer) clearTimeout(NAVH.timer); NAVH.timer = setTimeout(syncHistory, 30); }
+function uiChanged() {
+  const open = !!(($('modalRoot') && $('modalRoot').innerHTML) || ($('lbRoot') && $('lbRoot').innerHTML));
+  document.body.classList.toggle('lock', open);
+  scheduleSync();
+}
+// يرجع خطوة واحدة داخل المنصة بنفس ترتيب الفتح: الصورة المكبّرة ⬅ النافذة ⬅ الاختبار ⬅ المادة ⬅ الفصل ⬅ التبويب
+function popLevel() {
+  if ($('lbRoot').innerHTML) { $('lbRoot').innerHTML = ''; uiChanged(); return; }
+  if ($('modalRoot').innerHTML) { $('modalRoot').innerHTML = ''; uiChanged(); return; }
+  if (S.role === 'student' && S.user) {
+    if (S.quiz) {
+      if (S.quiz.done) { S.tab = S.quiz.kind === 'course' ? 'courses' : 'quizzes'; renderStudent(); return; }
+      if (confirm('الخروج دون حفظ؟')) renderStudent();
+      return;
+    }
+    if (S.tab === 'quizzes' && S.qsub === 'stars') { S.qsub = 'list'; renderStudent(); return; }
+    if (S.tab === 'quizzes' && S.nav && (S.nav.subj || S.nav.sem)) { navBack(); return; }
+    if (S.tab !== 'quizzes') { S.tab = 'quizzes'; renderStudent(); return; }
+    return;
+  }
+  if (S.role === 'admin') {
+    if (A.builder) { A.builder = null; renderAdmin(); return; }
+    if (A.tab !== 'users') { adminTab('users'); return; }
+  }
+}
+window.addEventListener('popstate', function (e) {
+  if (NAVH.skip > 0 && Date.now() < NAVH.skipUntil) { NAVH.skip = 0; return; }
+  NAVH.skip = 0;
+  const lvl = (e.state && e.state.lvl) || 0;
+  if (lvl > NAVH.depth) { NAVH.skip = 1; NAVH.skipUntil = Date.now() + 900; try { history.back(); } catch (x) { NAVH.skip = 0; } return; } // زر «للأمام»: نتجاهله
+  if (NAVH.depth > 0) NAVH.depth--;
+  popLevel();
+  scheduleSync();
+});
+
 function ensureDb() {
   if (!CONFIGURED) {
     setApp('<div class="auth-wrap"><div class="card"><h2>⚠️ إعداد قاعدة البيانات</h2><p>افتح الملف <b>index.html</b> وضع قيمتي <code>SUPABASE_URL</code> و <code>SUPABASE_ANON_KEY</code> في أعلى كود الجافاسكريبت، ثم أعد تحميل الصفحة.</p></div></div>');
@@ -858,6 +1049,9 @@ function logout() {
 
 /* ===== الإقلاع ===== */
 async function boot() {
+  if (window.__BUILD_RELOADING) return; // جارٍ تحديث الإصدار وإعادة التحميل تلقائياً
+  try { if (/[?&](v|_cv)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  try { history.replaceState({ lvl: 0 }, ''); } catch (e) {}
   if (!ensureDb()) return;
   registerSW();
   window.addEventListener('online', () => { initSb().then(() => { if (sb) fetchVersion(); }); });
@@ -1216,28 +1410,67 @@ function renderStars() {
 }
 function unstar(n) { const a = getStars(); a.splice(n, 1); setStars(a); renderStars(); }
 
-function renderQuiz() {
+const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
+const PRAISE = ['أحسنت يا دكتور! إجابة دقيقة 👏', 'ممتاز! استمر على هذا المستوى 🌟', 'رائع يا دكتور، إجابة صحيحة 💚', 'يعطيك العافية! تركيز عالٍ 🔥', 'ما شاء الله، إجابة موفّقة ✨'];
+const SOFT = ['لا بأس يا دكتور، الخطأ أول طريق الإتقان 💪', 'قريب جداً! تعلّم منها وانتقل للتالي 🌱', 'تابع بثقة، كل سؤال يقرّبك أكثر 📘'];
+// علامة اسم الطالب (Anti-Screenshot): تظهر بين نص السؤال والخيارات
+function wmHtml() { return '<div class="wm2">🛡️ ' + esc(S.user.full_name) + ' — ' + esc(S.user.username) + '</div>'; }
+function quizDoneCount(Q) {
+  let c = 0; Q.quiz.questions.forEach((q, i) => { if ((q.type || 'mcq') === 'qa' ? Q.shown[i] : Q.answers[i] !== null) c++; }); return c;
+}
+function quizCorrectCount(Q) {
+  let c = 0; Q.quiz.questions.forEach((q, i) => { if ((q.type || 'mcq') !== 'qa' && Q.answers[i] !== null && Q.answers[i] === Number(q.correct_index)) c++; }); return c;
+}
+function renderQuiz(keepScroll) {
+  const y = window.scrollY;
   document.body.classList.add('solving'); $('bottomNav').classList.add('hidden'); EXPL = [];
   const Q = S.quiz, qs = Q.quiz.questions, i = Q.idx, cur = qs[i], t = cur.type || 'mcq', ans = Q.answers[i];
-  const pct = Math.round(((i + 1) / qs.length) * 100);
-  const showBulb = cur.explanation && ((t === 'qa' && Q.shown[i]) || (t !== 'qa' && ans !== null));
-  let h = '<div class="card qz"><div class="qtop"><b class="qtitle">' + esc(Q.quiz.title) + '</b><span class="badge blue">' + (i + 1) + ' / ' + qs.length + '</span></div>' +
-    '<div class="progress"><div style="width:' + pct + '%"></div></div>' +
-    '<div class="qrow"><div class="qtext">' + esc(cur.question) + '</div><div class="qicons">' + (showBulb ? bulbBtn(cur) : '') + starBtn(i) + '</div></div>';
+  const pct = Math.round((quizDoneCount(Q) / qs.length) * 100), from = Q.lastPct === undefined ? 0 : Q.lastPct;
+  Q.lastPct = pct;
+  const locked = t !== 'qa' && ans !== null;
+  const showBulb = cur.explanation && ((t === 'qa' && Q.shown[i]) || locked);
+  let h = '<div class="qz2"><div class="qz2-top"><span class="qz2-no">سؤال ' + (i + 1) + ' من ' + qs.length + '</span><span class="qz2-title">' + esc(Q.quiz.title) + '</span>' +
+    '<span class="qz2-ok">✅ ' + quizCorrectCount(Q) + '</span></div>' +
+    '<div class="qz2-bar"><i id="qBar" style="width:' + from + '%"></i></div>' +
+    '<div class="qz2-card"><div class="qrow"><div class="qtext">' + esc(cur.question) + '</div><div class="qicons">' + (showBulb ? bulbBtn(cur) : '') + starBtn(i) + '</div></div>' + wmHtml();
   if (t === 'qa') {
     h += Q.shown[i] ? '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + esc(cur.answer || '') + '</div></div>'
       : '<button class="btn block ghost" onclick="showQA()">إظهار الجواب</button>';
   } else {
-    cur.options.forEach((o, j) => { h += '<button class="opt ' + (ans === j ? 'sel' : '') + '" onclick="pickAnswer(' + j + ')">' + esc(o) + '</button>'; });
+    const ca = Number(cur.correct_index);
+    cur.options.forEach((o, j) => {
+      let cls = 'qopt', mark = '';
+      if (locked) {
+        if (j === ca) { cls += ' right'; mark = '<span class="qo-m">✔</span>'; }
+        else if (j === ans) { cls += ' wrong'; mark = '<span class="qo-m">✖</span>'; }
+        else cls += ' dim';
+      }
+      h += '<button class="' + cls + '"' + (locked ? ' disabled' : '') + ' onclick="pickAnswer(' + j + ')"><span class="qo-l">' + (LETTERS[j] || (j + 1)) + '</span><span class="qo-t">' + esc(o) + '</span>' + mark + '</button>';
+    });
+    const fb = Q.msgs && Q.msgs[i];
+    if (locked && fb) {
+      h += '<div class="qfb ' + (fb.ok ? 'ok' : 'bad') + '">' + esc(fb.t) +
+        (fb.ok ? '' : '<small>الإجابة الصحيحة: ' + esc(cur.options[ca]) + '</small>') + '</div>';
+    }
   }
-  h += '<div class="wm">🛡️ ' + esc(S.user.full_name) + ' — ' + esc(S.user.username) + '</div>';
-  h += '<div class="btn-row"><button class="btn ghost" ' + (i === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">السابق</button>' +
+  h += '</div><div class="btn-row"><button class="btn ghost" ' + (i === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">السابق</button>' +
     (i < qs.length - 1 ? '<button class="btn" style="flex:1" onclick="quizMove(1)">التالي</button>' : '<button class="btn ok" style="flex:1" onclick="finishQuiz()">إنهاء</button>') +
     '<button class="btn ghost" aria-label="إلغاء" onclick="if(confirm(\'الخروج دون حفظ؟\'))renderStudent()">✕</button></div></div>';
   setApp(h);
+  if (keepScroll) window.scrollTo(0, y);
+  requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('qBar'); if (b) b.style.width = pct + '%'; }));
 }
-function pickAnswer(i) { S.quiz.answers[S.quiz.idx] = i; renderQuiz(); }
-function showQA() { S.quiz.shown[S.quiz.idx] = true; renderQuiz(); }
+function pickAnswer(j) {
+  const Q = S.quiz, i = Q.idx; if (Q.answers[i] !== null) return; // الإجابة تُقفل بعد أول اختيار
+  const cur = Q.quiz.questions[i];
+  const ok = j === Number(cur.correct_index);
+  Q.answers[i] = j;
+  Q.msgs = Q.msgs || {};
+  Q.msgs[i] = { ok: ok, t: (ok ? PRAISE : SOFT)[Math.floor(Math.random() * (ok ? PRAISE.length : SOFT.length))] };
+  try { if (navigator.vibrate) navigator.vibrate(ok ? 18 : [30, 40, 30]); } catch (e) {}
+  renderQuiz(true);
+}
+function showQA() { S.quiz.shown[S.quiz.idx] = true; renderQuiz(true); }
 function quizMove(d) { S.quiz.idx += d; renderQuiz(); }
 
 async function finishQuiz() {
@@ -1283,7 +1516,7 @@ function renderQuizReview() {
   qs.forEach((q, i) => {
     const t = q.type || 'mcq', ua = Q.answers[i];
     const mark = t === 'qa' ? '' : (ua === Number(q.correct_index) ? ' ✅' : ' ❌');
-    h += '<div class="card qz"><div class="small muted">السؤال ' + (i + 1) + mark + '</div><div class="qrow"><div class="qtext">' + esc(q.question) + '</div><div class="qicons">' + bulbBtn(q) + starBtn(i) + '</div></div>' + optsReview(q, ua);
+    h += '<div class="card qz"><div class="small muted">السؤال ' + (i + 1) + mark + '</div><div class="qrow"><div class="qtext">' + esc(q.question) + '</div><div class="qicons">' + bulbBtn(q) + starBtn(i) + '</div></div>' + wmHtml() + optsReview(q, ua);
     if (t !== 'qa' && ua === null) h += '<div class="small muted">لم تجب عن هذا السؤال</div>';
     h += '</div>';
   });
@@ -1343,12 +1576,13 @@ async function studentNotes() {
 }
 function openNote(id) {
   const n = (S.cache.notes || []).find(x => x.id === id); if (!n) return;
-  openBig('<div class="pm-hero">' + (n.image_url ? '<img class="full" style="margin:0" src="' + esc(n.image_url) + '" alt="" onclick="openLb(' + lbReg(n.image_url) + ')">' : '<div class="pimg" style="height:150px">📚</div>') +
-    (n.price ? '<span class="pbadge big">' + esc(fmtPrice(n.price)) + '</span>' : '') + '</div>' +
-    '<h2 class="pm-title">' + esc(n.title) + '</h2>' +
-    '<div class="pm-desc">' + esc(n.description || 'لا يوجد شرح لهذه النوطة.') + '</div>' +
-    '<div class="btn-row"><a class="btn wa block pulse" target="_blank" rel="noopener" href="' +
-    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بشراء نوطة: ' + n.title + ' - اسمي: ' + S.user.full_name)) + '">🛒 طلب وشراء عبر واتساب</a></div>');
+  GAL = { imgs: n.image_url ? [n.image_url] : [], i: 0 };
+  openSheet(n.title,
+    '<div id="galBox">' + (GAL.imgs.length ? galHtml() : '<div class="pimg" style="height:140px;border-radius:14px;margin-bottom:10px">📚</div>') + '</div>' +
+    (n.price ? '<div style="margin:2px 0 10px"><span class="price">' + esc(fmtPrice(n.price)) + '</span></div>' : '') +
+    '<div class="pm-desc">' + esc(n.description || 'لا يوجد شرح لهذه النوطة.') + '</div>',
+    '<a class="btn wa main pulse" target="_blank" rel="noopener" href="' +
+    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بشراء نوطة: ' + n.title + ' - اسمي: ' + S.user.full_name)) + '">🛒 شراء النوطة عبر واتساب</a>');
 }
 
 async function studentCourses() {
@@ -1376,26 +1610,37 @@ async function studentCourses() {
     setApp(html);
   } catch (e) { viewErr(e, 'courses'); }
 }
-// معرض صور الدورة (نافذة منبثقة)
+// معرض صور احترافي (نوط ودورات): سحب بالإصبع + أزرار تنقل + مصغرات + تكبير بملء الشاشة
 let GAL = { imgs: [], i: 0 };
 function galHtml() {
-  const g = GAL;
-  if (!g.imgs.length) return '<div class="muted center small" style="margin:8px 0">لا توجد صور لهذه الدورة.</div>';
-  return '<div class="gal-main"><img src="' + esc(g.imgs[g.i]) + '" alt="" onclick="openLb(' + lbReg(g.imgs[g.i]) + ')">' +
-    (g.imgs.length > 1 ? '<button class="gal-nav l" onclick="galGo(1)" aria-label="التالي">❮</button><button class="gal-nav r" onclick="galGo(-1)" aria-label="السابق">❯</button>' : '') + '</div>' +
-    '<div class="small center muted" style="margin-top:4px">' + (g.i + 1) + ' / ' + g.imgs.length + ' — اضغط الصورة للتكبير</div>' +
-    (g.imgs.length > 1 ? '<div class="gal-strip">' + g.imgs.map((u, j) => '<img class="' + (j === g.i ? 'on' : '') + '" src="' + esc(u) + '" alt="" onclick="galSet(' + j + ')">').join('') + '</div>' : '');
+  const g = GAL, n = g.imgs.length;
+  if (!n) return '<div class="muted center small" style="margin:8px 0">لا توجد صور.</div>';
+  let h = '<div class="gal2"><div class="gal2-frame" ontouchstart="swTS(event)" ontouchend="swTE(event,\'gal\')">' +
+    '<img src="' + esc(g.imgs[g.i]) + '" alt="" onclick="openLightbox(GAL.imgs,GAL.i)">' +
+    (n > 1 ? '<span class="gal2-count">' + (g.i + 1) + ' / ' + n + '</span>' : '') + '</div>';
+  if (n > 1) {
+    h += '<div class="gal2-ctl"><button class="btn ghost" onclick="galGo(-1)">❯ السابق</button><button class="btn ghost" onclick="galGo(1)">التالي ❮</button></div>' +
+      '<div class="gal2-strip">' + g.imgs.map((u, j) => '<img class="' + (j === g.i ? 'on' : '') + '" src="' + esc(u) + '" alt="" loading="lazy" onclick="galSet(' + j + ')">').join('') + '</div>';
+  }
+  h += '<div class="gal2-hint">اضغط على الصورة لتكبيرها بملء الشاشة' + (n > 1 ? ' • اسحب يميناً/يساراً للتنقل' : '') + '</div></div>';
+  return h;
 }
-function galSet(i) { GAL.i = i; const b = $('galBox'); if (b) b.innerHTML = galHtml(); }
-function galGo(d) { galSet((GAL.i + d + GAL.imgs.length) % GAL.imgs.length); }
+function galSet(i) {
+  GAL.i = i; const b = $('galBox'); if (!b) return;
+  b.innerHTML = galHtml();
+  const a = b.querySelector('.gal2-strip img.on');
+  if (a && a.scrollIntoView) { try { a.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} }
+}
+function galGo(d) { if (GAL.imgs.length < 2) return; galSet((GAL.i + d + GAL.imgs.length) % GAL.imgs.length); }
 function openCourse(id) {
   const c = (S.cache.courses || []).find(x => x.id === id); if (!c) return;
   GAL = { imgs: Array.isArray(c.image_urls) ? c.image_urls : [], i: 0 };
-  openBig('<span class="cbadge" style="display:inline-block;margin-bottom:6px">دورة تدريبية معتمدة 🎓</span><h2 class="pm-title" style="margin-top:0">' + esc(c.title) + '</h2>' +
+  openSheet(c.title,
+    '<span class="cbadge" style="display:inline-block;margin-bottom:8px">دورة تدريبية معتمدة 🎓</span>' +
     '<div id="galBox">' + galHtml() + '</div>' +
-    '<div class="pm-desc" style="margin-top:10px">' + esc(c.description || 'لا يوجد شرح لهذه الدورة.') + '</div>' +
-    '<div class="btn-row"><a class="btn wa block pulse" target="_blank" rel="noopener" href="' +
-    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بحجز مقعد في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">حجز مقعد عبر واتساب</a></div>');
+    '<div class="pm-desc" style="margin-top:10px">' + esc(c.description || 'لا يوجد شرح لهذه الدورة.') + '</div>',
+    '<a class="btn wa main pulse" target="_blank" rel="noopener" href="' +
+    esc(waLink(S.cache.contactWa || SITE_WA, 'مرحباً دكتور، أرغب بحجز مقعد في دورة: ' + c.title + ' - اسمي: ' + S.user.full_name)) + '">📲 حجز الدورة عبر واتساب</a>');
 }
 
 async function studentActivate() {
@@ -2346,18 +2591,15 @@ async function checkCodeUpdate() {
     const m = txt.match(/APP_CODE_VERSION\s*=\s*'([^']+)'/);
     const sig = (r.headers.get('etag') || '').replace(/^W\//, '') + '|' + (r.headers.get('last-modified') || '');
     if (VW.codeBase === null) VW.codeBase = sig;
-    const verChanged = !!(m && m[1] !== APP_CODE_VERSION);
+    const m2 = txt.match(/SITE_BUILD_VERSION\s*=\s*"([^"]+)"/);
+    const verChanged = !!(m && m[1] !== APP_CODE_VERSION) || !!(m2 && m2[1] !== SITE_BUILD_VERSION);
     const hdrChanged = VW.codeBase !== '|' && sig !== '|' && sig !== VW.codeBase;
     return verChanged || hdrChanged;
   } catch (e) { return false; }
 }
 function setPending(on) {
-  const b = $('refreshBtn'), bn = $('updateBanner');
+  const b = $('refreshBtn');
   if (b) { b.disabled = !on; b.classList.toggle('glow', !!on); }
-  if (bn) {
-    if (on) bn.style.top = (document.querySelector('header.top').offsetHeight) + 'px';
-    bn.classList.toggle('hidden', !on);
-  }
 }
 function updatePending() { setPending(VW.dataPending || VW.codePending); }
 
@@ -2414,28 +2656,20 @@ function stopVersionWatch() {
   VW.dataPending = false; VW.codePending = false;
   setPending(false);
 }
+// مسح كل الكاش + إلغاء Service Worker ثم فتح الصفحة برابط نظيف جديد لتجاوز كاش متصفحات الهواتف (Chrome / Safari)
+async function hardRefresh() {
+  try { if (window.caches && caches.keys) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
+  try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } } catch (e) {}
+  window.location.href = window.location.pathname + '?v=' + Date.now();
+}
 async function refreshData() {
   const b = $('refreshBtn'); if (b && b.disabled) return;
   if (S.quiz && !S.quiz.done) return toast('أنهِ الاختبار الحالي أولاً ثم اضغط تحديث', 'bad');
-  if (VW.codePending) {
-    toast('جاري تحديث التطبيق...');
-    try {
-      if (window.caches && caches.keys) {
-        const ks = await caches.keys();
-        await Promise.all(ks.filter(k => k.indexOf('quiz-shell') !== 0).map(k => caches.delete(k)));
-      }
-    } catch (e) {}
-    return location.reload();
-  }
-  toast('جاري تحديث البيانات...');
-  VW.dataPending = false; updatePending();
-  S.cache = {};
-  await syncAll();
-  const sig = await lightSignature();
-  if (VW.latest !== null) lsSet(LS_DATA, VW.latest);
-  if (sig !== null) { lsSet(LS_SIG, sig); VW.latestSig = sig; }
-  routeStudent();
-  toast('تم تحديث البيانات ✅', 'good');
+  if (!isOnline()) return toast('التحديث يتطلب اتصالاً بالإنترنت', 'bad');
+  toast('جاري تحديث التطبيق...');
+  try { await flushOutbox(); } catch (e) {}
+  try { if (VW.latest !== null) lsSet(LS_DATA, VW.latest); if (VW.latestSig) lsSet(LS_SIG, VW.latestSig); } catch (e) {}
+  hardRefresh();
 }
 // يرفع رقم إصدار البيانات بصمت بعد أي تعديل من الأدمن (لا يوجد زر ولا تدخل يدوي)
 async function bumpVersion() {
