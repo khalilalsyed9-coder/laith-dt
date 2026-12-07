@@ -240,8 +240,8 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
 .btn{transition:transform .15s,box-shadow .15s,filter .15s}
 .btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 16px rgba(var(--accent-rgb),.25)}
 .tab{transition:all .2s}.tab.active{background:linear-gradient(135deg,var(--primary-base),var(--accent-strong));color:#fff}
-.modal-bg{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);background:rgba(15,41,66,.5)}
-.modal{background:rgba(255,255,255,.93);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.7);box-shadow:0 -10px 40px rgba(15,41,66,.25)}
+.modal-bg{background:rgba(15,41,66,.5)}
+.modal{background:#fff;border:1px solid rgba(255,255,255,.7);box-shadow:0 -10px 40px rgba(15,41,66,.25)}
 .mtop{background:rgba(255,255,255,.95)}
 .pulse{animation:pulseWa 1.9s infinite}
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
@@ -290,7 +290,7 @@ body.solving #offlineBadge{bottom:calc(12px + env(safe-area-inset-bottom))}
 .pm-title,.pm-desc,.pdesc,.ccard2 p,.sheet-body p,.sheet-title,.qtext,.ansbox,.qopt .qo-t,.modal p{white-space:pre-wrap}
 .sheet-body img{max-width:100%}
 body.lock{overflow:hidden}
-.sheet-bg{position:fixed;inset:0;z-index:100;background:rgba(15,41,66,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease}
+.sheet-bg{position:fixed;inset:0;z-index:100;background:rgba(15,41,66,.55);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s ease}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(15,41,66,.28);animation:slideUp .28s ease;overflow:hidden}
 .sheet-head{flex:none;display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fff}
 .sheet-title{flex:1;min-width:0;margin:0;font-size:16px;font-weight:800;color:var(--primary);line-height:1.5}
@@ -443,7 +443,7 @@ th{background:#eef3f8}
 tbody tr{transition:background .15s}
 tbody tr:hover td{background:rgba(var(--accent-rgb),.05)}
 /* التنقل السفلي */
-nav.bottom{background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+nav.bottom{background:#fff;border-top:1px solid var(--line)}
 nav.bottom button{transition:color .2s,transform .2s}
 nav.bottom button.active{color:var(--accent-strong)}
 nav.bottom button.active::after{content:"";width:22px;height:3px;border-radius:3px;background:var(--accent-color);margin-top:1px}
@@ -554,6 +554,8 @@ body.solving .top-links{display:none}
 .hist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:12px}
 .hist-grid .stat.hist{margin-bottom:0}
 .stat.hist.laith{border-top-color:#16a34a;background:linear-gradient(180deg,#f0fdf4,#fff)}
+button,.btn,.chip,.navcard,nav.bottom button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.card,.navcard,.scard{contain:layout style}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -974,31 +976,26 @@ function localGender(u) {
 }
 // يحفظ/يجلب الجنس من قاعدة البيانات (الدالة stu_gender) ليبقى ثابتاً على أي جهاز
 let _gSync = false;
+// الجنس يُرسل لقاعدة البيانات مرة واحدة عند إنشاء الحساب (مع إعادة محاولة تلقائية إن فشل الإرسال)، ولا توجد أي طلبات متكررة بعد ذلك
 async function syncGender(force) {
-  if (S.role !== 'student' || !S.user || !S.cred || !isOnline()) return;
-  if (_gSync && !force) return;
+  if (S.role !== 'student' || !S.user || !S.cred || !isOnline() || _gSync) return;
+  const un = S.user.username || S.cred.u, PK = 'qo1_gpend_' + un, TK = 'qo1_gtried_' + un;
+  let pend = ''; try { pend = normGender(localStorage.getItem(PK)); } catch (e) {}
+  const g = normGender(force) || pend;
   _gSync = true;
   try {
-    if (force) { await srpc('stu_gender', { p_gender: force }); return; }
-    const before = getGender(S.user);
-    const d = await srpc('stu_gender');
-    const dbg = normGender(d && d.gender);
-    if (dbg) {
-      S.user.gender = dbg; setGender(S.user, dbg); cacheUser(S.user);
-      if (dbg !== before && !S.quiz && !$('modalRoot').innerHTML && $('bottomNav') && !$('bottomNav').classList.contains('hidden')) renderStudent();
-    } else {
-      const loc = localGender(S.user);
-      if (loc) await srpc('stu_gender', { p_gender: loc });
-    }
+    if (g) { await srpc('stu_gender', { p_gender: g }); try { localStorage.removeItem(PK); } catch (e) {} return; }
+    if (getGender(S.user)) return;
+    let tried = ''; try { tried = localStorage.getItem(TK); } catch (e) {}
+    if (tried) return;
+    try { localStorage.setItem(TK, '1'); } catch (e) {}
+    const d = await srpc('stu_gender'); const dbg = normGender(d && d.gender);
+    if (dbg) { S.user.gender = dbg; setGender(S.user, dbg); cacheUser(S.user); }
   } catch (e) { console.warn('stu_gender', e && (e.message || e)); }
   finally { _gSync = false; }
 }
-function chooseGender(g) {
-  g = normGender(g); if (!g) return;
-  setGender(S.user, g); if (S.user) { S.user.gender = g; cacheUser(S.user); }
-  syncGender(g);
-  if (!S.quiz) renderStudent();
-}
+// تم إلغاء تغيير الجنس من واجهة الطالب نهائياً: يُحدَّد عند إنشاء الحساب فقط ويعدّله الأدمن فقط
+function chooseGender() { return; }
 function scRow(label, val) { return '<div class="sc-row"><span class="sc-l">' + label + '</span><span class="sc-v">' + val + '</span></div>'; }
 function fmtYMD(d) {
   if (!d) return '';
@@ -1327,10 +1324,12 @@ async function dsResults() {
     return { data: APP_CACHE.student.results, fromCache: false };
   }
   if (isOnline()) {
+    const hadOb = obGet().length > 0;
     await flushOutbox();
-    if (isOnline() && obGet().length === 0) {
+    if (isOnline() && obGet().length === 0 && (hadOb || !APP_CACHE.resLoaded)) {
       try {
         const rr = await srpc('stu_results');
+        APP_CACHE.resLoaded = true;
         resSet(rr || []);
         return { data: rr || [], fromCache: false };
       } catch (e) { if (!isNetErr(e)) throw e; markOffline(); }
@@ -1343,6 +1342,7 @@ async function safeResults() { try { return await dsResults(); } catch (e) { ret
 /* ---- زر «إعادة المحاولة / تصفير حلي» ---- */
 function regMatch(m) { (S.cache.matches = S.cache.matches || []).push(m); return S.cache.matches.length - 1; }
 function resetMy(i) {
+  APP_CACHE.resLoaded = false;
   const m = (S.cache.matches || [])[i]; if (!m) return;
   openModal('<div class="center"><div style="font-size:40px">🔄</div><h3 style="margin:6px 0">إعادة المحاولة</h3>' +
     '<p class="muted" style="margin:0 0 6px">«' + esc(m.quiz_title) + '»</p>' +
@@ -1462,7 +1462,7 @@ async function boot() {
   window.addEventListener('online', () => { initSb().then(() => { if (sb) fetchVersion(); }); });
   window.addEventListener('offline', () => setNet(false));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && S.role === 'student') checkVersion(true);
+    if (document.visibilityState === 'visible' && S.role === 'student' && Date.now() - (window.__lastVis || 0) > 300000) { window.__lastVis = Date.now(); checkVersion(true); }
   });
   await initSb();
   OFF.net = !!sb && navigator.onLine !== false;
@@ -1569,7 +1569,7 @@ async function renderRegStep2() {
     '<button class="btn ghost" style="flex:none" onclick="copyText(S.reg.username,\'تم نسخ اسم المستخدم\')">نسخ اسم المستخدم</button></div>' +
     '<label>كلمة المرور (8 خانات على الأقل)</label><input id="rg_pass" type="password" class="input" dir="ltr" autocomplete="new-password">' +
     '<label>رقم الهاتف (يبدأ بـ 09 — 10 أرقام)</label><input id="rg_phone" type="tel" inputmode="numeric" maxlength="10" class="input" dir="ltr" placeholder="09xxxxxxxx">' +
-    '<label>الجنس</label><select id="rg_gender" class="input"><option value="">اختر</option><option value="male">ذكر (طالب)</option><option value="female">أنثى (طالبة)</option></select>' +
+    '<label>الجنس (يُحدَّد الآن مرة واحدة ولا يمكن تغييره لاحقاً)</label><select id="rg_gender" class="input"><option value="">اختر</option><option value="male">ذكر (طالب)</option><option value="female">أنثى (طالبة)</option></select>' +
     '<label>المعهد</label><select id="rg_inst" class="input">' + instituteOptions('') + '</select>' +
     '<label>السنة الدراسية</label><select id="rg_year" class="input">' + selectOptions(YEARS, '', 'اختر السنة') + '</select>' +
     '<label>الفصل الدراسي</label><select id="rg_sem" class="input">' + selectOptions(SEMS, '', 'اختر الفصل') + '</select>' +
@@ -1594,7 +1594,7 @@ async function submitRegister() {
     const d = await rpc('safe_register_student', { p_full_name: S.reg.name, p_username: S.reg.username, p_password: password, p_phone: phone, p_institute: institute, p_year: year, p_semester: semester, p_device: getDeviceToken() });
     const user = d.user;
     setGender(user, gender); setGender({ username: S.reg.username }, gender);
-    OFF.net = true; S.cred = { u: user.username, p: password }; cacheUser(user); S.role = 'student'; S.user = user; saveSession(); syncGender(gender);
+    OFF.net = true; S.cred = { u: user.username, p: password }; cacheUser(user); S.role = 'student'; S.user = user; saveSession(); try { localStorage.setItem('qo1_gpend_' + user.username, gender); } catch (e) {} syncGender(gender);
     S.reg = { name: '', username: '' };
     showPayment(d.request, 'new');
   } catch (e) { btn.disabled = false; if (isNetErr(e)) errBox('rg_err', NET_MSG); else if (e.code2 && ERR_MSG[e.code2]) errBox('rg_err', ERR_MSG[e.code2]); else dbErr(e, 'register'); }
@@ -1716,9 +1716,7 @@ function studentTab(t) { S.tab = t; renderStudent(); }
 
 function studentHeaderCard() {
   const g = getGender(S.user);
-  const gp = '<div class="gender-row"><span class="small muted">أنا:</span>' +
-    '<button class="chip' + (g === 'male' ? ' on' : '') + '" onclick="chooseGender(\'male\')">👨 طالب</button>' +
-    '<button class="chip' + (g === 'female' ? ' on' : '') + '" onclick="chooseGender(\'female\')">👩 طالبة</button></div>';
+  const gp = '';
   return '<div class="card"><b>مرحباً ' + drTitle(S.user) + ' ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '</div>';
 }
 
@@ -1788,6 +1786,15 @@ function startQuiz(id) {
   if (!q) return;
   const subj = (S.cache.subs || []).find(s => s.id === q.subject_id);
   if (!subj || !hasSem(S.user, subj.year, subj.semester)) return toast('هذا الاختبار غير متاح لحسابك', 'bad');
+  openModal('<div style="text-align:center"><div style="font-size:46px;line-height:1">⚠️</div>' +
+    '<p style="white-space:pre-wrap;margin:10px 0 16px;line-height:1.9;text-align:right;border:2px solid #dc2626;background:#fef2f2;color:#7f1d1d;border-radius:12px;padding:12px"><b>تنبيه هام وتحذير أمني:</b> يُمنع منعاً باتاً أخذ لقطة شاشة (Screenshot) أو تصوير الأسئلة أو مشاركتها وتسريب محتوى الاختبار بأي وسيلة كانت. جميع الأسئلة محمية ومربوطة باسمك ورقم حسابك، وفي حال رصد أي مخالفة سيتم طردك وحظر حسابك نهائياً من المنصة دون إرجاع أي مبلغ مدفوع للتفعيل.</p>' +
+    '<button class="btn block" style="font-size:16px;padding:12px" onclick="confirmQuizStart(\'' + q.id + '\')">لقد فهمت وأتعهد بالالتزام ✅</button></div>');
+}
+function confirmQuizStart(id) {
+  const q = (S.cache.quizzes || []).find(x => x.id === id);
+  const subj = q && (S.cache.subs || []).find(s => s.id === q.subject_id);
+  closeModal();
+  if (!q || !subj) return;
   S.quiz = { kind: 'quiz', id: q.id, quiz: q, subject: subj, idx: 0, answers: new Array(q.questions.length).fill(null), shown: {}, done: false };
   renderQuiz();
 }
@@ -2317,7 +2324,7 @@ function renderAccepted() {
     scRow('كلمة المرور', '<span dir="ltr">' + esc(u.password) + '</span>') +
     scRow('الهاتف', '<span dir="ltr">' + esc(u.phone || '-') + '</span>') +
     scRow('تاريخ التسجيل', '<span class="badge blue">📅 ' + esc(fmtDate(u.created_at) || '-') + '</span>') +
-    scRow('الجنس', normGender(u.gender || u.sex) === 'female' ? '👩 أنثى (طالبة)' : (normGender(u.gender || u.sex) === 'male' ? '👨 ذكر (طالب)' : '<span class="muted">غير محدد</span>')) +
+    scRow('الجنس', '<select class="input" style="padding:4px 8px;min-width:130px" onchange="adminSetGender(\'' + u.id + '\', this.value)"><option value=""' + (normGender(u.gender || u.sex) ? '' : ' selected') + '>غير محدد</option><option value="male"' + (normGender(u.gender || u.sex) === 'male' ? ' selected' : '') + '>👨 ذكر (طالب)</option><option value="female"' + (normGender(u.gender || u.sex) === 'female' ? ' selected' : '') + '>👩 أنثى (طالبة)</option></select>') +
     (isGiftUser(u) ? scRow('اشتراك هدية', '<span class="badge amber">🎁 ' + giftRecs(u).length + '</span>') : '') +
     '<div class="sc-sec"><span class="sc-l">الفصول المفعّلة وتاريخ تفعيل كل فصل</span>' + semActRows(u) + '</div>' +
     '<div class="sc-sec"><span class="sc-l">المبلغ المدفوع</span>' + payCell(u) + '</div>' +
@@ -2352,6 +2359,13 @@ async function saveStudentPass(id) {
     await AF('semester_requests').update({ password: p }).eq('user_id', id);
     acBump('users', 'requests'); closeModal(); toast('تم تغيير كلمة المرور', 'good'); adminUsers();
   } catch (e) { dbErr(e); }
+}
+async function adminSetGender(id, g) {
+  const u = A.users.find(x => x.id === id); if (!u) return;
+  g = normGender(g); if (!g) { toast('اختر ذكر أو أنثى', 'bad'); return renderAccepted(); }
+  const { error } = await AF('users').update({ gender: g }).eq('id', id);
+  if (error) { dbErr(error); return renderAccepted(); }
+  u.gender = g; bumpVersion(); toast('تم تحديث جنس الطالب', 'good');
 }
 async function toggleStudent(id) {
   const u = A.users.find(x => x.id === id); if (!u) return;
@@ -3338,7 +3352,7 @@ function getDeviceToken() {
 /* ===== نظام التحديث التلقائي (بدون أي تدخل من الأدمن) ===== */
 const VW = { timer: null, probe: null, busy: false, first: true, n: 0, latest: null, latestSig: null, syncedKey: null, dataPending: false, codePending: false, codeBase: null };
 const LS_DATA = 'quiz_data_version_seen', LS_SIG = 'quiz_sig_seen';
-const WATCH_MS = 30000;
+const WATCH_MS = 1800000; // فحص التحديثات كل 30 دقيقة فقط (كانت 30 ثانية) — البيانات تُجلب مرة واحدة عند الفتح
 
 function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h + ':' + s.length; }
 
@@ -3425,7 +3439,7 @@ async function probeNet() { await initSb(); if (sb) await fetchVersion(); }
 function startVersionWatch() {
   if (VW.timer) return;
   VW.timer = setInterval(() => checkVersion(), WATCH_MS);
-  VW.probe = setInterval(() => { if (!OFF.net && navigator.onLine !== false && S.role === 'student') probeNet(); }, 8000);
+  VW.probe = setInterval(() => { if (!OFF.net && navigator.onLine !== false && S.role === 'student') probeNet(); }, 60000);
   checkVersion();
 }
 function stopVersionWatch() {
