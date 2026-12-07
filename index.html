@@ -2153,7 +2153,7 @@ async function submitActivate() {
   try {
     const d = await srpc('stu_request_semester', { p_year: year, p_semester: semester });
     showPayment(d.request, 'extra');
-  } catch (e) { $('ac_btn').disabled = false; if (e && e.code2 && ERR_MSG[e.code2]) errBox('ac_err', ERR_MSG[e.code2]); else dbErr(e); }
+  } catch (e) { $('ac_btn').disabled = false; if (e && e.code2 && e.code2 !== 'RATE_LIMIT' && ERR_MSG[e.code2]) errBox('ac_err', ERR_MSG[e.code2]); else dbErr(e); }
 }
 
 /* =====================================================
@@ -2287,20 +2287,23 @@ async function adminUsers() {
   } catch (e) { dbErr(e, 'adminUsers'); }
 }
 
-A.uf = { inst: '', sem: '', q: '' };
+A.uf = { inst: '', sub: '', sem: '', q: '' };
 const ACC_SEMS = [['1-1', 'السنة الأولى ف1'], ['1-2', 'السنة الأولى ف2'], ['2-1', 'السنة الثانية ف1'], ['2-2', 'السنة الثانية ف2']];
 function normAr(t) {
   return toLatinDigits(String(t || '')).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
 }
 function giftRecs(u) { const h = Array.isArray(u && u.payment_history) ? u.payment_history : []; return h.filter(r => r && r.is_gift && !r.kicked); }
 function isGiftUser(u) { return giftRecs(u).length > 0; }
+function paidRecs(u) { const h = Array.isArray(u && u.payment_history) ? u.payment_history : []; return h.filter(r => r && !r.is_gift && !r.kicked); }
 function setUF(k, val) { A.uf[k] = val; renderAccBar(); renderAccepted(); }
 function renderAccBar() {
   const bar = $('accBar'); if (!bar) return;
   const F = A.uf;
   const chip = (lab, on, js) => '<button class="chip' + (on ? ' on' : '') + '" onclick="' + js + '">' + lab + '</button>';
-  bar.innerHTML = '<div class="filters"><div class="frow"><span class="flab">🏫 المعهد / التصنيف:</span>' +
-    chip('الكل', !F.inst, "setUF('inst','')") + chip('دمشق', F.inst === '1', "setUF('inst','1')") + chip('فلسطين', F.inst === '0', "setUF('inst','0')") + chip('الهدايا 🎁', F.inst === 'gift', "setUF('inst','gift')") + '</div>' +
+  bar.innerHTML = '<div class="filters"><div class="frow"><span class="flab">🏫 المعهد:</span>' +
+    chip('الكل', !F.inst, "setUF('inst','')") + chip('دمشق', F.inst === '1', "setUF('inst','1')") + chip('فلسطين', F.inst === '0', "setUF('inst','0')") + '</div>' +
+    '<div class="frow"><span class="flab">💳 نوع الاشتراك:</span>' +
+    chip('الكل', !F.sub, "setUF('sub','')") + chip('مدفوع 💰', F.sub === 'paid', "setUF('sub','paid')") + chip('هدية 🎁', F.sub === 'gift', "setUF('sub','gift')") + '</div>' +
     '<div class="frow"><span class="flab">📅 الفصل:</span>' + chip('الكل', !F.sem, "setUF('sem','')") +
     ACC_SEMS.map(x => chip(x[1], F.sem === x[0], "setUF('sem','" + x[0] + "')")).join('') + '</div>' +
     '<input id="acc_q" class="input" placeholder="🔍 ابحث بالاسم الكامل للطالب..." value="' + esc(F.q) + '" oninput="A.uf.q=this.value;renderAccepted()"></div>';
@@ -2309,8 +2312,9 @@ function renderAccepted() {
   const box = $('accList'); if (!box) return;
   const F = A.uf, q = normAr(F.q);
   const list = A.users.filter(u => {
-    if (F.inst === 'gift') { if (!isGiftUser(u)) return false; }
-    else if (F.inst !== '' && u.institute !== INSTITUTES[Number(F.inst)]) return false;
+    if (F.inst !== '' && u.institute !== INSTITUTES[Number(F.inst)]) return false;
+    if (F.sub === 'gift' && !isGiftUser(u)) return false;
+    if (F.sub === 'paid' && !paidRecs(u).length) return false;
     if (F.sem) { const p = F.sem.split('-'); if (!hasSem(u, p[0], p[1])) return false; }
     if (q && normAr(u.full_name).indexOf(q) < 0 && normAr(u.username).indexOf(q) < 0) return false;
     return true;
@@ -2554,6 +2558,7 @@ async function adminStats() {
         '<div class="btn-row" style="margin:0 0 12px"><button class="btn orange block" onclick="finSettle()">تصفير / محاسبة الفترة الحالية 🔄</button></div>' +
         '<div class="hist-grid"><div class="stat hist"><div class="num">' + esc(fmtMoney(hist)) + '</div><div class="lab">🏆 إجمالي أرباح المنصة الكلي (التاريخي) — لا يُصفَّر بالمحاسبة</div></div>' +
         '<div class="stat hist laith"><div class="num">' + esc(fmtMoney(r2(hist * 0.693))) + '</div><div class="lab">🏆 إجمالي حصة د. ليث (التاريخية) — 69.3% الصافية بعد الصدقة 0.7%، ولا تُصفَّر بالمحاسبة</div></div></div>' +
+        '<div class="btn-row" style="margin:0 0 12px"><button class="btn block" style="background:#7f1d1d" onclick="finResetHistorical()">تصفير السجل التاريخي بالكامل ⚠️</button></div>' +
         '<p class="hint">الصدقة = 0.7% من حصة ليث + 0.3% من حصة خليل. الهدايا لا تدخل في الأرباح.</p></div>';
       const st = Array.isArray(fin.settlements) ? fin.settlements.slice().reverse() : [];
       if (st.length) {
@@ -2593,6 +2598,17 @@ async function finSettle() {
     await rpc('adm_finance_settle', adminCred());
     acBump('finance'); toast('تمت المحاسبة وبدأت دورة جديدة من الصفر ✅', 'good'); adminStats();
   } catch (e) { dbErr(e, 'settle'); }
+}
+
+async function finResetHistorical() {
+  if (!confirm('⚠️ تحذير شديد\nسيتم مسح إجمالي أرباح المنصة التاريخي وحصة د. ليث التاريخية التراكمية بالكامل.\nلا يمكن التراجع عن هذا الإجراء نهائياً.\nهل تريد المتابعة؟')) return;
+  const w = prompt('للتأكيد النهائي اكتب كلمة: تصفير');
+  if (w === null) return;
+  if (w.trim() !== 'تصفير') { toast('لم تُكتب كلمة التأكيد بشكل صحيح — أُلغي الإجراء', 'bad'); return; }
+  try {
+    await rpc('adm_finance_reset_historical', Object.assign({ p_confirm: 'تصفير' }, adminCred()));
+    acBump('finance'); toast('تم تصفير السجل التاريخي بالكامل ✅', 'good'); adminStats();
+  } catch (e) { dbErr(e, 'resetHist'); }
 }
 
 /* ---- الإعلانات (الأدمن) ---- */
