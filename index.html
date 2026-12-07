@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -521,6 +520,40 @@ nav.bottom button{min-width:0}
 .sc-act{margin:6px 0 0!important;gap:6px}
 .sc-act .btn{flex:1 1 auto}
 .gender-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* ===== v7.4: أزرار التواصل في الهيدر + تبويب التواصل + الهدايا + حصة ليث التاريخية ===== */
+.top-links{max-width:1100px;margin:0 auto;padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tl{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#fff;text-decoration:none;border:0;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;line-height:1.2;padding:7px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:transform .15s,filter .15s}
+.tl:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.tl .ti{font-size:15px}
+.tl .tt-s{display:none}
+.tl.wa{background:linear-gradient(135deg,#22c55e,#15803d)}
+.tl.chan{background:linear-gradient(135deg,#7c3aed,#6d28d9)}
+.tl.sculpt{background:linear-gradient(135deg,#0d9488,#0f766e)}
+.tl.insta{background:linear-gradient(135deg,#f58529,#dd2a7b 55%,#8134af)}
+@media(max-width:768px){
+  .top-links{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 12px 8px}
+  .tl{flex-direction:column;gap:2px;padding:6px 2px;border-radius:12px;font-size:10.5px;white-space:normal;text-align:center}
+  .tl .ti{font-size:17px}
+  .tl .tt-f{display:none}.tl .tt-s{display:inline}
+}
+@media(min-width:769px) and (max-width:1024px){.tl{padding:7px 11px;font-size:12.5px}}
+body.solving .top-links{display:none}
+@media(max-width:480px){nav.bottom button{font-size:9.5px;padding:7px 1px}nav.bottom button .ic{font-size:17px}}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:14px}
+.ccard2{background:#fff;border-radius:20px;box-shadow:0 8px 26px rgba(15,41,66,.1);overflow:hidden;display:flex;flex-direction:column}
+.ccard2 .ch{display:flex;align-items:center;gap:12px;padding:16px;color:#fff}
+.ccard2 .ch .big{font-size:34px;line-height:1}
+.ccard2 .ch b{font-size:16px}
+.ccard2 .cb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;flex:1}
+.ccard2 .cb p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.8;flex:1}
+.ccard2.wa .ch{background:linear-gradient(135deg,#22c55e,#15803d)}
+.ccard2.chan .ch{background:linear-gradient(135deg,#7c3aed,#6d28d9)}
+.ccard2.sculpt .ch{background:linear-gradient(135deg,#0d9488,#0f766e)}
+.ccard2.insta .ch{background:linear-gradient(135deg,#f58529,#dd2a7b 55%,#8134af)}
+.hist-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:12px}
+.hist-grid .stat.hist{margin-bottom:0}
+.stat.hist.laith{border-top-color:#16a34a;background:linear-gradient(180deg,#f0fdf4,#fff)}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -617,11 +650,16 @@ nav.bottom button{min-width:0}
       </div>
     </div>
     <div class="top-actions">
-      <button class="chan-btn contact-btn" type="button" onclick="openContact()">التواصل 📱</button>
       <button id="themeBtn" class="theme-btn hidden" type="button" onclick="toggleThemePop(event)" aria-haspopup="dialog"><span class="dot"></span>🎨 مظهر المنصة</button>
       <button id="refreshBtn" class="refresh-btn hidden" onclick="refreshData()">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="confirmLogout()">خروج</button>
     </div>
+  </div>
+  <div class="top-links" id="topLinks">
+    <a class="tl wa" id="tlWa" href="https://wa.me/963935706565" target="_blank" rel="noopener" onclick="this.href=contactWaHref()"><span class="ti">💬</span><span class="tt-f">واتساب الإدارة</span><span class="tt-s">الإدارة</span></a>
+    <a class="tl chan" href="https://whatsapp.com/channel/0029Vb9Up6H4IBhHAEI2k42L" target="_blank" rel="noopener"><span class="ti">📢</span><span class="tt-f">قناة المنصة</span><span class="tt-s">المنصة</span></a>
+    <a class="tl sculpt" href="https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R" target="_blank" rel="noopener"><span class="ti">🦷</span><span class="tt-f">قناة النحت</span><span class="tt-s">النحت</span></a>
+    <a class="tl insta" href="https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==" target="_blank" rel="noopener"><span class="ti">📸</span><span class="tt-f">إنستغرام د. ليث</span><span class="tt-s">إنستغرام</span></a>
   </div>
 </header>
 
@@ -930,7 +968,37 @@ function setGender(u, g) {
   try { if (u.username) localStorage.setItem(GENDER_PFX + u.username, g); if (u.id) localStorage.setItem(GENDER_PFX + 'id_' + u.id, g); } catch (e) {}
 }
 function drTitle(u) { return getGender(u) === 'female' ? 'دكتورة' : 'دكتور'; }
-function chooseGender(g) { setGender(S.user, g); if (!S.quiz) renderStudent(); }
+function localGender(u) {
+  if (!u) return '';
+  try { return normGender(localStorage.getItem(GENDER_PFX + (u.username || ''))) || normGender(localStorage.getItem(GENDER_PFX + 'id_' + (u.id || ''))); } catch (e) { return ''; }
+}
+// يحفظ/يجلب الجنس من قاعدة البيانات (الدالة stu_gender) ليبقى ثابتاً على أي جهاز
+let _gSync = false;
+async function syncGender(force) {
+  if (S.role !== 'student' || !S.user || !S.cred || !isOnline()) return;
+  if (_gSync && !force) return;
+  _gSync = true;
+  try {
+    if (force) { await srpc('stu_gender', { p_gender: force }); return; }
+    const before = getGender(S.user);
+    const d = await srpc('stu_gender');
+    const dbg = normGender(d && d.gender);
+    if (dbg) {
+      S.user.gender = dbg; setGender(S.user, dbg); cacheUser(S.user);
+      if (dbg !== before && !S.quiz && !$('modalRoot').innerHTML && $('bottomNav') && !$('bottomNav').classList.contains('hidden')) renderStudent();
+    } else {
+      const loc = localGender(S.user);
+      if (loc) await srpc('stu_gender', { p_gender: loc });
+    }
+  } catch (e) { console.warn('stu_gender', e && (e.message || e)); }
+  finally { _gSync = false; }
+}
+function chooseGender(g) {
+  g = normGender(g); if (!g) return;
+  setGender(S.user, g); if (S.user) { S.user.gender = g; cacheUser(S.user); }
+  syncGender(g);
+  if (!S.quiz) renderStudent();
+}
 function scRow(label, val) { return '<div class="sc-row"><span class="sc-l">' + label + '</span><span class="sc-v">' + val + '</span></div>'; }
 function fmtYMD(d) {
   if (!d) return '';
@@ -1526,7 +1594,7 @@ async function submitRegister() {
     const d = await rpc('safe_register_student', { p_full_name: S.reg.name, p_username: S.reg.username, p_password: password, p_phone: phone, p_institute: institute, p_year: year, p_semester: semester, p_device: getDeviceToken() });
     const user = d.user;
     setGender(user, gender); setGender({ username: S.reg.username }, gender);
-    OFF.net = true; S.cred = { u: user.username, p: password }; cacheUser(user); S.role = 'student'; S.user = user; saveSession();
+    OFF.net = true; S.cred = { u: user.username, p: password }; cacheUser(user); S.role = 'student'; S.user = user; saveSession(); syncGender(gender);
     S.reg = { name: '', username: '' };
     showPayment(d.request, 'new');
   } catch (e) { btn.disabled = false; if (isNetErr(e)) errBox('rg_err', NET_MSG); else if (e.code2 && ERR_MSG[e.code2]) errBox('rg_err', ERR_MSG[e.code2]); else dbErr(e, 'register'); }
@@ -1589,7 +1657,7 @@ async function routeStudent() {
       try {
         const me = await srpc('app_login');
         const data = me.user;
-        S.user = data; cacheUser(data);
+        S.user = data; cacheUser(data); syncGender();
         if (data.status === 'pending') return renderPending();
       } catch (e) {
         if (isNetErr(e)) { markOffline(); online = false; } else if (e && e.code2) return; else throw e;
@@ -1603,7 +1671,7 @@ async function routeStudent() {
         return setApp('<div class="auth-wrap">' + offlineCard('حالة حسابك') + '<div class="btn-row"><button class="btn block" onclick="routeStudent()">إعادة المحاولة</button></div></div>');
       }
     }
-    S.tab = S.tab && ['quizzes', 'results', 'notes', 'courses', 'ads', 'activate'].indexOf(S.tab) >= 0 ? S.tab : 'quizzes';
+    S.tab = S.tab && ['quizzes', 'results', 'notes', 'courses', 'ads', 'contact', 'activate'].indexOf(S.tab) >= 0 ? S.tab : 'quizzes';
     renderStudent();
   } catch (e) { dbErr(e, 'route'); }
 }
@@ -1630,7 +1698,7 @@ async function renderPending() {
 function renderStudent() {
   const nav = [
     ['quizzes', '📝', 'الاختبارات'], ['results', '📊', 'نتائجي'], ['notes', '📚', 'النوط'],
-    ['courses', '🎓', 'الدورات'], ['ads', '📢', 'الإعلانات'], ['activate', '🔓', 'تفعيل فصل']
+    ['courses', '🎓', 'الدورات'], ['ads', '📢', 'الإعلانات'], ['contact', '📱', 'التواصل'], ['activate', '🔓', 'تفعيل فصل']
   ];
   const bn = $('bottomNav');
   bn.innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'active' : '') + '" onclick="studentTab(\'' + n[0] + '\')"><span class="ic">' + n[1] + '</span>' + n[2] + '</button>').join('');
@@ -1641,6 +1709,7 @@ function renderStudent() {
   if (S.tab === 'notes') return studentNotes();
   if (S.tab === 'courses') return studentCourses();
   if (S.tab === 'ads') return studentAds();
+  if (S.tab === 'contact') return studentContact();
   if (S.tab === 'activate') return studentActivate();
 }
 function studentTab(t) { S.tab = t; renderStudent(); }
@@ -2190,6 +2259,7 @@ async function adminUsers() {
         scRow('اسم المستخدم', '<span dir="ltr">' + esc(r.username) + '</span>') +
         scRow('كلمة المرور', '<span dir="ltr">' + esc(r.password) + '</span>') +
         scRow('الهاتف', '<span dir="ltr" class="rq-phone" data-uid="' + r.user_id + '">…</span>') +
+        scRow('الجنس', '<span class="rq-gender" data-uid="' + r.user_id + '">…</span>') +
         scRow('المعهد', esc(r.institute)) +
         scRow('المطلوب', esc(semLabel(r.year, r.semester))) +
         scRow('المبلغ الحالي', '<b>' + esc(reqPriceTxt(r)) + '</b>') +
@@ -2202,9 +2272,10 @@ async function adminUsers() {
     // جلب هواتف أصحاب الطلبات
     if (A.requests.length) {
       const ids = Array.from(new Set(A.requests.map(r => r.user_id)));
-      const pr = await AF('users').select('id,phone').in('id', ids);
-      const map = {}; (pr.data || []).forEach(x => { map[x.id] = x.phone; });
+      const pr = await AF('users').select('id,phone,gender').in('id', ids);
+      const map = {}, gmap = {}; (pr.data || []).forEach(x => { map[x.id] = x.phone; gmap[x.id] = x.gender; });
       document.querySelectorAll('.rq-phone').forEach(td => { td.textContent = map[td.getAttribute('data-uid')] || '-'; });
+      document.querySelectorAll('.rq-gender').forEach(td => { const g = normGender(gmap[td.getAttribute('data-uid')]); td.textContent = g === 'female' ? '👩 أنثى (طالبة)' : (g === 'male' ? '👨 ذكر (طالب)' : 'غير محدد'); });
     }
   } catch (e) { dbErr(e, 'adminUsers'); }
 }
@@ -2214,13 +2285,15 @@ const ACC_SEMS = [['1-1', 'السنة الأولى ف1'], ['1-2', 'السنة ا
 function normAr(t) {
   return toLatinDigits(String(t || '')).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
 }
+function giftRecs(u) { const h = Array.isArray(u && u.payment_history) ? u.payment_history : []; return h.filter(r => r && r.is_gift && !r.kicked); }
+function isGiftUser(u) { return giftRecs(u).length > 0; }
 function setUF(k, val) { A.uf[k] = val; renderAccBar(); renderAccepted(); }
 function renderAccBar() {
   const bar = $('accBar'); if (!bar) return;
   const F = A.uf;
   const chip = (lab, on, js) => '<button class="chip' + (on ? ' on' : '') + '" onclick="' + js + '">' + lab + '</button>';
-  bar.innerHTML = '<div class="filters"><div class="frow"><span class="flab">🏫 المعهد:</span>' +
-    chip('الكل', !F.inst, "setUF('inst','')") + chip('دمشق', F.inst === '1', "setUF('inst','1')") + chip('فلسطين', F.inst === '0', "setUF('inst','0')") + '</div>' +
+  bar.innerHTML = '<div class="filters"><div class="frow"><span class="flab">🏫 المعهد / التصنيف:</span>' +
+    chip('الكل', !F.inst, "setUF('inst','')") + chip('دمشق', F.inst === '1', "setUF('inst','1')") + chip('فلسطين', F.inst === '0', "setUF('inst','0')") + chip('الهدايا 🎁', F.inst === 'gift', "setUF('inst','gift')") + '</div>' +
     '<div class="frow"><span class="flab">📅 الفصل:</span>' + chip('الكل', !F.sem, "setUF('sem','')") +
     ACC_SEMS.map(x => chip(x[1], F.sem === x[0], "setUF('sem','" + x[0] + "')")).join('') + '</div>' +
     '<input id="acc_q" class="input" placeholder="🔍 ابحث بالاسم الكامل للطالب..." value="' + esc(F.q) + '" oninput="A.uf.q=this.value;renderAccepted()"></div>';
@@ -2229,7 +2302,8 @@ function renderAccepted() {
   const box = $('accList'); if (!box) return;
   const F = A.uf, q = normAr(F.q);
   const list = A.users.filter(u => {
-    if (F.inst !== '' && u.institute !== INSTITUTES[Number(F.inst)]) return false;
+    if (F.inst === 'gift') { if (!isGiftUser(u)) return false; }
+    else if (F.inst !== '' && u.institute !== INSTITUTES[Number(F.inst)]) return false;
     if (F.sem) { const p = F.sem.split('-'); if (!hasSem(u, p[0], p[1])) return false; }
     if (q && normAr(u.full_name).indexOf(q) < 0 && normAr(u.username).indexOf(q) < 0) return false;
     return true;
@@ -2243,7 +2317,8 @@ function renderAccepted() {
     scRow('كلمة المرور', '<span dir="ltr">' + esc(u.password) + '</span>') +
     scRow('الهاتف', '<span dir="ltr">' + esc(u.phone || '-') + '</span>') +
     scRow('تاريخ التسجيل', '<span class="badge blue">📅 ' + esc(fmtDate(u.created_at) || '-') + '</span>') +
-    (normGender(u.gender || u.sex) ? scRow('الجنس', normGender(u.gender || u.sex) === 'female' ? 'أنثى (طالبة)' : 'ذكر (طالب)') : '') +
+    scRow('الجنس', normGender(u.gender || u.sex) === 'female' ? '👩 أنثى (طالبة)' : (normGender(u.gender || u.sex) === 'male' ? '👨 ذكر (طالب)' : '<span class="muted">غير محدد</span>')) +
+    (isGiftUser(u) ? scRow('اشتراك هدية', '<span class="badge amber">🎁 ' + giftRecs(u).length + '</span>') : '') +
     '<div class="sc-sec"><span class="sc-l">الفصول المفعّلة وتاريخ تفعيل كل فصل</span>' + semActRows(u) + '</div>' +
     '<div class="sc-sec"><span class="sc-l">المبلغ المدفوع</span>' + payCell(u) + '</div>' +
     '<div class="small muted">' + (u.allow_device_transfer ? '🔄 بانتظار جهاز جديد (لمرة واحدة)' : (u.device_token ? '🔒 مرتبط بجهاز' : '🔓 غير مرتبط')) + '</div>' +
@@ -2463,7 +2538,8 @@ async function adminStats() {
         card(esc(fmtMoney(r2(bal * 0.297))), 'حصة خليل (29.7% الصافية)') +
         card(esc(fmtMoney(r2(bal * 0.01))), 'صندوق الصدقة (1%)', 'gold') + '</div>' +
         '<div class="btn-row" style="margin:0 0 12px"><button class="btn orange block" onclick="finSettle()">تصفير / محاسبة الفترة الحالية 🔄</button></div>' +
-        '<div class="stat hist"><div class="num">' + esc(fmtMoney(hist)) + '</div><div class="lab">🏆 إجمالي أرباح المنصة الكلي (التاريخي) — لا يُصفَّر بالمحاسبة</div></div>' +
+        '<div class="hist-grid"><div class="stat hist"><div class="num">' + esc(fmtMoney(hist)) + '</div><div class="lab">🏆 إجمالي أرباح المنصة الكلي (التاريخي) — لا يُصفَّر بالمحاسبة</div></div>' +
+        '<div class="stat hist laith"><div class="num">' + esc(fmtMoney(r2(hist * 0.693))) + '</div><div class="lab">🏆 إجمالي حصة د. ليث (التاريخية) — 69.3% الصافية بعد الصدقة 0.7%، ولا تُصفَّر بالمحاسبة</div></div></div>' +
         '<p class="hint">الصدقة = 0.7% من حصة ليث + 0.3% من حصة خليل. الهدايا لا تدخل في الأرباح.</p></div>';
       const st = Array.isArray(fin.settlements) ? fin.settlements.slice().reverse() : [];
       if (st.length) {
@@ -2476,6 +2552,17 @@ async function adminStats() {
     }
     html += '<div class="card"><h2>📊 الإحصائيات</h2><div class="stats-grid">' +
       card(users.length, 'إجمالي الطلاب المقبولين', 'green') + card(active, 'الحسابات الفعّالة') + card(users.length - active, 'الحسابات الموقوفة', 'gold') + card(reqs.length, 'طلبات قيد المراجعة', 'gold') + '</div></div>';
+
+    const gifts = []; const giftStu = {};
+    users.forEach(u => giftRecs(u).forEach(r => { gifts.push({ inst: u.institute, y: Number(r.year), s: Number(r.semester) }); giftStu[u.id] = 1; }));
+    const SEMP = [[1, 1], [1, 2], [2, 1], [2, 2]];
+    html += '<div class="card"><h2>🎁 اشتراكات الهدايا</h2><div class="stats-grid">' +
+      card(gifts.length, 'إجمالي عدد اشتراكات الهدايا الممنوحة 🎁', 'gold') + card(Object.keys(giftStu).length, 'عدد الطلاب المُهدى لهم') +
+      INSTITUTES.map(i => card(gifts.filter(g => g.inst === i).length, i + ' (هدايا)')).join('') + '</div>' +
+      '<h3>التفصيل حسب المعهد والسنة والفصل</h3><div class="table-wrap"><table><thead><tr><th>المعهد</th>' + SEMP.map(p => '<th>' + esc(semLabel(p[0], p[1])) + '</th>').join('') + '<th>المجموع</th></tr></thead><tbody>' +
+      INSTITUTES.map(i => '<tr><td><b>' + esc(i) + '</b></td>' + SEMP.map(p => '<td>' + gifts.filter(g => g.inst === i && g.y === p[0] && g.s === p[1]).length + '</td>').join('') + '<td><b>' + gifts.filter(g => g.inst === i).length + '</b></td></tr>').join('') +
+      '<tr><td><b>الإجمالي</b></td>' + SEMP.map(p => '<td><b>' + gifts.filter(g => g.y === p[0] && g.s === p[1]).length + '</b></td>').join('') + '<td><b>' + gifts.length + '</b></td></tr>' +
+      '</tbody></table></div><p class="small muted">يُحتسب كل فصل مُفعَّل كهدية مجانية للطلاب الحاليين (الفصول المطرودة منها لا تُحتسب). الهدايا لا تدخل في الأرباح.</p></div>';
     html += '<div class="card"><h3>🏫 الطلاب في كل معهد</h3><div class="stats-grid">' +
       INSTITUTES.map(i => card(users.filter(u => u.institute === i).length, i + ' (طالب)')).join('') + '</div></div>';
     html += '<div class="card"><h3>📅 الطلاب في كل سنة وفصل</h3><div class="stats-grid">' +
@@ -2555,7 +2642,29 @@ async function deleteAd(id) {
   } catch (e) { dbErr(e, 'delete ad'); }
 }
 
-/* ---- زر التواصل (الهيدر) ---- */
+
+/* ---- v7.4: روابط التواصل + تبويب «التواصل» للطالب ---- */
+const LINK_CH_PLATFORM = 'https://whatsapp.com/channel/0029Vb9Up6H4IBhHAEI2k42L';
+const LINK_CH_SCULPT = 'https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R';
+const LINK_INSTA = 'https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==';
+function contactWaHref() { return waLink((S.cache && S.cache.contactWa) || SITE_WA, 'السلام عليكم، أرغب بالتواصل مع إدارة المنصة'); }
+function studentContact() {
+  const items = [
+    ['wa', '💬', 'واتساب الإدارة', 'للاستفسار عن التفعيل والدفع والمشاكل التقنية، أو لأي سؤال يخص حسابك. نرد عليك بأسرع وقت ممكن.', contactWaHref(), 'فتح المحادثة 💬'],
+    ['chan', '📢', 'قناة المنصة الرسمية', 'القناة الرسمية للمنصة: إعلانات الاختبارات الجديدة والنوط والدورات والتحديثات المهمة. تابعها حتى لا يفوتك شيء.', LINK_CH_PLATFORM, 'انضم للقناة 📢'],
+    ['sculpt', '🦷', 'قناة نحت الأسنان', 'قناة مخصصة لمادة نحت الأسنان: شروحات وصور ومراجع وفوائد عملية لطلاب النحت.', LINK_CH_SCULPT, 'انضم للقناة 🦷'],
+    ['insta', '📸', 'إنستغرام د. ليث السيد', 'الحساب الشخصي للدكتور ليث السيد على إنستغرام: محتوى تعليمي وأخبار ولقطات من المنصة.', LINK_INSTA, 'زيارة الحساب 📸']
+  ];
+  let html = '<div class="card"><h2>📱 التواصل</h2><p class="muted small" style="margin:0">كل طرق التواصل مع إدارة المنصة والدكتور ليث السيد في مكان واحد. اختر ما يناسبك.</p></div><div class="contact-grid">';
+  items.forEach(x => {
+    html += '<div class="ccard2 ' + x[0] + '"><div class="ch"><span class="big">' + x[1] + '</span><b>' + esc(x[2]) + '</b></div><div class="cb"><p>' + esc(x[3]) + '</p>' +
+      '<a class="btn block" style="background:linear-gradient(135deg,#0f172a,#334155)" href="' + esc(x[4]) + '" target="_blank" rel="noopener">' + x[5] + '</a></div></div>';
+  });
+  html += '</div>';
+  setApp(html);
+}
+
+/* ---- زر التواصل (قديم) ---- */
 function openContact() {
   const wa = (S.cache && S.cache.contactWa) || SITE_WA;
   const L = (cls, href, txt) => '<a class="btn ' + cls + ' block" href="' + esc(href) + '" target="_blank" rel="noopener">' + txt + '</a>';
