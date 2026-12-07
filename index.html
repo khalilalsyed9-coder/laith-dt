@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "7.2.0";
+const SITE_BUILD_VERSION = "7.3.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -497,6 +498,29 @@ nav.bottom button.active::after{content:"";width:22px;height:3px;border-radius:3
 .stat.hist{border-top-color:#f59e0b;background:linear-gradient(180deg,#fffbeb,#fff);margin-bottom:12px}
 .stat.hist .num{font-size:28px;overflow-wrap:anywhere}
 nav.bottom button{min-width:0}
+
+/* ===== v7.3: تبويبات المدير في شبكة منظمة + بطاقات الطلاب بدل الجداول العريضة ===== */
+.theme-btn.hidden{display:none!important}
+.tabs.admin-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;overflow:visible;padding-bottom:0;margin-bottom:14px}
+.tabs.admin-tabs .tab{white-space:normal;text-align:center;border-radius:14px;padding:10px 8px;font-size:13px;line-height:1.35;display:flex;align-items:center;justify-content:center;min-height:44px}
+@media(max-width:1000px){.tabs.admin-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.tabs.admin-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tabs.admin-tabs .tab{font-size:12px;padding:8px 4px}}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sec-head h2{margin:0}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(15,41,66,.06);display:flex;flex-direction:column;gap:8px;min-width:0}
+.sc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.sc-head b{overflow-wrap:anywhere}
+.sc-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
+.sc-l{color:#64748b;font-size:12.5px;font-weight:700;flex:none}
+.sc-v{overflow-wrap:anywhere;word-break:break-word;text-align:left;min-width:0}
+.sc-sec{border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px}
+.semrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.semdate{font-size:12.5px;color:#475569}
+.scard .paytag{white-space:normal}
+.sc-act{margin:6px 0 0!important;gap:6px}
+.sc-act .btn{flex:1 1 auto}
+.gender-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -594,8 +618,8 @@ nav.bottom button{min-width:0}
     </div>
     <div class="top-actions">
       <button class="chan-btn contact-btn" type="button" onclick="openContact()">التواصل 📱</button>
-      <button id="themeBtn" class="theme-btn" type="button" onclick="toggleThemePop(event)" aria-haspopup="dialog"><span class="dot"></span>🎨 مظهر المنصة</button>
-      <button id="refreshBtn" class="refresh-btn hidden" disabled onclick="refreshData()">تحديث البيانات 🔄</button>
+      <button id="themeBtn" class="theme-btn hidden" type="button" onclick="toggleThemePop(event)" aria-haspopup="dialog"><span class="dot"></span>🎨 مظهر المنصة</button>
+      <button id="refreshBtn" class="refresh-btn hidden" onclick="refreshData()">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="confirmLogout()">خروج</button>
     </div>
   </div>
@@ -626,7 +650,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '7.2.0';
+const APP_CODE_VERSION = '7.3.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -882,6 +906,49 @@ function unlockedList(u) {
   if (typeof l === 'string') { try { l = JSON.parse(l); } catch (e) { l = []; } }
   return Array.isArray(l) ? l : [];
 }
+
+/* ===== v7.3: إظهار «مظهر المنصة» بعد الدخول فقط + الجنس + أدوات البطاقات ===== */
+function showTheme() { const b = $('themeBtn'); if (b) b.classList.remove('hidden'); }
+function hideTheme() { const b = $('themeBtn'); if (b) b.classList.add('hidden'); const p = $('themePop'); if (p) p.classList.add('hidden'); }
+const GENDER_PFX = 'qo1_gender_';
+function normGender(g) {
+  g = String(g === null || g === undefined ? '' : g).trim().toLowerCase();
+  if (['female', 'f', 'أنثى', 'انثى', 'انثي', 'طالبة'].indexOf(g) >= 0) return 'female';
+  if (['male', 'm', 'ذكر', 'طالب'].indexOf(g) >= 0) return 'male';
+  return '';
+}
+// الجنس: من بيانات الحساب إن وُجد، وإلا من اختيار الطالب المحفوظ على جهازه (لا يمسّ قاعدة البيانات ولا دوال RPC)
+function getGender(u) {
+  if (!u) return '';
+  let g = normGender(u.gender || u.sex);
+  if (g) return g;
+  try { g = normGender(localStorage.getItem(GENDER_PFX + (u.username || ''))) || normGender(localStorage.getItem(GENDER_PFX + 'id_' + (u.id || ''))); } catch (e) { g = ''; }
+  return g;
+}
+function setGender(u, g) {
+  g = normGender(g); if (!u || !g) return;
+  try { if (u.username) localStorage.setItem(GENDER_PFX + u.username, g); if (u.id) localStorage.setItem(GENDER_PFX + 'id_' + u.id, g); } catch (e) {}
+}
+function drTitle(u) { return getGender(u) === 'female' ? 'دكتورة' : 'دكتور'; }
+function chooseGender(g) { setGender(S.user, g); if (!S.quiz) renderStudent(); }
+function scRow(label, val) { return '<div class="sc-row"><span class="sc-l">' + label + '</span><span class="sc-v">' + val + '</span></div>'; }
+function fmtYMD(d) {
+  if (!d) return '';
+  try { const x = new Date(d); if (isNaN(x.getTime())) return String(d); const p = n => String(n).padStart(2, '0'); return x.getFullYear() + '/' + p(x.getMonth() + 1) + '/' + p(x.getDate()); } catch (e) { return String(d); }
+}
+function recDate(o) { return o ? (o.activated_at || o.approved_at || o.paid_at || o.unlocked_at || o.date || o.at || o.created_at || o.ts || o.time || '') : ''; }
+// تاريخ تفعيل فصل بعينه: من سجل الفصل نفسه، وإلا من آخر دفعة غير مطرودة لهذا الفصل في payment_history
+function semActDate(u, x) {
+  let d = recDate(x);
+  if (!d) {
+    const h = Array.isArray(u.payment_history) ? u.payment_history : [];
+    for (let i = h.length - 1; i >= 0; i--) {
+      const r = h[i];
+      if (Number(r.year) === Number(x.year) && Number(r.semester) === Number(x.semester) && !r.kicked) { d = recDate(r); if (d) break; }
+    }
+  }
+  return fmtYMD(d);
+}
 function hasSem(u, y, s) { return unlockedList(u).some(x => Number(x.year) === Number(y) && Number(x.semester) === Number(s)); }
 function semBadges(u) {
   const l = unlockedList(u);
@@ -990,10 +1057,29 @@ function isNetErr(e) {
   const m = String((e && (e.message || e.name)) || e || '');
   return /failed to fetch|networkerror|network request failed|load failed|abort|timed? ?out|offline/i.test(m);
 }
-function setNet(ok) {
+function applyNet(ok) {
   const was = OFF.net; OFF.net = !!ok;
   updateOfflineBadge();
   if (ok && !was) onReconnect();
+}
+// لا نُعلن «وضع عدم الاتصال» لمجرد فشل طلب واحد: إن كان المتصفح يقول إنه متصل نتحقق فعلياً من الوصول للسيرفر أولاً
+let _netV = null;
+function verifyNet() {
+  if (_netV) return _netV;
+  _netV = (async () => {
+    let ok = false;
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+      try { await fetch(SUPABASE_URL + '/auth/v1/health?_=' + Date.now(), { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: ctl.signal }); ok = true; }
+      finally { clearTimeout(t); }
+    } catch (e) { ok = false; }
+    _netV = null; applyNet(ok);
+  })();
+  return _netV;
+}
+function setNet(ok) {
+  if (ok || navigator.onLine === false) return applyNet(ok);
+  verifyNet();
 }
 function markOffline() { setNet(false); }
 
@@ -1337,7 +1423,7 @@ async function boot() {
           if (d && d.role === 'student') { user = d.user; cacheUser(user); }
         } catch (e) {
           console.error(e);
-          if (isNetErr(e)) { OFF.net = false; user = getCachedUser(sess.id); }
+          if (isNetErr(e)) { OFF.net = false; verifyNet(); user = getCachedUser(sess.id); }
           else if (e.code2 === 'DEVICE_LOCKED') toast(DEVICE_MSG, 'bad');
           else if (e.code2 === 'SUSPENDED') toast('تم إيقاف هذا الحساب', 'bad');
         }
@@ -1356,6 +1442,7 @@ function renderAuth(tab) {
   $('bottomNav').classList.add('hidden');
   $('logoutBtn').classList.add('hidden');
   $('refreshBtn').classList.add('hidden');
+  hideTheme();
   const isLogin = tab !== 'register';
   let html = '<div class="auth-wrap"><div class="card">' +
     '<div class="auth-tabs"><button class="' + (isLogin ? 'active' : '') + '" onclick="renderAuth(\'login\')">تسجيل الدخول</button>' +
@@ -1414,6 +1501,7 @@ async function renderRegStep2() {
     '<button class="btn ghost" style="flex:none" onclick="copyText(S.reg.username,\'تم نسخ اسم المستخدم\')">نسخ اسم المستخدم</button></div>' +
     '<label>كلمة المرور (8 خانات على الأقل)</label><input id="rg_pass" type="password" class="input" dir="ltr" autocomplete="new-password">' +
     '<label>رقم الهاتف (يبدأ بـ 09 — 10 أرقام)</label><input id="rg_phone" type="tel" inputmode="numeric" maxlength="10" class="input" dir="ltr" placeholder="09xxxxxxxx">' +
+    '<label>الجنس</label><select id="rg_gender" class="input"><option value="">اختر</option><option value="male">ذكر (طالب)</option><option value="female">أنثى (طالبة)</option></select>' +
     '<label>المعهد</label><select id="rg_inst" class="input">' + instituteOptions('') + '</select>' +
     '<label>السنة الدراسية</label><select id="rg_year" class="input">' + selectOptions(YEARS, '', 'اختر السنة') + '</select>' +
     '<label>الفصل الدراسي</label><select id="rg_sem" class="input">' + selectOptions(SEMS, '', 'اختر الفصل') + '</select>' +
@@ -1424,9 +1512,11 @@ async function renderRegStep2() {
 
 async function submitRegister() {
   const password = $('rg_pass').value; const phone = toLatinDigits(v('rg_phone'));
+  const gender = normGender(v('rg_gender'));
   const institute = v('rg_inst'); const year = parseInt(v('rg_year'), 10); const semester = parseInt(v('rg_sem'), 10);
   if (password.length < MIN_PASS) return errBox('rg_err', 'كلمة المرور يجب ألا تقل عن ' + MIN_PASS + ' خانات');
   if (!/^09\d{8}$/.test(phone)) return errBox('rg_err', 'رقم الهاتف غير صحيح: يجب أن يبدأ بـ 09 ويتكون من 10 أرقام بالضبط (مثال: 0935706565)');
+  if (!gender) return errBox('rg_err', 'اختر الجنس (ذكر / أنثى)');
   if (!institute) return errBox('rg_err', 'اختر المعهد');
   if (!year) return errBox('rg_err', 'اختر السنة الدراسية');
   if (!semester) return errBox('rg_err', 'اختر الفصل الدراسي');
@@ -1435,6 +1525,7 @@ async function submitRegister() {
     // التسجيل عبر الدالة الآمنة (تتحقق من البيانات وتمنع الإغراق: طلب واحد كل 5 دقائق لنفس الرقم)
     const d = await rpc('safe_register_student', { p_full_name: S.reg.name, p_username: S.reg.username, p_password: password, p_phone: phone, p_institute: institute, p_year: year, p_semester: semester, p_device: getDeviceToken() });
     const user = d.user;
+    setGender(user, gender); setGender({ username: S.reg.username }, gender);
     OFF.net = true; S.cred = { u: user.username, p: password }; cacheUser(user); S.role = 'student'; S.user = user; saveSession();
     S.reg = { name: '', username: '' };
     showPayment(d.request, 'new');
@@ -1487,6 +1578,7 @@ async function showPayment(req, mode) {
 async function routeStudent() {
   $('logoutBtn').classList.remove('hidden');
   $('refreshBtn').classList.remove('hidden');
+  showTheme();
   hydrateStudentCache();
   startVersionWatch();
   if (APP_CACHE.student.subjects === undefined) setApp(loadingHtml());
@@ -1554,7 +1646,11 @@ function renderStudent() {
 function studentTab(t) { S.tab = t; renderStudent(); }
 
 function studentHeaderCard() {
-  return '<div class="card"><b>مرحباً ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div></div>';
+  const g = getGender(S.user);
+  const gp = '<div class="gender-row"><span class="small muted">أنا:</span>' +
+    '<button class="chip' + (g === 'male' ? ' on' : '') + '" onclick="chooseGender(\'male\')">👨 طالب</button>' +
+    '<button class="chip' + (g === 'female' ? ' on' : '') + '" onclick="chooseGender(\'female\')">👩 طالبة</button></div>';
+  return '<div class="card"><b>مرحباً ' + drTitle(S.user) + ' ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '</div>';
 }
 
 function navSem(k) { S.nav = { sem: k, subj: null }; renderStudent(); }
@@ -1671,8 +1767,10 @@ function renderStars() {
 function unstar(n) { const a = getStars(); a.splice(n, 1); setStars(a); renderStars(); }
 
 const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
-const PRAISE = ['أحسنت يا دكتور! إجابة دقيقة 👏', 'ممتاز! استمر على هذا المستوى 🌟', 'رائع يا دكتور، إجابة صحيحة 💚', 'يعطيك العافية! تركيز عالٍ 🔥', 'ما شاء الله، إجابة موفّقة ✨'];
-const SOFT = ['لا بأس يا دكتور، الخطأ أول طريق الإتقان 💪', 'قريب جداً! تعلّم منها وانتقل للتالي 🌱', 'تابع بثقة، كل سؤال يقرّبك أكثر 📘'];
+const PRAISE_M = ['أحسنت يا دكتور! إجابة دقيقة 👏', 'ممتاز! استمر على هذا المستوى 🌟', 'رائع يا دكتور، إجابة صحيحة 💚', 'يعطيك العافية! تركيز عالٍ 🔥', 'ما شاء الله، إجابة موفّقة ✨'];
+const SOFT_M = ['لا بأس يا دكتور، الخطأ أول طريق الإتقان 💪', 'قريب جداً! تعلّم منها وانتقل للتالي 🌱', 'تابع بثقة، كل سؤال يقرّبك أكثر 📘'];
+const PRAISE_F = ['أحسنتِ يا دكتورة! إجابة دقيقة 👏', 'ممتازة! استمري على هذا المستوى 🌟', 'رائع يا دكتورة، إجابة صحيحة 💚', 'يعطيكِ العافية! تركيز عالٍ 🔥', 'ما شاء الله، إجابة موفّقة ✨'];
+const SOFT_F = ['لا بأس يا دكتورة، الخطأ أول طريق الإتقان 💪', 'قريبة جداً! تعلّمي منها وانتقلي للتالي 🌱', 'تابعي بثقة، كل سؤال يقرّبك أكثر 📘'];
 // علامة اسم الطالب (Anti-Screenshot): تظهر بين نص السؤال والخيارات
 function wmHtml() { return '<div class="wm2">🛡️ ' + esc(S.user.full_name) + ' — ' + esc(S.user.username) + '</div>'; }
 function quizDoneCount(Q) {
@@ -1726,7 +1824,9 @@ function pickAnswer(j) {
   const ok = j === Number(cur.correct_index);
   Q.answers[i] = j;
   Q.msgs = Q.msgs || {};
-  Q.msgs[i] = { ok: ok, t: (ok ? PRAISE : SOFT)[Math.floor(Math.random() * (ok ? PRAISE.length : SOFT.length))] };
+  const fem = getGender(S.user) === 'female';
+  const pool = ok ? (fem ? PRAISE_F : PRAISE_M) : (fem ? SOFT_F : SOFT_M);
+  Q.msgs[i] = { ok: ok, t: pool[Math.floor(Math.random() * pool.length)] };
   try { if (navigator.vibrate) navigator.vibrate(ok ? 18 : [30, 40, 30]); } catch (e) {}
   renderQuiz(true);
 }
@@ -2047,7 +2147,9 @@ function ADMIN_FN() { return { users: adminUsers, quizzes: adminQuizzes, notes: 
 function enterAdmin() {
   stopVersionWatch();
   preloadAdmin();
-  $('refreshBtn').classList.add('hidden');
+  $('refreshBtn').classList.remove('hidden');
+  setPending(false);
+  showTheme();
   $('logoutBtn').classList.remove('hidden');
   $('bottomNav').classList.add('hidden');
   A.tab = 'users';
@@ -2055,12 +2157,24 @@ function enterAdmin() {
 }
 function renderAdmin() {
   const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['ads', 'الإعلانات 📢'], ['payment', 'الدفع'], ['results', 'النتائج'], ['drafts', 'الاختبارات المؤقتة 📝'], ['gemini', 'مفاتيح الذكاء الاصطناعي 🔑'], ['stats', 'الإحصائيات والمحاسبة 💰'], ['settings', 'الإعدادات']];
-  const tb = '<div class="tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + (acReady(ADMIN_NEED[A.tab] || []) ? '' : loadingHtml()) + '</div>';
+  const tb = '<div class="tabs admin-tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" data-t="' + t[0] + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + (acReady(ADMIN_NEED[A.tab] || []) ? '' : loadingHtml()) + '</div>';
   setApp(tb);
   ADMIN_FN()[A.tab]();
   acRevalidate(A.tab);
 }
-function adminTab(t) { A.tab = t; A.builder = null; renderAdmin(); }
+// تنقل فوري: يعتمد على APP_CACHE دون إعادة رسم الشريط، والتحقق الصامت من السيرفر مرة كل 30 ثانية فقط لكل تبويب
+const REVAL = {};
+function adminTab(t) {
+  const wasBuilder = !!A.builder;
+  A.tab = t; A.builder = null;
+  const bd = $('adminBody');
+  if (!bd || wasBuilder) return renderAdmin();
+  document.querySelectorAll('.admin-tabs .tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-t') === t));
+  if (!acReady(ADMIN_NEED[t] || [])) bd.innerHTML = loadingHtml();
+  ADMIN_FN()[t]();
+  const n = Date.now();
+  if (!REVAL[t] || n - REVAL[t] > 30000) { REVAL[t] = n; acRevalidate(t); }
+}
 function body(html) { const b = $('adminBody'); if (b) b.innerHTML = html; }
 
 /* ---- المستخدمون والطلبات ---- */
@@ -2068,16 +2182,20 @@ async function adminUsers() {
   try {
     const mem = await Promise.all([acGet('requests'), acGet('users'), acGet('payments')]);
     A.requests = mem[0] || []; A.users = mem[1] || []; A.payments = mem[2] || [];
-    let html = '<div class="card"><h2>⏳ طلبات قيد المراجعة (' + A.requests.length + ')</h2>';
+    let html = '<div class="card"><div class="sec-head"><h2>⏳ طلبات قيد المراجعة (' + A.requests.length + ')</h2><button class="btn sm" id="reqRefBtn" onclick="refreshRequests()">تحديث الطلبات 🔄</button></div>';
     if (!A.requests.length) html += '<p class="muted">لا توجد طلبات حالياً.</p>';
     else {
-      html += '<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>كلمة المرور</th><th>الهاتف</th><th>المعهد</th><th>المطلوب</th><th>المبلغ الحالي</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>';
-      html += A.requests.map(r => {
-        return '<tr data-rid="' + r.id + '"><td>' + esc(r.full_name) + '</td><td dir="ltr">' + esc(r.username) + '</td><td dir="ltr">' + esc(r.password) + '</td>' +
-          '<td dir="ltr" class="rq-phone" data-uid="' + r.user_id + '">…</td><td>' + esc(r.institute) + '</td><td>' + esc(semLabel(r.year, r.semester)) + '</td><td><b>' + esc(reqPriceTxt(r)) + '</b></td><td>' + esc(fmtDate(r.created_at)) + '</td>' +
-          '<td><div class="btn-row" style="margin:0"><button class="btn sm ok" onclick="approveReq(\'' + r.id + '\')">قبول ✅</button><button class="btn sm warn" onclick="approveReq(\'' + r.id + '\',true)">هدية 🎁</button><button class="btn sm danger" onclick="rejectReq(\'' + r.id + '\')">رفض</button></div></td></tr>';
-      }).join('');
-      html += '</tbody></table></div>';
+      html += '<div class="sgrid">' + A.requests.map(r =>
+        '<div class="scard" data-rid="' + r.id + '"><div class="sc-head"><b>' + esc(r.full_name) + '</b><span class="badge amber">قيد المراجعة</span></div>' +
+        scRow('اسم المستخدم', '<span dir="ltr">' + esc(r.username) + '</span>') +
+        scRow('كلمة المرور', '<span dir="ltr">' + esc(r.password) + '</span>') +
+        scRow('الهاتف', '<span dir="ltr" class="rq-phone" data-uid="' + r.user_id + '">…</span>') +
+        scRow('المعهد', esc(r.institute)) +
+        scRow('المطلوب', esc(semLabel(r.year, r.semester))) +
+        scRow('المبلغ الحالي', '<b>' + esc(reqPriceTxt(r)) + '</b>') +
+        scRow('التاريخ', esc(fmtDate(r.created_at))) +
+        '<div class="btn-row sc-act"><button class="btn sm ok" onclick="approveReq(\'' + r.id + '\')">قبول ✅</button><button class="btn sm warn" onclick="approveReq(\'' + r.id + '\',true)">هدية 🎁</button><button class="btn sm danger" onclick="rejectReq(\'' + r.id + '\')">رفض</button></div></div>'
+      ).join('') + '</div>';
     }
     html += '</div><div class="card"><h2>✅ المقبولون (<span id="acc_n">' + A.users.length + '</span>)</h2><div id="accBar"></div><div id="accList"></div></div>';
     body(html); renderAccBar(); renderAccepted();
@@ -2118,15 +2236,23 @@ function renderAccepted() {
   });
   const n = $('acc_n'); if (n) n.textContent = list.length + (list.length !== A.users.length ? ' من ' + A.users.length : '');
   if (!list.length) { box.innerHTML = '<p class="muted center">' + (A.users.length ? 'لا توجد نتائج مطابقة.' : 'لا يوجد طلاب مقبولون بعد.') + '</p>'; return; }
-  box.innerHTML = '<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>اسم المستخدم</th><th>كلمة المرور</th><th>الهاتف</th><th>تاريخ الاشتراك</th><th>الفصول المفعّلة</th><th>المبلغ المدفوع</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>' +
-    list.map(u => '<tr><td><b>' + esc(u.full_name) + '</b><div class="small muted">' + esc(u.institute || '') + '</div></td><td dir="ltr">' + esc(u.username) + '</td><td dir="ltr">' + esc(u.password) + '</td><td dir="ltr">' + esc(u.phone || '') + '</td>' +
-      '<td><span class="badge blue">📅 ' + esc(fmtDate(u.created_at) || '-') + '</span></td>' +
-      '<td>' + semBadgesKick(u) + '</td><td>' + payCell(u) + '</td><td>' + (u.status === 'active' ? '<span class="badge green">فعّال</span>' : '<span class="badge red">موقوف</span>') + '<div class="small muted">' + (u.allow_device_transfer ? '🔄 بانتظار جهاز جديد (لمرة واحدة)' : (u.device_token ? '🔒 مرتبط بجهاز' : '🔓 غير مرتبط')) + '</div></td>' +
-      '<td><div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
-      '<button class="btn sm ghost" onclick="unlockDevice(\'' + u.id + '\')">فك قفل الجهاز 🔓</button>' +
-      '<button class="btn sm orange" onclick="resetStudentData(\'' + u.id + '\')">تصفير بياناته</button>' +
-      '<button class="btn sm slate" onclick="toggleStudent(\'' + u.id + '\')">' + (u.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
-      '<button class="btn sm danger" onclick="deleteStudent(\'' + u.id + '\')">طرد/حذف</button></div></td></tr>').join('') + '</tbody></table></div>';
+  box.innerHTML = '<div class="sgrid">' + list.map(u =>
+    '<div class="scard"><div class="sc-head"><div><b>' + esc(u.full_name) + '</b><div class="small muted">' + esc(u.institute || '') + '</div></div>' +
+    (u.status === 'active' ? '<span class="badge green">فعّال</span>' : '<span class="badge red">موقوف</span>') + '</div>' +
+    scRow('اسم المستخدم', '<span dir="ltr">' + esc(u.username) + '</span>') +
+    scRow('كلمة المرور', '<span dir="ltr">' + esc(u.password) + '</span>') +
+    scRow('الهاتف', '<span dir="ltr">' + esc(u.phone || '-') + '</span>') +
+    scRow('تاريخ التسجيل', '<span class="badge blue">📅 ' + esc(fmtDate(u.created_at) || '-') + '</span>') +
+    (normGender(u.gender || u.sex) ? scRow('الجنس', normGender(u.gender || u.sex) === 'female' ? 'أنثى (طالبة)' : 'ذكر (طالب)') : '') +
+    '<div class="sc-sec"><span class="sc-l">الفصول المفعّلة وتاريخ تفعيل كل فصل</span>' + semActRows(u) + '</div>' +
+    '<div class="sc-sec"><span class="sc-l">المبلغ المدفوع</span>' + payCell(u) + '</div>' +
+    '<div class="small muted">' + (u.allow_device_transfer ? '🔄 بانتظار جهاز جديد (لمرة واحدة)' : (u.device_token ? '🔒 مرتبط بجهاز' : '🔓 غير مرتبط')) + '</div>' +
+    '<div class="btn-row sc-act"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
+    '<button class="btn sm ghost" onclick="unlockDevice(\'' + u.id + '\')">فك قفل الجهاز 🔓</button>' +
+    '<button class="btn sm orange" onclick="resetStudentData(\'' + u.id + '\')">تصفير بياناته</button>' +
+    '<button class="btn sm slate" onclick="toggleStudent(\'' + u.id + '\')">' + (u.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
+    '<button class="btn sm danger" onclick="deleteStudent(\'' + u.id + '\')">طرد/حذف</button></div></div>'
+  ).join('') + '</div>';
 }
 
 async function rejectReq(id) {
@@ -2193,6 +2319,30 @@ function semBadgesKick(u) {
   if (!l.length) return '<span class="muted small">لا يوجد</span>';
   return l.map(x => '<span class="badge blue semtag">' + esc(semLabel(x.year, x.semester)) +
     '<button class="kickx" title="طرد من هذا الفصل فقط" aria-label="طرد من هذا الفصل" onclick="kickSemester(\'' + u.id + '\',' + Number(x.year) + ',' + Number(x.semester) + ')">✕</button></span>').join(' ');
+}
+function semActRows(u) {
+  const l = unlockedList(u);
+  if (!l.length) return '<span class="muted small">لا يوجد</span>';
+  return l.map(x => {
+    const d = semActDate(u, x);
+    return '<div class="semrow"><span class="badge blue semtag">' + esc(semLabel(x.year, x.semester)) +
+      '<button class="kickx" title="طرد من هذا الفصل فقط" aria-label="طرد من هذا الفصل" onclick="kickSemester(\'' + u.id + '\',' + Number(x.year) + ',' + Number(x.semester) + ')">✕</button></span>' +
+      '<span class="semdate">(تاريخ التفعيل: ' + esc(d || 'غير مسجّل') + ')</span></div>';
+  }).join('');
+}
+// تحديث فوري لطلبات التسجيل والتفعيل من السيرفر دون إعادة تحميل الصفحة
+async function refreshRequests() {
+  const b = $('reqRefBtn'); if (b) { b.disabled = true; b.textContent = 'جاري التحديث...'; }
+  try {
+    const res = await Promise.all([ADMIN_FETCH.requests(), ADMIN_FETCH.users()]);
+    APP_CACHE.admin.requests = Promise.resolve(res[0]); APP_CACHE.adminDone.requests = true;
+    APP_CACHE.admin.users = Promise.resolve(res[1]); APP_CACHE.adminDone.users = true;
+    if (A.tab === 'users') await adminUsers();
+    toast('تم تحديث الطلبات ✅', 'good');
+  } catch (e) {
+    if (b) { b.disabled = false; b.textContent = 'تحديث الطلبات 🔄'; }
+    if (isNetErr(e)) toast('تعذر الاتصال بالسيرفر', 'bad'); else dbErr(e, 'refresh requests');
+  }
 }
 function payCell(u) {
   const h = Array.isArray(u.payment_history) ? u.payment_history : [];
@@ -3120,7 +3270,7 @@ async function checkCodeUpdate() {
 }
 function setPending(on) {
   const b = $('refreshBtn');
-  if (b) { b.disabled = !on; b.classList.toggle('glow', !!on); }
+  if (b) { b.disabled = false; b.classList.toggle('glow', !!on); }
 }
 function updatePending() { setPending(VW.dataPending || VW.codePending); }
 
@@ -3185,11 +3335,21 @@ async function hardRefresh() {
 }
 async function refreshData() {
   const b = $('refreshBtn'); if (b && b.disabled) return;
-  if (S.quiz && !S.quiz.done) return toast('أنهِ الاختبار الحالي أولاً ثم اضغط تحديث', 'bad');
-  if (!isOnline()) return toast('التحديث يتطلب اتصالاً بالإنترنت', 'bad');
+  if (S.role === 'student' && S.quiz && !S.quiz.done) return toast('أنهِ الاختبار الحالي أولاً ثم اضغط تحديث', 'bad');
+  if (navigator.onLine === false || !sb) return toast('التحديث يتطلب اتصالاً بالإنترنت', 'bad');
+  if (b) b.disabled = true;
   toast('جاري تحديث التطبيق...');
-  try { await flushOutbox(); } catch (e) {}
-  try { if (VW.latest !== null) lsSet(LS_DATA, VW.latest); if (VW.latestSig) lsSet(LS_SIG, VW.latestSig); } catch (e) {}
+  touchActive(); // الجلسة (24 ساعة) وبيانات الدخول تبقى كما هي في localStorage؛ لا تسجيل خروج ولا تغيير في RPC/RLS
+  try { if (S.role === 'student') await flushOutbox(); } catch (e) {}
+  try { if (S.role === 'student') { if (VW.latest !== null) lsSet(LS_DATA, VW.latest); if (VW.latestSig) lsSet(LS_SIG, VW.latestSig); } } catch (e) {}
+  // تحديث الذاكرة من السيرفر (بحدّ أقصى 6 ثوانٍ) ثم مسح الكاش وإعادة التحميل بآخر نسخة
+  try {
+    await Promise.race([
+      (async () => { if (S.role === 'student') { _cp = null; await syncAll(); } else if (S.role === 'admin') { acBump(); } })(),
+      new Promise(r => setTimeout(r, 6000))
+    ]);
+  } catch (e) {}
+  touchActive();
   hardRefresh();
 }
 // يرفع رقم إصدار البيانات بصمت بعد أي تعديل من الأدمن (لا يوجد زر ولا تدخل يدوي)
