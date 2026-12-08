@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "7.5.0";
+const SITE_BUILD_VERSION = "7.6.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -574,6 +574,33 @@ button,.btn,.chip,.navcard,nav.bottom button{touch-action:manipulation;-webkit-t
 .pcard,.navcard,.ncard,.item,.ccard2{transform:translateZ(0);backface-visibility:hidden}
 img[loading="lazy"]{background:#e9eef5}
 .sheet-body,.gal2-strip,.tabs{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* ===== v7.6: بطاقات متدرجة + مسار علوي + شريط تمرير سريع + نجوم المادة ===== */
+.crumbs{position:sticky;top:var(--hdrh,64px);z-index:35;display:flex;flex-wrap:wrap;align-items:center;gap:5px;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 12px;box-shadow:var(--shadow);font-size:13px}
+.crumbs button{border:0;background:#eef2f7;color:var(--primary);border-radius:999px;padding:4px 11px;font-weight:700;cursor:pointer;font-size:13px;max-width:100%}
+.crumbs button:hover{background:#dbeafe}
+.crumbs .sep{color:#94a3b8;font-size:12px}
+.crumbs .cur{background:var(--primary);color:#fff;border-radius:999px;padding:4px 12px;font-weight:800;overflow-wrap:anywhere}
+.sqgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(min-width:700px){.sqgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sqcard{position:relative;aspect-ratio:1/1;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px;cursor:pointer;overflow:hidden;transition:transform .18s,box-shadow .18s}
+.sqcard:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,41,66,.14)}
+.sqcard:active{transform:scale(.97)}
+.sqcard.auto{aspect-ratio:auto;min-height:130px}
+.sqcard .si{width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;background:linear-gradient(135deg,var(--primary),var(--primary-2))}
+.sqcard b{color:var(--primary);font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.sq-del{position:absolute;top:8px;left:8px;border:0;background:#fee2e2;color:#991b1b;border-radius:10px;width:32px;height:32px;cursor:pointer;font-size:15px;padding:0}
+#qscrub{position:fixed;left:3px;top:calc(var(--hdrh,64px) + 74px);bottom:84px;width:36px;z-index:45;touch-action:none;user-select:none;-webkit-user-select:none;direction:ltr;opacity:.82}
+#qscrub.drag{opacity:1}
+#qscrub .trk{position:absolute;left:15px;top:0;bottom:0;width:6px;border-radius:99px;background:rgba(15,41,66,.18)}
+#qscrub .thb{position:absolute;left:0;top:0;width:36px;height:46px;border-radius:13px;background:linear-gradient(135deg,var(--primary-2),var(--primary));color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(15,41,66,.38);cursor:grab}
+#qscrub .bub{position:absolute;left:46px;top:0;height:46px;display:none;align-items:center;background:var(--primary);color:#fff;padding:0 16px;border-radius:12px;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 6px 18px rgba(15,41,66,.35);direction:rtl}
+#qscrub.drag .bub{display:flex}
+.mv-note{font-size:12px;color:var(--muted);margin:4px 0 0}
+.qrow{flex-wrap:wrap}
+.qrow .qtext{flex:1 1 55%;min-width:0}
+.qicons{flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.prog-modal .btn{font-size:15px;padding:12px 16px}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -708,7 +735,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '7.5.0';
+const APP_CODE_VERSION = '7.6.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -802,7 +829,7 @@ function toast(msg, type) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { t.className = 'hidden'; }, 3200);
 }
-function setApp(html) { const k = window.__keep; window.__keep = null; $('app').innerHTML = html; window.scrollTo(0, (k && Date.now() - k.t < 1500) ? k.y : 0); scheduleSync(); }
+function setApp(html) { removeScrubber(); const k = window.__keep; window.__keep = null; $('app').innerHTML = html; window.scrollTo(0, (k && Date.now() - k.t < 1500) ? k.y : 0); scheduleSync(); }
 function loadingHtml() { return '<div class="loading"><span class="spinner"></span><p class="muted">جاري التحميل...</p></div>'; }
 function fmtDate(d) {
   if (!d) return '';
@@ -893,7 +920,7 @@ function navLevel() {
   let d = 0;
   if (S.role === 'student' && S.user) {
     if (S.tab !== 'quizzes') d++;
-    else { if (S.qsub === 'stars') d++; if (S.nav && S.nav.sem) d++; if (S.nav && S.nav.subj) d++; }
+    else { if (S.nav && S.nav.sem) d++; if (S.nav && S.nav.subj) { d++; if (S.subjView === 'stars') d++; } }
     if (S.quiz) d++;
   } else if (S.role === 'admin') {
     if (A.tab !== 'users') d++;
@@ -929,10 +956,10 @@ function popLevel() {
   if (S.role === 'student' && S.user) {
     if (S.quiz) {
       if (S.quiz.done) { S.tab = S.quiz.kind === 'course' ? 'courses' : 'quizzes'; renderStudent(); return; }
-      if (confirm('الخروج دون حفظ؟')) renderStudent();
+      exitQuiz();
       return;
     }
-    if (S.tab === 'quizzes' && S.qsub === 'stars') { S.qsub = 'list'; renderStudent(); return; }
+    if (S.tab === 'quizzes' && S.nav && S.nav.subj && S.subjView === 'stars') { S.subjView = 'list'; renderStudent(); return; }
     if (S.tab === 'quizzes' && S.nav && (S.nav.subj || S.nav.sem)) { navBack(); return; }
     if (S.tab !== 'quizzes') { S.tab = 'quizzes'; renderStudent(); return; }
     return;
@@ -1279,7 +1306,7 @@ function coldLoad(names) {
 function rerenderIfChanged() {
   if (!APP_CACHE.studentChanged) return;
   APP_CACHE.studentChanged = false;
-  if (S.role === 'student' && S.user && S.user.status === 'active' && !S.quiz && S.qsub !== 'stars' && !$('modalRoot').innerHTML && !$('lbRoot').innerHTML &&
+  if (S.role === 'student' && S.user && S.user.status === 'active' && !S.quiz && S.subjView !== 'stars' && !$('modalRoot').innerHTML && !$('lbRoot').innerHTML &&
     ['quizzes', 'notes', 'courses', 'ads', 'results'].indexOf(S.tab) >= 0) { window.__keep = { y: window.scrollY || 0, t: Date.now() }; renderStudent(); }
 }
 function offlineCard(what) {
@@ -1817,14 +1844,13 @@ function studentHeaderCard() {
   return '<div class="card"><b>مرحباً ' + drTitle(S.user) + ' ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '</div>';
 }
 
-function navSem(k) { S.nav = { sem: k, subj: null }; renderStudent(); softSync(); }
-function navSubj(id) { S.nav = { sem: (S.nav || {}).sem, subj: id }; renderStudent(); softSync(); }
-function navBack() { const n = S.nav || {}; S.nav = n.subj ? { sem: n.sem, subj: null } : { sem: null, subj: null }; renderStudent(); softSync(); }
+function navSem(k) { S.nav = { sem: k, subj: null }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
+function navSubj(id) { S.nav = { sem: (S.nav || {}).sem, subj: id }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
+function navBack() { const n = S.nav || {}; S.nav = n.subj ? { sem: n.sem, subj: null } : { sem: null, subj: null }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
 function navCard(icon, title, sub, js) {
   return '<div class="navcard" onclick="' + js + '"><div class="ni">' + icon + '</div><div class="nt"><b>' + esc(title) + '</b><div class="small muted">' + esc(sub) + '</div></div><span class="nav-arrow">❮</span></div>';
 }
 async function studentQuizzes() {
-  if (S.qsub === 'stars') return renderStars();
   coldLoad(['subjects', 'quizzes']);
   try {
     const un = unlockedList(S.user);
@@ -1840,7 +1866,7 @@ async function studentQuizzes() {
     const nav = S.nav = S.nav || { sem: null, subj: null };
     if (nav.sem && !groups[nav.sem]) { nav.sem = null; nav.subj = null; }
     if (nav.subj && !subs.some(s => s.id === nav.subj && (s.year + '-' + s.semester) === nav.sem)) nav.subj = null;
-    let html = studentHeaderCard() + qsubTabs('list');
+    let html = studentHeaderCard();
     if (!un.length) html += '<div class="warnbox">لا توجد فصول مفعّلة في حسابك حالياً. استخدم تبويب «تفعيل فصل».</div>';
     if (!nav.sem) {
       // الخطوة 1: الفصول المفعّلة
@@ -1859,20 +1885,28 @@ async function studentQuizzes() {
         html += navCard('📘', sj.name, quizzes.filter(q => q.subject_id === sj.id).length + ' اختبار', "navSubj('" + sj.id + "')");
       });
     } else {
-      // الخطوة 3: اختبارات المادة
+      // الخطوة 3: اختبارات المادة + تبويب «الأسئلة المميزة بنجمة ⭐» الخاص بهذه المادة
       const s = subs.find(x => x.id === nav.subj), qs = quizzes.filter(q => q.subject_id === s.id);
-      html += '<button class="btn ghost back" onclick="navBack()">⬅️ رجوع</button><div class="card"><h2>📘 ' + esc(s.name) + '</h2><div class="small muted">' + esc(semLabel(s.year, s.semester)) + '</div>';
-      if (!qs.length) html += '<div class="muted small" style="margin-top:8px">لا توجد اختبارات بعد</div>';
-      qs.forEach(q => {
-        const n = Array.isArray(q.questions) ? q.questions.length : 0;
-        const m = { year: s.year, semester: s.semester, subject_name: s.name, quiz_title: q.title, kind: 'quiz' };
-        const r = last[rkey(m)];
-        html += '<div class="quiz-line wrap"><div><b>' + esc(q.title) + '</b><div class="small muted">' + n + ' سؤال' +
-          (r ? ' • <span class="badge green">آخر نتيجة: ' + r.score + ' / ' + r.total + '</span>' + (r._pending ? ' <span class="badge amber">⏳ بانتظار المزامنة</span>' : '') : '') + '</div></div>' +
-          '<button class="btn sm" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">' + (r ? 'حلّ مجدداً' : 'ابدأ') + '</button>' +
-          (r ? '<button class="btn sm orange" style="flex:1 1 100%" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') + '</div>';
-      });
-      html += '</div>';
+      const sv = S.subjView === 'stars' ? 'stars' : 'list';
+      html += '<button class="btn ghost back" onclick="navBack()">⬅️ رجوع</button><div class="card" style="margin-bottom:8px"><h2 style="margin:0 0 4px">📘 ' + esc(s.name) + '</h2><div class="small muted">' + esc(semLabel(s.year, s.semester)) + '</div></div>' + subjTabs(sv, starsOf(s.id).length);
+      if (sv === 'stars') html += subjStarsHtml(s, qs);
+      else {
+        html += '<div class="card">';
+        if (!qs.length) html += '<div class="muted small">لا توجد اختبارات بعد</div>';
+        qs.forEach(q => {
+          const n = Array.isArray(q.questions) ? q.questions.length : 0;
+          const m = { year: s.year, semester: s.semester, subject_name: s.name, quiz_title: q.title, kind: 'quiz' };
+          const r = last[rkey(m)];
+          const pg = getProgress(q.id), hasPg = !!(pg && pg.sig === quizSig(q));
+          html += '<div class="quiz-line wrap"><div><b>' + esc(q.title) + '</b><div class="small muted">' + n + ' سؤال' +
+            (r ? ' • <span class="badge green">آخر نتيجة: ' + r.score + ' / ' + r.total + '</span>' + (r._pending ? ' <span class="badge amber">⏳ بانتظار المزامنة</span>' : '') : '') +
+            (hasPg ? ' • <span class="badge amber">💾 تقدّم محفوظ: السؤال ' + ((Number(pg.idx) || 0) + 1) + ' من ' + n + '</span>' : '') + '</div></div>' +
+            '<button class="btn sm" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">' + (hasPg ? 'متابعة ⏯️' : (r ? 'حلّ مجدداً' : 'ابدأ')) + '</button>' +
+            (hasPg ? '<button class="btn sm ghost" onclick="discardProgress(\'' + q.id + '\')">إعادة من البداية</button>' : '') +
+            (r ? '<button class="btn sm orange" style="flex:1 1 100%" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') + '</div>';
+        });
+        html += '</div>';
+      }
     }
     setApp(html);
   } catch (e) { viewErr(e, 'quizzes'); }
@@ -1910,8 +1944,49 @@ function confirmQuizStart(id) {
   const subj = q && (S.cache.subs || []).find(s => s.id === q.subject_id);
   closeModal();
   if (!q || !subj) return;
-  S.quiz = { kind: 'quiz', id: q.id, quiz: shuffleQuiz(q), subject: subj, idx: 0, answers: new Array(q.questions.length).fill(null), shown: {}, done: false };
+  const sig = quizSig(q), pg = getProgress(q.id);
+  let shq = shuffleQuiz(q), answers = new Array(q.questions.length).fill(null), idx = 0, shown = {}, msgs = {}, resumed = false;
+  if (pg && pg.sig === sig && Array.isArray(pg.questions) && pg.questions.length === q.questions.length && Array.isArray(pg.answers) && pg.answers.length === q.questions.length) {
+    // استئناف: نستعمل نفس ترتيب الخيارات المحفوظ كي تبقى الإجابات صحيحة
+    shq = Object.assign({}, q, { questions: pg.questions }); answers = pg.answers; shown = pg.shown || {}; msgs = pg.msgs || {};
+    idx = Math.min(Math.max(0, Number(pg.idx) || 0), q.questions.length - 1); resumed = true;
+  } else if (pg) { try { localStorage.removeItem(progKeyFor(q.id)); } catch (e) {} }
+  S.quiz = { kind: 'quiz', id: q.id, quiz: shq, subject: subj, idx: idx, answers: answers, shown: shown, msgs: msgs, sig: sig, done: false };
   renderQuiz();
+  if (resumed) toast('تم استئناف الاختبار من السؤال ' + (idx + 1) + ' بإجاباتك المحفوظة', 'good');
+}
+/* ===== حفظ التقدم المؤقت (localStorage) ===== */
+function quizSig(q) { return hashStr(String(q.title || '') + '|' + JSON.stringify(q.questions || [])); }
+function progKeyFor(id) { return 'quiz_prog_' + (S.user ? S.user.id : 'x') + '_quiz_' + id; }
+function getProgress(id) { try { const s = localStorage.getItem(progKeyFor(id)); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+function saveProgress(Q) {
+  try { localStorage.setItem(progKeyFor(Q.id), JSON.stringify({ v: 1, sig: Q.sig, idx: Q.idx, answers: Q.answers, shown: Q.shown, msgs: Q.msgs || {}, questions: Q.quiz.questions, ts: Date.now() })); return true; } catch (e) { return false; }
+}
+function clearProgress(Q) { try { localStorage.removeItem(progKeyFor(Q.id)); } catch (e) {} }
+function discardProgress(id) {
+  if (!confirm('سيتم حذف إجاباتك المحفوظة والبدء من جديد. متابعة؟')) return;
+  try { localStorage.removeItem(progKeyFor(id)); } catch (e) {}
+  toast('تم حذف التقدم المحفوظ'); renderStudent();
+}
+function backFromQuiz() { const k = S.quiz && S.quiz.kind; S.tab = (k === 'course' ? 'courses' : 'quizzes'); renderStudent(); }
+function exitQuiz() {
+  const Q = S.quiz; if (!Q) return renderStudent();
+  if (Q.done) return backFromQuiz();
+  const n = quizDoneCount(Q);
+  if (n < 1 || Q.kind !== 'quiz') return renderStudent();
+  openModal('<div class="prog-modal" style="text-align:center"><div style="font-size:44px;line-height:1">💾</div><h3 style="margin:8px 0 4px">الخروج من الاختبار</h3>' +
+    '<p class="muted small" style="margin:0 0 14px">أجبت عن ' + n + ' من ' + Q.quiz.questions.length + ' سؤال. ماذا تريد أن تفعل؟</p>' +
+    '<button class="btn ok block" onclick="quizExit(true)">حفظ إجاباتي وإكمالها لاحقاً 💾</button>' +
+    '<button class="btn danger block" style="margin-top:8px" onclick="quizExit(false)">الخروج بدون حفظ 🗑️</button>' +
+    '<button class="btn ghost block" style="margin-top:8px" onclick="closeModal()">متابعة الاختبار</button></div>');
+}
+function quizExit(save) {
+  const Q = S.quiz;
+  if (Q && !Q.done) {
+    if (save) { if (saveProgress(Q)) toast('تم حفظ إجاباتك، ستكمل من نفس السؤال لاحقاً 💾', 'good'); else toast('تعذّر الحفظ على هذا الجهاز', 'bad'); }
+    else clearProgress(Q);
+  }
+  closeModal(); renderStudent();
 }
 
 let EXPL = [];
@@ -1927,7 +2002,7 @@ function starBtn(i) {
 }
 function toggleStarQ(i) {
   const Q = S.quiz, k = Q.id + '#' + i; let a = getStars(); const on = !a.some(x => x.k === k);
-  a = a.filter(x => x.k !== k); if (on) a.push({ k: k, title: Q.quiz.title, q: Q.quiz.questions[i] });
+  a = a.filter(x => x.k !== k); if (on) a.push({ k: k, title: Q.quiz.title, q: Q.quiz.questions[i], qid: Q.id, sid: Q.subject && Q.subject.id, sname: Q.subject && Q.subject.name, kind: Q.kind });
   setStars(a);
   const b = $('st' + i); if (b) { b.classList.toggle('on', on); b.textContent = on ? '★' : '☆'; }
   toast(on ? 'أُضيف السؤال إلى المميزة ⭐' : 'أُزيل من المميزة', on ? 'good' : '');
@@ -1951,10 +2026,6 @@ function corList(q) {
   return a.filter((x, i) => a.indexOf(x) === i).sort((x, y) => x - y);
 }
 function isCor(q, j) { return j !== null && j !== undefined && corList(q).indexOf(Number(j)) >= 0; }
-function qsubTabs(cur) {
-  return '<div class="tabs" style="margin-bottom:8px"><button class="tab ' + (cur === 'list' ? 'active' : '') + '" onclick="S.qsub=\'list\';renderStudent()">📝 الاختبارات</button>' +
-    '<button class="tab ' + (cur === 'stars' ? 'active' : '') + '" onclick="S.qsub=\'stars\';renderStudent()">الأسئلة المميزة بنجمة ⭐</button></div>';
-}
 function optsReview(q, ua) {
   if ((q.type || 'mcq') === 'qa') return '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + esc(q.answer || '') + '</div></div>';
   const cl = corList(q), multi = cl.length > 1;
@@ -1964,17 +2035,34 @@ function optsReview(q, ua) {
     return '<div class="opt ' + cls + '" style="cursor:default">' + esc(o) + (c ? (multi ? ' ✔ (إجابة صحيحة)' : ' ✔ (الإجابة الصحيحة)') : '') + (j === ua && !c ? ' ✖ (إجابتك)' : '') + '</div>';
   }).join('');
 }
-function renderStars() {
-  EXPL = []; const a = getStars();
-  let h = studentHeaderCard() + qsubTabs('stars');
-  if (!a.length) h += '<div class="card center muted">لم تميّز أي سؤال بعد. اضغط ☆ بجانب أي سؤال ليظهر هنا.</div>';
-  a.forEach((s, n) => {
-    h += '<div class="card qz"><div class="small muted">' + esc(s.title) + '</div><div class="qrow"><div class="qtext">' + esc(s.q.question) + '</div><div class="qicons">' + helpBtns(s.q) +
-      '<button class="ico on" onclick="unstar(' + n + ')">★</button></div></div>' + wmHtml() + optsReview(s.q, null) + '</div>';
-  });
-  setApp(h);
+function starSubj(s) {
+  if (s.sid) return String(s.sid);
+  const qid = String(s.k).split('#')[0];
+  const q = (S.cache.quizzes || []).find(x => String(x.id) === qid);
+  return q ? String(q.subject_id) : '';
 }
-function unstar(n) { const a = getStars(); a.splice(n, 1); setStars(a); renderStars(); }
+function starQid(s) { return s.qid ? String(s.qid) : String(s.k).split('#')[0]; }
+function starsOf(subjId) { return getStars().filter(s => starSubj(s) === String(subjId)); }
+function subjTabs(cur, ns) {
+  return '<div class="tabs" style="margin-bottom:8px"><button class="tab ' + (cur === 'list' ? 'active' : '') + '" onclick="setSubjView(\'list\')">📝 اختبارات المادة</button>' +
+    '<button class="tab ' + (cur === 'stars' ? 'active' : '') + '" onclick="setSubjView(\'stars\')">الأسئلة المميزة بنجمة ⭐ (' + ns + ')</button></div>';
+}
+function setSubjView(v) { S.subjView = v; S.starFilter = 'all'; renderStudent(); }
+function subjStarsHtml(s, qs) {
+  EXPL = [];
+  const all = starsOf(s.id), f = S.starFilter || 'all';
+  let h = '<div class="card"><label style="margin-top:0">تصفية حسب الاختبار</label><select class="input" onchange="S.starFilter=this.value;renderStudent()">' +
+    '<option value="all"' + (f === 'all' ? ' selected' : '') + '>كل الأسئلة المميزة في هذه المادة (' + all.length + ')</option>' +
+    qs.map(q => { const c = all.filter(x => starQid(x) === String(q.id)).length; return '<option value="' + esc(q.id) + '"' + (String(f) === String(q.id) ? ' selected' : '') + '>' + esc(q.title) + ' (' + c + ')</option>'; }).join('') + '</select></div>';
+  const list = f === 'all' ? all : all.filter(x => starQid(x) === String(f));
+  if (!list.length) h += '<div class="card center muted">' + (all.length ? 'لا توجد أسئلة مميزة في هذا الاختبار.' : 'لم تميّز أي سؤال في هذه المادة بعد. اضغط ☆ بجانب أي سؤال أثناء الحل أو في المراجعة ليظهر هنا.') + '</div>';
+  list.forEach(st => {
+    h += '<div class="card qz"><div class="small muted">' + esc(st.title) + '</div><div class="qrow"><div class="qtext">' + esc(st.q.question) + '</div><div class="qicons">' + helpBtns(st.q) +
+      '<button class="ico on" onclick="unstarK(\'' + esc(st.k) + '\')" aria-label="إزالة التمييز">★</button></div></div>' + wmHtml() + optsReview(st.q, null) + '</div>';
+  });
+  return h;
+}
+function unstarK(k) { setStars(getStars().filter(x => x.k !== k)); renderStudent(); }
 
 const LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح'];
 const PRAISE_M = ['أحسنت يا دكتور! إجابة دقيقة 👏', 'ممتاز! استمر على هذا المستوى 🌟', 'رائع يا دكتور، إجابة صحيحة 💚', 'يعطيك العافية! تركيز عالٍ 🔥', 'ما شاء الله، إجابة موفّقة ✨'];
@@ -2023,7 +2111,7 @@ function renderQuiz(keepScroll) {
   }
   h += '</div><div class="btn-row"><button class="btn ghost" ' + (i === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">السابق</button>' +
     (i < qs.length - 1 ? '<button class="btn" style="flex:1" onclick="quizMove(1)">التالي</button>' : '<button class="btn ok" style="flex:1" onclick="finishQuiz()">إنهاء</button>') +
-    '<button class="btn ghost" aria-label="إلغاء" onclick="if(confirm(\'الخروج دون حفظ؟\'))renderStudent()">✕</button></div></div>';
+    '<button class="btn ghost" aria-label="خروج" onclick="exitQuiz()">✕</button></div></div>';
   setApp(h);
   if (keepScroll) window.scrollTo(0, y);
   requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('qBar'); if (b) b.style.width = pct + '%'; }));
@@ -2048,6 +2136,7 @@ async function finishQuiz() {
   const gr = []; qs.forEach((q, i) => { if ((q.type || 'mcq') !== 'qa') gr.push(i); });
   const unanswered = gr.filter(i => Q.answers[i] === null).length;
   if (unanswered && !confirm('لديك ' + unanswered + ' سؤال بدون إجابة. هل تريد الإنهاء؟')) return;
+  clearProgress(Q);
   let score = 0; gr.forEach(i => { if (isCor(qs[i], Q.answers[i])) score++; });
   Q.score = score; Q.total = gr.length;
   const canSave = Q.total > 0 && (Q.kind !== 'course' || (Q.subject.year && Q.subject.semester));
@@ -2081,7 +2170,7 @@ function renderQuizReview() {
   const Q = S.quiz, qs = Q.quiz.questions;
   let h = '<div class="card center"><h2>' + (Q.total ? 'نتيجتك' : 'تمت المراجعة') + '</h2>';
   if (Q.total) { const pct = Math.round((Q.score / Q.total) * 100); h += '<div class="score-big">' + Q.score + ' / ' + Q.total + '</div><div class="' + (pct >= 50 ? 'badge green' : 'badge red') + '">' + pct + '%</div>'; }
-  h += '</div>';
+  h += '<div class="btn-row" style="justify-content:center;margin-top:12px"><button class="btn" onclick="backFromQuiz()">العودة ↩️</button></div></div>';
   if (Q.pendingSave) h += '<div class="warnbox">📴 تم حفظ نتيجتك على جهازك وسيتم إرسالها تلقائياً عند عودة الإنترنت.</div>';
   qs.forEach((q, i) => {
     const t = q.type || 'mcq', ua = Q.answers[i];
@@ -2095,7 +2184,7 @@ function renderQuizReview() {
     const m = { year: Q.subject.year, semester: Q.subject.semester, subject_name: Q.subject.name, quiz_title: (Q.kind === 'course' ? 'دورة: ' : '') + Q.quiz.title, kind: Q.kind };
     h += '<button class="btn orange block" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>';
   }
-  h += '<button class="btn block" onclick="S.tab=(S.quiz.kind===\'course\'?\'courses\':\'quizzes\');renderStudent()">العودة</button></div>';
+  h += '<button class="btn block" onclick="backFromQuiz()">العودة ↩️</button></div>';
   setApp(h);
 }
 
@@ -2404,7 +2493,7 @@ function adminTab(t) {
   const n = Date.now();
   if (!REVAL[t] || n - REVAL[t] > 30000) { REVAL[t] = n; acRevalidate(t); }
 }
-function body(html) { const b = $('adminBody'); if (b) b.innerHTML = html; }
+function body(html) { removeScrubber(); const b = $('adminBody'); if (b) b.innerHTML = html; }
 
 /* ---- المستخدمون والطلبات ---- */
 async function adminUsers() {
@@ -2859,38 +2948,102 @@ function openContact() {
 }
 
 /* ---- الاختبارات والمواد ---- */
+/* ===== v7.6: بطاقات متدرجة (معهد ⬅️ سنة ⬅️ فصل ⬅️ مادة ⬅️ اختبار) + شريط مسار علوي ===== */
+A.nav = { q: {}, d: {} };
+let PK = [];
+function pk(p) { PK.push(p); return PK.length - 1; }
+function aPick(scope, i) { const p = PK[i]; if (p) aSet(scope, p); }
+function aSet(scope, patch) { Object.assign(A.nav[scope], patch); (scope === 'q' ? adminQuizzes : adminDrafts)(); }
+function setHdrH() { try { const h = document.querySelector('header.top'); if (h) document.documentElement.style.setProperty('--hdrh', h.offsetHeight + 'px'); } catch (e) {} }
+window.addEventListener('resize', setHdrH);
+function instMatch(x, inst) { const i = x && x.institute; return !i || i === BOTH || i === inst; }
+function sqCard(icon, title, sub, js, extra, auto) {
+  return '<div class="sqcard' + (auto ? ' auto' : '') + '" onclick="' + js + '">' + (extra || '') + '<div class="si">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted">' + esc(sub) + '</div></div>';
+}
+function crumbsHtml(scope, n) {
+  const items = [['🏫 المعاهد', 0]];
+  if (n.inst) items.push([n.inst, 1]);
+  if (n.year) items.push([YEARS[n.year] || ('سنة ' + n.year), 2]);
+  if (n.sem) items.push([SEMS[n.sem] || ('فصل ' + n.sem), 3]);
+  if (n.subj) items.push(['📘 ' + (n.subjName || ''), 4]);
+  if (n.quiz) items.push(['📝 ' + (n.quizName || ''), 5]);
+  setTimeout(setHdrH, 0);
+  return '<div class="crumbs" id="crumbs">' + items.map((it, i) => (i ? '<span class="sep">❮</span>' : '') +
+    (i === items.length - 1 ? '<span class="cur">' + esc(it[0]) + '</span>' : '<button onclick="aNav(\'' + scope + '\',' + it[1] + ')">' + esc(it[0]) + '</button>')).join('') + '</div>';
+}
+function aNav(scope, lvl) {
+  if (A.builder && !confirm('الخروج من المحرر دون حفظ التعديلات؟')) return;
+  const n = A.nav[scope], keep = { inst: 1, year: 2, sem: 3, subj: 4, quiz: 5 };
+  Object.keys(keep).forEach(k => { if (keep[k] > lvl) delete n[k]; });
+  if (lvl < 4) delete n.subjName; if (lvl < 5) delete n.quizName;
+  A.builder = null;
+  (scope === 'q' ? adminQuizzes : adminDrafts)();
+}
+function syncNavFromSubject(sid) {
+  const sj = A.subjects.find(s => String(s.id) === String(sid)); if (!sj) return;
+  const N = A.nav.q;
+  if (!N.inst) N.inst = (sj.institute && sj.institute !== BOTH) ? sj.institute : INSTITUTES[0];
+  N.year = Number(sj.year); N.sem = Number(sj.semester); N.subj = sj.id; N.subjName = sj.name;
+}
+const YEAR_ICON = { 1: '1️⃣', 2: '2️⃣' };
 async function adminQuizzes() {
   try {
     const mem = await Promise.all([acGet('subjects'), acGet('quizzes')]);
     A.subjects = mem[0] || []; A.quizzes = mem[1] || [];
     if (A.builder) return renderBuilder();
-    let html = '<div class="card"><h2>➕ إنشاء مادة / مجموعة</h2><div class="row">' +
-      '<div style="flex:2 1 200px"><label>المعهد</label><select id="sj_inst" class="input">' + instAdminOptions('') + '</select></div>' +
-      '<div><label>السنة</label><select id="sj_year" class="input">' + selectOptions(YEARS, '', 'اختر') + '</select></div>' +
-      '<div><label>الفصل</label><select id="sj_sem" class="input">' + selectOptions(SEMS, '', 'اختر') + '</select></div>' +
-      '<div style="flex:2 1 200px"><label>اسم المادة</label><input id="sj_name" class="input"></div></div>' +
-      '<div id="sj_err"></div><div class="btn-row"><button class="btn" onclick="addSubject()">إضافة المادة</button></div></div>';
-    html += '<div class="card"><h2>📚 المواد والاختبارات</h2>';
-    if (!A.subjects.length) html += '<p class="muted">لا توجد مواد بعد.</p>';
-    A.subjects.forEach(sj => {
-      const qs = A.quizzes.filter(x => x.subject_id === sj.id);
-      html += '<div class="subject"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:center"><div><h4 style="margin:0">' + esc(sj.name) + '</h4><div class="small muted">' + esc(semLabel(sj.year, sj.semester)) + ' ' + instBadge(sj) + '</div></div>' +
-        '<div class="btn-row" style="margin:0"><button class="btn sm" onclick="newQuiz(\'' + sj.id + '\')">+ اختبار</button><button class="btn sm danger" onclick="deleteSubject(\'' + sj.id + '\')">حذف المادة</button></div></div>';
-      if (!qs.length) html += '<div class="small muted" style="margin-top:6px">لا توجد اختبارات</div>';
+    PK = [];
+    if (A.nav.q.inst && INSTITUTES.indexOf(A.nav.q.inst) < 0) A.nav.q = {};
+    const N = A.nav.q;
+    const inScope = (inst, y, s) => A.subjects.filter(x => instMatch(x, inst) && (!y || Number(x.year) === Number(y)) && (!s || Number(x.semester) === Number(s)));
+    const nq = ss => { const ids = ss.map(x => String(x.id)); return A.quizzes.filter(q => ids.indexOf(String(q.subject_id)) >= 0).length; };
+    let sj = null;
+    if (N.subj) { sj = A.subjects.find(x => String(x.id) === String(N.subj)) || null; if (!sj) { delete N.subj; delete N.subjName; } }
+    let html = crumbsHtml('q', N);
+    if (!N.inst) {
+      html += '<div class="card"><h2>🏫 اختر المعهد</h2><p class="muted small" style="margin:0">اضغط على المعهد لعرض سنواته الدراسية.</p></div><div class="sqgrid">';
+      INSTITUTES.forEach(i => { const ss = inScope(i); html += sqCard('🏛️', i, ss.length + ' مادة • ' + nq(ss) + ' اختبار', "aPick('q'," + pk({ inst: i }) + ")"); });
+      html += '</div>';
+    } else if (!N.year) {
+      html += '<div class="card"><h2>📅 اختر السنة الدراسية</h2></div><div class="sqgrid">';
+      [1, 2].forEach(y => { const ss = inScope(N.inst, y); html += sqCard(YEAR_ICON[y], YEARS[y], ss.length + ' مادة • ' + nq(ss) + ' اختبار', "aPick('q'," + pk({ year: y }) + ")"); });
+      html += '</div>';
+    } else if (!N.sem) {
+      html += '<div class="card"><h2>🗂️ اختر الفصل</h2></div><div class="sqgrid">';
+      [1, 2].forEach(s => { const ss = inScope(N.inst, N.year, s); html += sqCard(s === 1 ? '📗' : '📘', SEMS[s], ss.length + ' مادة • ' + nq(ss) + ' اختبار', "aPick('q'," + pk({ sem: s }) + ")"); });
+      html += '</div>';
+    } else if (!sj) {
+      html += '<div class="card"><h3>➕ إنشاء مادة جديدة</h3><p class="small muted" style="margin:0 0 6px">ستُضاف إلى: <b>' + esc(N.inst) + ' — ' + esc(semLabel(N.year, N.sem)) + '</b></p>' +
+        '<div class="row"><div style="flex:3 1 200px"><input id="sj_name" class="input" placeholder="اسم المادة"></div><div style="flex:1 1 120px"><button class="btn block" onclick="addSubject()">إضافة المادة</button></div></div><div id="sj_err"></div></div>';
+      const ss = inScope(N.inst, N.year, N.sem);
+      html += '<div class="card"><h3>📚 المواد (' + ss.length + ')</h3>' + (ss.length ? '' : '<p class="muted small" style="margin:0">لا توجد مواد في هذا الفصل بعد.</p>') + '</div>';
+      if (ss.length) {
+        html += '<div class="sqgrid">';
+        ss.forEach(s => {
+          const c = A.quizzes.filter(q => String(q.subject_id) === String(s.id)).length;
+          html += sqCard('📘', s.name, c + ' اختبار' + (s.institute === BOTH ? ' • كلا المعهدين' : ''), "aPick('q'," + pk({ subj: s.id, subjName: s.name }) + ")",
+            '<button class="sq-del" aria-label="حذف المادة" onclick="event.stopPropagation();deleteSubject(\'' + s.id + '\')">🗑️</button>', true);
+        });
+        html += '</div>';
+      }
+    } else {
+      const qs = A.quizzes.filter(x => String(x.subject_id) === String(sj.id));
+      html += '<div class="card"><h2>📘 ' + esc(sj.name) + '</h2><div class="small muted">' + esc(semLabel(sj.year, sj.semester)) + ' ' + instBadge(sj) + '</div>' +
+        '<div class="btn-row"><button class="btn ok" style="flex:1" onclick="newQuiz(\'' + sj.id + '\')">➕ إنشاء اختبار جديد</button><button class="btn sm danger" onclick="deleteSubject(\'' + sj.id + '\')">حذف المادة</button></div></div>';
+      html += '<div class="card"><h3>📝 اختبارات المادة (' + qs.length + ')</h3>' + (qs.length ? '' : '<p class="muted small" style="margin:0">لا توجد اختبارات بعد.</p>');
       qs.forEach(x => {
         html += '<div class="quiz-line"><div><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
           '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div></div>';
       });
       html += '</div>';
-    });
-    html += '</div>';
+    }
     body(html);
   } catch (e) { dbErr(e, 'adminQuizzes'); }
 }
 async function addSubject() {
-  const year = parseInt(v('sj_year'), 10), semester = parseInt(v('sj_sem'), 10), name = v('sj_name'), institute = v('sj_inst');
-  if (!institute || !year || !semester || !name) return errBox('sj_err', 'أكمل المعهد والسنة والفصل واسم المادة');
-  const { error } = await AF('subjects').insert({ year, semester, name, institute });
+  const N = A.nav.q, name = v('sj_name');
+  if (!N.inst || !N.year || !N.sem) return errBox('sj_err', 'اختر المعهد والسنة والفصل أولاً');
+  if (!name) return errBox('sj_err', 'اكتب اسم المادة');
+  const { error } = await AF('subjects').insert({ year: Number(N.year), semester: Number(N.sem), name, institute: N.inst });
   if (error) return dbErr(error);
   bumpVersion(); toast('تمت إضافة المادة', 'good'); adminQuizzes();
 }
@@ -2898,6 +3051,7 @@ async function deleteSubject(id) {
   if (!confirm('حذف المادة وجميع اختباراتها؟')) return;
   const { error } = await AF('subjects').delete().eq('id', id);
   if (error) return dbErr(error);
+  if (String(A.nav.q.subj) === String(id)) { delete A.nav.q.subj; delete A.nav.q.subjName; }
   bumpVersion(); toast('تم الحذف'); adminQuizzes();
 }
 async function deleteQuiz(id) {
@@ -2922,25 +3076,28 @@ function normQs(arr) {
 }
 function newQuiz(subjectId) {
   A.builder = { kind: 'quiz', id: null, subject_id: subjectId, institute: (A.subjects.find(s => s.id === subjectId) || {}).institute || BOTH, title: '', questions: [blankQuestion('mcq')] };
+  syncNavFromSubject(subjectId);
   renderBuilder();
 }
 function editQuiz(id) {
   const q = A.quizzes.find(x => x.id === id); if (!q) return;
   A.builder = { kind: 'quiz', id: q.id, subject_id: q.subject_id, institute: q.institute || BOTH, title: q.title, questions: normQs(q.questions) };
+  syncNavFromSubject(q.subject_id);
   renderBuilder();
 }
 function renderBuilder() {
   const B = A.builder, isC = B.kind === 'course'; const sj = A.subjects.find(s => s.id === B.subject_id);
-  let html = '<div class="card"><h2>' + (isC ? '🎓 أسئلة الدورة' : (B.id ? '✏️ تعديل اختبار' : '🆕 اختبار جديد')) + '</h2>' +
+  let html = (isC ? '' : builderCrumbs(B)) + '<div class="card"><h2>' + (isC ? '🎓 أسئلة الدورة' : (B.id ? '✏️ تعديل اختبار' : '🆕 اختبار جديد')) + '</h2>' +
     (isC ? '<p class="small muted">الدورة: <b>' + esc(B.title) + '</b></p>' :
       '<p class="small muted">المادة: <b>' + esc(sj ? sj.name + ' — ' + semLabel(sj.year, sj.semester) : '') + '</b></p>' +
       '<label>المعهد</label><select class="input" onchange="A.builder.institute=this.value">' + instAdminOptions(B.institute || BOTH, true) + '</select>' +
       '<label>عنوان الاختبار</label><input class="input" value="' + esc(B.title) + '" oninput="A.builder.title=this.value">') + '</div>';
   B.questions.forEach((q, i) => {
     const T = q.type;
-    html += '<div class="qb"><div class="qh"><span>سؤال ' + (i + 1) + '</span><div class="btn-row" style="margin:0">' +
+    html += '<div class="qb" data-qn="' + (i + 1) + '"><div class="qh"><span>سؤال ' + (i + 1) + '</span><div class="btn-row" style="margin:0">' +
       '<select class="input" style="width:auto;padding:5px 8px" onchange="setQType(' + i + ',this.value)">' +
       [['mcq', 'اختيار من متعدد'], ['tf', 'صح / خطأ'], ['qa', 'سؤال وجواب']].map(o => '<option value="' + o[0] + '"' + (T === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>' +
+      (isC ? '' : '<button class="btn sm slate" onclick="openMove(\'b\',' + i + ')">نقل السؤال ↗️</button>') +
       '<button class="btn sm danger" onclick="removeQ(' + i + ')">حذف</button></div></div>' +
       '<textarea class="input" placeholder="نص السؤال" oninput="A.builder.questions[' + i + '].question=this.value">' + esc(q.question) + '</textarea>';
     if (T === 'qa') {
@@ -2965,6 +3122,13 @@ function renderBuilder() {
     '<button class="btn ok" style="flex:1" id="bq_save" onclick="saveQuiz()">حفظ ' + (isC ? 'أسئلة الدورة' : 'الاختبار') + '</button>' +
     '<button class="btn ghost" onclick="A.builder=null;' + (isC ? 'adminCourses()' : 'adminQuizzes()') + '">إلغاء</button></div><div id="bq_err"></div></div>';
   body(html);
+  if (!isC) initScrubber();
+}
+function builderCrumbs(B) {
+  const n = Object.assign({}, A.nav.q);
+  if (!n.subj) { const sj = A.subjects.find(s => String(s.id) === String(B.subject_id)); if (sj) { n.inst = n.inst || ((sj.institute && sj.institute !== BOTH) ? sj.institute : INSTITUTES[0]); n.year = Number(sj.year); n.sem = Number(sj.semester); n.subj = sj.id; n.subjName = sj.name; } }
+  n.quiz = 1; n.quizName = B.title || (B.id ? 'اختبار' : 'اختبار جديد');
+  return crumbsHtml('q', n);
 }
 function addQ() { A.builder.questions.push(blankQuestion('mcq')); renderBuilder(); }
 function removeQ(i) {
@@ -2992,30 +3156,37 @@ function removeOpt(i, j) {
   q.correct_indices = a; q.correct_index = a[0];
   renderBuilder();
 }
+function serializeQ(q, i) {
+  const t = q.type || 'mcq';
+  if (!String(q.question || '').trim()) return 'نص السؤال ' + (i + 1) + ' فارغ';
+  const item = { type: t, question: q.question.trim(), options: [], correct_index: 0, explanation: (q.explanation || '').trim() };
+  if ((q.paragraph || '').trim()) item.paragraph = q.paragraph.trim();
+  if (t === 'qa') {
+    if (!(q.answer || '').trim()) return 'اكتب الجواب النموذجي للسؤال ' + (i + 1);
+    item.answer = q.answer.trim();
+  } else {
+    const opts = q.options.map(o => String(o).trim());
+    if (opts.some(o => !o)) return 'يوجد خيار فارغ في السؤال ' + (i + 1);
+    item.options = opts;
+    const cl = corList({ options: opts, correct_index: q.correct_index, correct_indices: q.correct_indices });
+    item.correct_index = cl[0];
+    if (cl.length > 1) item.correct_indices = cl;
+  }
+  if (q.order_index) item.order_index = q.order_index;
+  if (q.batch) item.batch = q.batch;
+  return item;
+}
+function serializeQs(arr) {
+  const out = [];
+  for (let i = 0; i < arr.length; i++) { const r = serializeQ(arr[i], i); if (typeof r === 'string') return { err: r }; out.push(r); }
+  return { out: out };
+}
 async function saveQuiz() {
   const B = A.builder, isC = B.kind === 'course';
   if (!isC && !B.title.trim()) return errBox('bq_err', 'اكتب عنوان الاختبار');
-  const out = [];
-  for (let i = 0; i < B.questions.length; i++) {
-    const q = B.questions[i], t = q.type || 'mcq';
-    if (!q.question.trim()) return errBox('bq_err', 'نص السؤال ' + (i + 1) + ' فارغ');
-    const item = { type: t, question: q.question.trim(), options: [], correct_index: 0, explanation: (q.explanation || '').trim() };
-    if ((q.paragraph || '').trim()) item.paragraph = q.paragraph.trim();
-    if (t === 'qa') {
-      if (!(q.answer || '').trim()) return errBox('bq_err', 'اكتب الجواب النموذجي للسؤال ' + (i + 1));
-      item.answer = q.answer.trim();
-    } else {
-      const opts = q.options.map(o => o.trim());
-      if (opts.some(o => !o)) return errBox('bq_err', 'يوجد خيار فارغ في السؤال ' + (i + 1));
-      item.options = opts;
-      const cl = corList({ options: opts, correct_index: q.correct_index, correct_indices: q.correct_indices });
-      item.correct_index = cl[0];
-      if (cl.length > 1) item.correct_indices = cl;
-    }
-    if (q.order_index) item.order_index = q.order_index;
-    if (q.batch) item.batch = q.batch;
-    out.push(item);
-  }
+  const sr = serializeQs(B.questions);
+  if (sr.err) return errBox('bq_err', sr.err);
+  const out = sr.out;
   $('bq_save').disabled = true;
   try {
     let res;
@@ -3181,9 +3352,11 @@ async function savePayment() {
 }
 
 /* ---- الاختبارات المؤقتة (مسودة التدقيق) ---- */
+function dSubjKey(d) { return String(d.subject_id || ('n:' + (d.subject_name || ''))); }
+function dGroupKey(g) { return g[0].batch_id || ('t:' + g[0].title); }
 async function adminDrafts() {
   try {
-    A.drafts = await acGet('drafts') || []; EXPL = [];
+    A.drafts = await acGet('drafts') || []; EXPL = []; PK = [];
     // توحيد: إن حفظ البوت paragraph / correct_indices في عمود مستقل نضمّه إلى كائن السؤال
     A.drafts.forEach(d => {
       if (!d.question || typeof d.question !== 'object') return;
@@ -3194,26 +3367,62 @@ async function adminDrafts() {
     A.drafts.forEach(d => { const k = d.batch_id || ('t:' + d.title); if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(d); });
     // ترتيب كل مجموعة حسب التسلسل الأصلي في المحاضرة (order_index)
     A.draftGroups = order.map(k => groups[k].slice().sort((a, b) => draftOrder(a) - draftOrder(b)));
-    let html = '<div class="card"><h2>📝 الاختبارات المؤقتة (مسودة التدقيق)</h2><p class="muted small">أسئلة ولّدها البوت من ملفات PDF. راجعها وعدّلها ثم انشرها (لا يراها الطلاب قبل النشر).</p></div>';
+    if (A.nav.d.inst && INSTITUTES.indexOf(A.nav.d.inst) < 0) A.nav.d = {};
+    const N = A.nav.d;
+    const items = A.draftGroups.map((g, gi) => ({ g: g, gi: gi }));
+    const inScope = (inst, y, s, sk) => items.filter(o => instMatch(o.g[0], inst) && (!y || Number(o.g[0].year) === Number(y)) && (!s || Number(o.g[0].semester) === Number(s)) && (!sk || dSubjKey(o.g[0]) === sk));
+    const cnt = list => list.reduce((a, o) => a + o.g.length, 0);
+    if (N.subj && !inScope(N.inst, N.year, N.sem, N.subj).length) { delete N.subj; delete N.subjName; delete N.quiz; delete N.quizName; }
+    let cur = null;
+    if (N.quiz) { cur = items.find(o => dGroupKey(o.g) === N.quiz) || null; if (!cur) { delete N.quiz; delete N.quizName; } }
+    let html = crumbsHtml('d', N) + '<div class="card"><h2>📝 الاختبارات المؤقتة (مسودة التدقيق)</h2><p class="muted small" style="margin:0">أسئلة ولّدها البوت من ملفات PDF. راجعها وعدّلها ثم انشرها (لا يراها الطلاب قبل النشر).</p></div>';
     if (!A.draftGroups.length) html += '<div class="card center muted">لا توجد أسئلة مؤقتة حالياً.</div>';
-    A.draftGroups.forEach((g, gi) => {
-      const f = g[0];
+    else if (!N.inst) {
+      html += '<div class="sqgrid">';
+      INSTITUTES.forEach(i => { const l = inScope(i); html += sqCard('🏛️', i, l.length + ' اختبار • ' + cnt(l) + ' سؤال', "aPick('d'," + pk({ inst: i }) + ")"); });
+      html += '</div>';
+    } else if (!N.year) {
+      html += '<div class="sqgrid">';
+      [1, 2].forEach(y => { const l = inScope(N.inst, y); html += sqCard(YEAR_ICON[y], YEARS[y], l.length + ' اختبار • ' + cnt(l) + ' سؤال', "aPick('d'," + pk({ year: y }) + ")"); });
+      html += '</div>';
+    } else if (!N.sem) {
+      html += '<div class="sqgrid">';
+      [1, 2].forEach(s => { const l = inScope(N.inst, N.year, s); html += sqCard(s === 1 ? '📗' : '📘', SEMS[s], l.length + ' اختبار • ' + cnt(l) + ' سؤال', "aPick('d'," + pk({ sem: s }) + ")"); });
+      html += '</div>';
+    } else if (!N.subj) {
+      const l = inScope(N.inst, N.year, N.sem), seen = {}, subs = [];
+      l.forEach(o => { const k = dSubjKey(o.g[0]); if (!seen[k]) { seen[k] = { name: o.g[0].subject_name || '—', list: [] }; subs.push(k); } seen[k].list.push(o); });
+      if (!subs.length) html += '<div class="card center muted">لا توجد اختبارات مؤقتة في هذا الفصل.</div>';
+      else {
+        html += '<div class="sqgrid">';
+        subs.forEach(k => { const e = seen[k]; html += sqCard('📘', e.name, e.list.length + ' اختبار • ' + cnt(e.list) + ' سؤال', "aPick('d'," + pk({ subj: k, subjName: e.name }) + ")", '', true); });
+        html += '</div>';
+      }
+    } else if (!cur) {
+      const l = inScope(N.inst, N.year, N.sem, N.subj);
+      html += '<div class="sqgrid">';
+      l.forEach(o => { const f = o.g[0]; html += sqCard(f.kind === 'course' ? '🎓' : '📝', f.title, o.g.length + ' سؤال', "aPick('d'," + pk({ quiz: dGroupKey(o.g), quizName: f.title }) + ")", '', true); });
+      html += '</div>';
+    } else {
+      const g = cur.g, gi = cur.gi, f = g[0];
       html += '<div class="card"><h3>' + (f.kind === 'course' ? '🎓 ' : '📝 ') + esc(f.title) + '</h3>' +
         '<div class="small muted" style="margin-bottom:8px">' + instBadge(f) + ' ' + esc(semLabel(f.year, f.semester)) + ' • 📘 ' + esc(f.subject_name || '') + ' • ' + g.length + ' سؤال</div>' +
         '<div class="btn-row" style="margin:0 0 10px"><button class="btn sm ok" onclick="publishBatch(' + gi + ')">🚀 نشر المجموعة كلها</button><button class="btn sm danger" onclick="deleteBatch(' + gi + ')">🗑️ حذف المجموعة</button></div>';
       g.forEach((d, i) => {
         const q = d.question || {}; if (!Array.isArray(q.options)) q.options = [];
-        html += '<div class="qb"><div class="qh"><span>سؤال ' + (draftOrder(d) || (i + 1)) + ' <span class="badge blue">' + (q.type === 'tf' ? 'صح/خطأ' : 'MCQ') + '</span></span></div>' +
+        html += '<div class="qb" data-qn="' + (draftOrder(d) || (i + 1)) + '"><div class="qh"><span>سؤال ' + (draftOrder(d) || (i + 1)) + ' <span class="badge blue">' + (q.type === 'tf' ? 'صح/خطأ' : 'MCQ') + '</span></span></div>' +
           '<div style="font-weight:700;margin-bottom:6px">' + esc(q.question) + '</div>' + optsReview(q, null) +
           (q.explanation ? '<div class="small muted" style="margin:6px 0">💡 ' + esc(q.explanation) + '</div>' : '') +
           (String(q.paragraph || '').trim() ? '<div class="btn-row" style="margin:6px 0 0"><button class="pbtn" onclick="showPara(' + ex(String(q.paragraph).trim()) + ',' + ex(String(q.question || '')) + ')">الفقرة 📖 (معاينة)</button></div>' : '') +
           '<div class="btn-row" style="margin:6px 0 0"><button class="btn sm ghost" onclick="editDraft(\'' + d.id + '\')">تعديل السؤال ✏️</button>' +
+          '<button class="btn sm slate" onclick="openMove(\'d\',\'' + d.id + '\')">نقل السؤال ↗️</button>' +
           '<button class="btn sm danger" onclick="deleteDraft(\'' + d.id + '\')">حذف السؤال 🗑️</button>' +
           '<button class="btn sm ok" onclick="publishDraft(\'' + d.id + '\')">نشر للمكان المناسب 🚀</button></div></div>';
       });
       html += '</div>';
-    });
+    }
     body(html);
+    if (cur) initScrubber();
   } catch (e) { dbErr(e, 'adminDrafts'); }
 }
 function draftOrder(d) {
@@ -3328,6 +3537,177 @@ async function publishBatch(gi) {
   const g = A.draftGroups[gi]; if (!g) return;
   if (!confirm('نشر ' + g.length + ' سؤال من «' + g[0].title + '» إلى المكان الرسمي؟')) return;
   try { await publishGroup(g); adminDrafts(); } catch (e) { dbErr(e, 'publishBatch'); }
+}
+
+/* ===== نقل سؤال من اختبار إلى اختبار آخر ===== */
+const MV = { kind: '', ref: null, mode: 'final', t: {} };
+function draftToQuestion(x) {
+  const src = x.question || {};
+  const q = Object.assign({}, src, { order_index: draftOrder(x) });
+  const para = String(src.paragraph !== undefined && src.paragraph !== null ? src.paragraph : (x.paragraph || '')).trim();
+  if (para) q.paragraph = para; else delete q.paragraph;
+  const ci = Array.isArray(src.correct_indices) ? src.correct_indices : (Array.isArray(x.correct_indices) ? x.correct_indices : null);
+  if (ci) {
+    const cl = corList({ options: Array.isArray(src.options) ? src.options : [], correct_index: src.correct_index, correct_indices: ci });
+    q.correct_index = cl[0]; if (cl.length > 1) q.correct_indices = cl; else delete q.correct_indices;
+  }
+  if (x.batch_id) q.batch = x.batch_id;
+  return q;
+}
+async function openMove(kind, ref) {
+  try {
+    const r = await Promise.all([acGet('subjects'), acGet('quizzes')]);
+    A.subjects = r[0] || []; A.quizzes = r[1] || [];
+  } catch (e) { return dbErr(e, 'openMove'); }
+  const t = {};
+  if (kind === 'b') {
+    const B = A.builder; if (!B || B.kind !== 'quiz') return;
+    if (!B.id) return toast('احفظ الاختبار أولاً ثم انقل السؤال', 'bad');
+    const s = serializeQ(B.questions[ref], ref); if (typeof s === 'string') return toast(s, 'bad');
+    const sj = A.subjects.find(x => String(x.id) === String(B.subject_id)) || {};
+    t.inst = A.nav.q.inst || ((sj.institute && sj.institute !== BOTH) ? sj.institute : ''); t.year = String(sj.year || ''); t.sem = String(sj.semester || ''); t.subj = String(sj.id || ''); t.quiz = '';
+    MV.mode = 'final';
+  } else {
+    const d = (A.drafts || []).find(x => String(x.id) === String(ref)); if (!d) return;
+    t.inst = A.nav.d.inst || ((d.institute && d.institute !== BOTH) ? d.institute : ''); t.year = String(d.year || ''); t.sem = String(d.semester || ''); t.subj = dSubjKey(d); t.quiz = '';
+    MV.mode = 'draft';
+  }
+  MV.kind = kind; MV.ref = ref; MV.t = t;
+  openModal('<div><h3>↗️ نقل السؤال إلى اختبار آخر</h3><p class="mv-note">اختر: المعهد ⬅️ السنة ⬅️ الفصل ⬅️ المادة ⬅️ الاختبار الهدف.</p><div id="mvBody"></div><div id="mv_err"></div>' +
+    '<div class="btn-row"><button class="btn ok" style="flex:1" id="mv_go" onclick="mvGo()">نقل السؤال ✅</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div></div>');
+  mvPaint();
+}
+function mvPaint() {
+  const t = MV.t, dm = MV.mode === 'draft', el = $('mvBody'); if (!el) return;
+  const opt = (list, cur, ph) => '<option value="">' + esc(ph) + '</option>' + list.map(o => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('');
+  const sel = (f, label, list, ph) => '<label>' + label + '</label><select class="input" onchange="mvSet(\'' + f + '\',this.value)">' + opt(list, t[f], ph) + '</select>';
+  let subjList = [], quizList = [];
+  if (dm) {
+    const gs = (A.draftGroups || []).filter(g => instMatch(g[0], t.inst) && String(g[0].year) === String(t.year) && String(g[0].semester) === String(t.sem)), seen = {};
+    gs.forEach(g => { const k = dSubjKey(g[0]); if (!seen[k]) { seen[k] = 1; subjList.push([k, g[0].subject_name || '—']); } });
+    quizList = gs.filter(g => dSubjKey(g[0]) === t.subj && !(MV.kind === 'd' && g.some(x => String(x.id) === String(MV.ref)))).map(g => [dGroupKey(g), g[0].title + ' (' + g.length + ' سؤال)']);
+  } else {
+    subjList = A.subjects.filter(s => instMatch(s, t.inst) && String(s.year) === String(t.year) && String(s.semester) === String(t.sem)).map(s => [s.id, s.name]);
+    quizList = A.quizzes.filter(q => String(q.subject_id) === String(t.subj) && !(MV.kind === 'b' && A.builder && String(q.id) === String(A.builder.id))).map(q => [q.id, q.title + ' (' + (Array.isArray(q.questions) ? q.questions.length : 0) + ' سؤال)']);
+  }
+  let h = '';
+  if (MV.kind === 'd') h += '<div class="tabs" style="margin:8px 0 0"><button class="tab ' + (dm ? 'active' : '') + '" onclick="mvMode(\'draft\')">اختبار مؤقت</button><button class="tab ' + (!dm ? 'active' : '') + '" onclick="mvMode(\'final\')">اختبار نهائي (نشر)</button></div>';
+  h += sel('inst', 'المعهد', INSTITUTES.map(i => [i, i]), 'اختر المعهد') + sel('year', 'السنة', Object.keys(YEARS).map(k => [k, YEARS[k]]), 'اختر السنة') +
+    sel('sem', 'الفصل', Object.keys(SEMS).map(k => [k, SEMS[k]]), 'اختر الفصل') + sel('subj', 'المادة', subjList, 'اختر المادة') + sel('quiz', 'الاختبار الهدف', quizList, 'اختر الاختبار');
+  el.innerHTML = h;
+}
+function mvSet(f, val) {
+  const t = MV.t, ord = ['inst', 'year', 'sem', 'subj', 'quiz'];
+  t[f] = val; ord.slice(ord.indexOf(f) + 1).forEach(k => { t[k] = ''; }); mvPaint();
+}
+function mvMode(m) { MV.mode = m; MV.t.subj = ''; MV.t.quiz = ''; mvPaint(); }
+async function mvGo() {
+  if (!MV.t.quiz) return errBox('mv_err', 'اختر الاختبار الهدف أولاً');
+  const btn = $('mv_go'); if (btn) btn.disabled = true;
+  try {
+    const msg = MV.kind === 'b' ? await mvDoBuilder() : (MV.mode === 'draft' ? await mvDoDraftToDraft() : await mvDoDraftToFinal());
+    if (msg) { errBox('mv_err', msg); if (btn) btn.disabled = false; }
+  } catch (e) { if (btn) btn.disabled = false; dbErr(e, 'moveQuestion'); }
+}
+async function mvDoBuilder() {
+  const B = A.builder, i = MV.ref, q = B && B.questions[i];
+  if (!B || !q) return 'تعذّر العثور على السؤال';
+  const tq = A.quizzes.find(x => String(x.id) === String(MV.t.quiz));
+  if (!tq) return 'تعذّر العثور على الاختبار الهدف';
+  if (String(tq.id) === String(B.id)) return 'الاختبار الهدف هو نفسه الاختبار الحالي';
+  const item = serializeQ(q, i); if (typeof item === 'string') return item;
+  const rest = B.questions.filter((x, k) => k !== i);
+  const ser = serializeQs(rest); if (ser.err) return ser.err;
+  const fr = await AF('quizzes').select('id,questions').eq('id', tq.id).maybeSingle();
+  if (fr.error) throw fr.error;
+  if (!fr.data) return 'الاختبار الهدف لم يعد موجوداً';
+  const old = Array.isArray(fr.data.questions) ? fr.data.questions : [];
+  let r = await AF('quizzes').update({ questions: mergeOrdered(old, [item]) }).eq('id', tq.id);
+  if (r.error) throw r.error;
+  r = await AF('quizzes').update({ questions: ser.out }).eq('id', B.id);
+  if (r.error) { await AF('quizzes').update({ questions: old }).eq('id', tq.id); throw r.error; }
+  B.questions.splice(i, 1); if (!B.questions.length) B.questions.push(blankQuestion('mcq'));
+  bumpVersion(); closeModal(); toast('تم نقل السؤال إلى «' + tq.title + '»', 'good'); renderBuilder();
+  return null;
+}
+async function mvDoDraftToDraft() {
+  const d = (A.drafts || []).find(x => String(x.id) === String(MV.ref));
+  const tg = (A.draftGroups || []).find(g => dGroupKey(g) === MV.t.quiz);
+  if (!d || !tg) return 'تعذّر العثور على الاختبار الهدف';
+  const t0 = tg[0], q = JSON.parse(JSON.stringify(d.question || {}));
+  q.order_index = Math.max(0, ...tg.map(draftOrder)) + 1;
+  const patch = { question: q };
+  ['institute', 'year', 'semester', 'subject_id', 'subject_name', 'title', 'kind', 'batch_id'].forEach(k => { if (k in d) patch[k] = (t0[k] === undefined ? null : t0[k]); });
+  if ('position' in d) patch.position = Math.max(-1, ...tg.map(x => Number(x.position) || 0)) + 1;
+  const r = await AF('draft_quizzes').update(patch).eq('id', d.id);
+  if (r.error) throw r.error;
+  acBump('drafts'); closeModal(); toast('تم نقل السؤال إلى «' + t0.title + '»', 'good'); adminDrafts();
+  return null;
+}
+async function mvDoDraftToFinal() {
+  const d = (A.drafts || []).find(x => String(x.id) === String(MV.ref));
+  const tq = A.quizzes.find(x => String(x.id) === String(MV.t.quiz));
+  if (!d || !tq) return 'تعذّر العثور على الاختبار الهدف';
+  const fr = await AF('quizzes').select('id,questions').eq('id', tq.id).maybeSingle();
+  if (fr.error) throw fr.error;
+  if (!fr.data) return 'الاختبار الهدف لم يعد موجوداً';
+  const old = Array.isArray(fr.data.questions) ? fr.data.questions : [];
+  let r = await AF('quizzes').update({ questions: mergeOrdered(old, [draftToQuestion(d)]) }).eq('id', tq.id);
+  if (r.error) throw r.error;
+  r = await AF('draft_quizzes').delete().eq('id', d.id);
+  if (r.error) { await AF('quizzes').update({ questions: old }).eq('id', tq.id); throw r.error; }
+  acBump('drafts'); bumpVersion(); closeModal(); toast('تم نقل السؤال إلى «' + tq.title + '»', 'good'); adminDrafts();
+  return null;
+}
+
+/* ===== شريط التمرير السريع للأسئلة (Floating Scrubber) ===== */
+const QS = { els: [], box: null, drag: false };
+function qsOff() { const h = document.querySelector('header.top'), c = $('crumbs'); return (h ? h.offsetHeight : 64) + (c ? c.offsetHeight : 0) + 14; }
+function qsAbsTop(el) { return el.getBoundingClientRect().top + window.scrollY; }
+function qsIdxAtScroll() {
+  const els = QS.els, y = window.scrollY + qsOff() + 6; let lo = 0, hi = els.length - 1, r = 0;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (qsAbsTop(els[m]) <= y) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+function qsPlace(f, label) {
+  const b = QS.box; if (!b) return;
+  const px = Math.max(0, Math.min(1, f)) * Math.max(0, b.clientHeight - 46);
+  const th = $('qsThb'), bu = $('qsBub');
+  if (th) th.style.top = px + 'px';
+  if (bu) { bu.style.top = px + 'px'; if (label !== undefined) bu.textContent = 'سؤال ' + label + ' / ' + QS.els.length; }
+}
+function qsOnScroll() {
+  if (QS.drag || !QS.box) return;
+  const n = QS.els.length, i = qsIdxAtScroll();
+  qsPlace(n > 1 ? i / (n - 1) : 0, QS.els[i].getAttribute('data-qn'));
+}
+function qsMove(clientY) {
+  const b = QS.box; if (!b) return;
+  const r = b.getBoundingClientRect(), n = QS.els.length;
+  const f = Math.max(0, Math.min(1, (clientY - r.top - 23) / Math.max(1, r.height - 46)));
+  const i = Math.round(f * (n - 1)), el = QS.els[i];
+  qsPlace(f, el.getAttribute('data-qn'));
+  window.scrollTo({ top: Math.max(0, qsAbsTop(el) - qsOff()), behavior: 'instant' });
+}
+function removeScrubber() {
+  const e = document.getElementById('qscrub'); if (e) e.remove();
+  QS.box = null; QS.els = []; QS.drag = false;
+  window.removeEventListener('scroll', qsOnScroll);
+}
+function initScrubber() {
+  removeScrubber();
+  const els = Array.prototype.slice.call(document.querySelectorAll('#adminBody [data-qn]'));
+  if (els.length < 6) return;
+  const box = document.createElement('div'); box.id = 'qscrub';
+  box.innerHTML = '<div class="trk"></div><div class="thb" id="qsThb">↕</div><div class="bub" id="qsBub"></div>';
+  document.body.appendChild(box);
+  QS.els = els; QS.box = box;
+  const end = () => { QS.drag = false; box.classList.remove('drag'); };
+  box.addEventListener('pointerdown', e => { QS.drag = true; box.classList.add('drag'); try { box.setPointerCapture(e.pointerId); } catch (x) {} qsMove(e.clientY); e.preventDefault(); });
+  box.addEventListener('pointermove', e => { if (QS.drag) { qsMove(e.clientY); e.preventDefault(); } });
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  window.addEventListener('scroll', qsOnScroll, { passive: true });
+  qsOnScroll();
 }
 
 /* ---- خزنة مفاتيح Gemini ---- */
