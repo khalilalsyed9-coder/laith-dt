@@ -626,6 +626,16 @@ img[loading="lazy"]{background:#e9eef5}
 .maint-admin{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer;opacity:.7;padding:8px}
 .maint-adm{border:2px solid #fecaca}
 .maint-adm.on{border-color:#fcd34d}
+.inst-logo{display:block;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none}
+.inst-logo.head{width:54px;height:54px;border-radius:50%;padding:2px}
+.inst-logo.fill{width:100%;height:100%;border-radius:inherit;padding:3px}
+.inst-logo.big{width:70px;height:70px;border-radius:18px;padding:3px}
+.sqcard .si.logo{width:70px;height:70px;background:none;flex:none}
+.stu-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stu-info{flex:1;min-width:0;overflow-wrap:anywhere}
+.logo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.logo-box{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:12px;border:1px dashed var(--line);border-radius:16px}
+.logo-box label{cursor:pointer;margin:0}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -760,13 +770,52 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '7.7.0';
+const APP_CODE_VERSION = '7.8.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
 const INSTITUTES = ['معهد فلسطين التقاني والفني', 'معهد جامعة دمشق'];
 const BOTH = 'كلاهما';
 const GEMINI_DEFAULT_MODEL = 'gemini-3-flash-preview';
+
+/* ===== شعارات المعاهد ===== */
+const LOGO_INFO = {
+  damascus: { inst: 'معهد جامعة دمشق', col: 'damascus_logo', text: 'دمشق', color: '#0f5132' },
+  palestine: { inst: 'معهد فلسطين التقاني والفني', col: 'palestine_logo', text: 'فلسطين', color: '#9f1239' }
+};
+const LOGO_LS = 'qo1_inst_logos';
+let LOGOS = (function () { try { return JSON.parse(localStorage.getItem(LOGO_LS)) || {}; } catch (e) { return {}; } })();
+let _logoP = null;
+function logoKey(inst) { return Object.keys(LOGO_INFO).find(k => LOGO_INFO[k].inst === inst) || ''; }
+// الشعار الافتراضي: رسم SVG مدمج (لا يحتاج ملفات خارجية ويعمل دون إنترنت)
+function defaultLogo(k) {
+  const d = LOGO_INFO[k];
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="' + d.color + '"/>' +
+    '<circle cx="50" cy="50" r="41" fill="none" stroke="#e8c468" stroke-width="2"/>' +
+    '<text x="50" y="47" text-anchor="middle" font-family="Tahoma,Arial" font-size="15" fill="#e8c468">معهد</text>' +
+    '<text x="50" y="68" text-anchor="middle" font-family="Tahoma,Arial" font-size="19" font-weight="bold" fill="#fff">' + d.text + '</text></svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function logoSrc(k) { const u = LOGOS[k]; return (u && /^(data:image\/|https:\/\/)/.test(u)) ? u : defaultLogo(k); }
+function logoImg(inst, cls) {
+  const k = logoKey(inst);
+  return k ? '<img class="inst-logo ' + cls + '" data-logo="' + k + '" src="' + esc(logoSrc(k)) + '" alt="' + esc(inst) + '">' : '';
+}
+function paintLogos() { document.querySelectorAll('img[data-logo]').forEach(e => { const u = logoSrc(e.getAttribute('data-logo')); if (e.getAttribute('src') !== u) e.src = u; }); }
+// يُجلب مرة واحدة عند فتح التطبيق، وتُحفظ نسخة محلية للعمل دون إنترنت
+function loadLogos(force) {
+  if (_logoP && !force) return _logoP;
+  _logoP = (async () => {
+    try {
+      const d = await rpc('get_logos');
+      LOGOS = { damascus: (d && d.damascus) || '', palestine: (d && d.palestine) || '' };
+      try { localStorage.setItem(LOGO_LS, JSON.stringify(LOGOS)); } catch (e) {}
+      paintLogos();
+      return true;
+    } catch (e) { _logoP = null; return false; }
+  })();
+  return _logoP;
+}
 // هل يظهر هذا العنصر لمعهد الطالب؟ (معهده حصراً + المحتوى المشترك «كلاهما»)
 function instOk(x) {
   const i = x && x.institute;
@@ -1995,7 +2044,8 @@ function studentTab(t) { S.tab = t; renderStudent(); softSync(); }
 function studentHeaderCard() {
   const g = getGender(S.user);
   const gp = '';
-  return '<div class="card"><b>مرحباً ' + drTitle(S.user) + ' ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '</div>';
+  loadLogos();
+  return '<div class="card"><div class="stu-head"><div class="stu-info"><b>مرحباً ' + drTitle(S.user) + ' ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div></div>' + logoImg(S.user.institute, 'head') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '</div>';
 }
 
 function navSem(k) { S.nav = { sem: k, subj: null }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
@@ -2028,7 +2078,9 @@ async function studentQuizzes() {
       if (keys.length) html += '<div class="card"><h2>📅 اختر الفصل الدراسي</h2><p class="muted small" style="margin:0">اضغط على الفصل لعرض موادّه.</p></div>';
       keys.forEach(k => {
         const p = k.split('-'), ids = groups[k].map(x => x.id);
-        html += navCard('🎓', semLabel(p[0], p[1]), groups[k].length + ' مادة • ' + quizzes.filter(q => ids.indexOf(q.subject_id) >= 0).length + ' اختبار', "navSem('" + k + "')");
+        const own = groups[k].find(x => logoKey(x.institute));
+        const semInst = own ? own.institute : S.user.institute;
+        html += navCard(logoImg(semInst, 'fill') || '🎓', semLabel(p[0], p[1]), groups[k].length + ' مادة • ' + quizzes.filter(q => ids.indexOf(q.subject_id) >= 0).length + ' اختبار', "navSem('" + k + "')");
       });
       if (un.length && !subs.length) html += '<div class="card center muted">لا توجد مواد مضافة لفصولك بعد.</div>';
     } else if (!nav.subj) {
@@ -3112,7 +3164,7 @@ function setHdrH() { try { const h = document.querySelector('header.top'); if (h
 window.addEventListener('resize', setHdrH);
 function instMatch(x, inst) { const i = x && x.institute; return !i || i === BOTH || i === inst; }
 function sqCard(icon, title, sub, js, extra, auto) {
-  return '<div class="sqcard' + (auto ? ' auto' : '') + '" onclick="' + js + '">' + (extra || '') + '<div class="si">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted">' + esc(sub) + '</div></div>';
+  return '<div class="sqcard' + (auto ? ' auto' : '') + '" onclick="' + js + '">' + (extra || '') + '<div class="si' + (String(icon).indexOf('<img') === 0 ? ' logo' : '') + '">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted">' + esc(sub) + '</div></div>';
 }
 function crumbsHtml(scope, n) {
   const items = [['🏫 المعاهد', 0]];
@@ -3155,7 +3207,7 @@ async function adminQuizzes() {
     let html = crumbsHtml('q', N);
     if (!N.inst) {
       html += '<div class="card"><h2>🏫 اختر المعهد</h2><p class="muted small" style="margin:0">اضغط على المعهد لعرض سنواته الدراسية.</p></div><div class="sqgrid">';
-      INSTITUTES.forEach(i => { const ss = inScope(i); html += sqCard('🏛️', i, ss.length + ' مادة • ' + nq(ss) + ' اختبار', "aPick('q'," + pk({ inst: i }) + ")"); });
+      INSTITUTES.forEach(i => { const ss = inScope(i); html += sqCard(logoImg(i, 'big') || '🏛️', i, ss.length + ' مادة • ' + nq(ss) + ' اختبار', "aPick('q'," + pk({ inst: i }) + ")", '', true); loadLogos(); });
       html += '</div>';
     } else if (!N.year) {
       html += '<div class="card"><h2>📅 اختر السنة الدراسية</h2></div><div class="sqgrid">';
@@ -3536,7 +3588,7 @@ async function adminDrafts() {
     if (!A.draftGroups.length) html += '<div class="card center muted">لا توجد أسئلة مؤقتة حالياً.</div>';
     else if (!N.inst) {
       html += '<div class="sqgrid">';
-      INSTITUTES.forEach(i => { const l = inScope(i); html += sqCard('🏛️', i, l.length + ' اختبار • ' + cnt(l) + ' سؤال', "aPick('d'," + pk({ inst: i }) + ")"); });
+      INSTITUTES.forEach(i => { const l = inScope(i); html += sqCard(logoImg(i, 'big') || '🏛️', i, l.length + ' اختبار • ' + cnt(l) + ' سؤال', "aPick('d'," + pk({ inst: i }) + ")", '', true); loadLogos(); });
       html += '</div>';
     } else if (!N.year) {
       html += '<div class="sqgrid">';
@@ -4029,6 +4081,7 @@ function renderResultsView() {
 /* ---- الإعدادات ---- */
 function adminSettings() {
   body('<div class="card maint-adm" id="maintBox"><h2>🚧 وضع الصيانة</h2><p class="muted small">جارٍ قراءة الحالة...</p></div>' +
+    logosCard() +
     '<div class="card"><h2>🔐 بيانات حساب المدير</h2>' +
     '<label>اسم المستخدم الجديد</label><input id="ad_user" class="input" dir="ltr" value="' + esc(S.admin.username) + '">' +
     '<label>كلمة المرور الجديدة (8 خانات على الأقل)</label><input id="ad_pass" type="password" class="input" dir="ltr">' +
@@ -4037,6 +4090,39 @@ function adminSettings() {
     '<div class="card"><h2>⚠️ منطقة الخطر</h2><p class="muted small">يحذف جميع الطلاب والطلبات والنتائج، ويُبقي حساب المدير وإعدادات الدفع والمواد والاختبارات والنوط والدورات.</p>' +
     '<button class="btn danger block" onclick="resetPlatform()">تصفير بيانات المنصة بالكامل</button></div>');
   maintPaint();
+  loadLogos(true);
+}
+function logosCard() {
+  return '<div class="card"><h2>شعارات المعاهد 🖼️</h2><p class="muted small">اختر صورة ليتم رفعها وحفظها مباشرة (يفضّل صورة مربعة).</p><div class="logo-grid">' +
+    Object.keys(LOGO_INFO).map(k => '<div class="logo-box"><img class="inst-logo big" data-logo="' + k + '" src="' + esc(logoSrc(k)) + '" alt=""><b>' + esc(LOGO_INFO[k].inst) + '</b>' +
+      '<label class="btn sm">رفع / تغيير 📤<input type="file" accept="image/*" hidden onchange="uploadLogo(this,\'' + k + '\')"></label>' +
+      '<button class="btn sm ghost" onclick="removeLogo(\'' + k + '\')">استعادة الافتراضي</button></div>').join('') +
+    '</div><div id="logo_err"></div></div>';
+}
+async function storeLogo(k, value) {
+  const row = { id: 1, updated_at: new Date().toISOString() };
+  row[LOGO_INFO[k].col] = value;
+  const r = await AF('ai_settings').upsert(row);
+  if (r.error) throw r.error;
+  if (!await loadLogos(true) || (LOGOS[k] || '') !== (value || '')) throw new Error('تعذّر التحقق من حفظ الشعار؛ تأكد من تشغيل كود SQL الخاص بالشعارات');
+  bumpVersion();
+}
+async function uploadLogo(input, k) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  errBox('logo_err', '');
+  try {
+    toast('جارٍ حفظ الشعار...');
+    await storeLogo(k, await compressImage(f, 320, 0.88));
+    toast('تم حفظ الشعار ✅', 'good');
+  } catch (e) { errBox('logo_err', (e && e.message) || 'فشل حفظ الشعار'); }
+  input.value = '';
+}
+async function removeLogo(k) {
+  if (!confirm('استعادة الشعار الافتراضي؟')) return;
+  errBox('logo_err', '');
+  try { await storeLogo(k, null); toast('تمت استعادة الشعار الافتراضي', 'good'); }
+  catch (e) { errBox('logo_err', (e && e.message) || 'تعذّر الحذف'); }
 }
 async function saveAdmin() {
   const u = v('ad_user'); const p = $('ad_pass').value; const p2 = $('ad_pass2').value;
