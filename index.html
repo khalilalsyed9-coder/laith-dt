@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "7.9.0";
+const SITE_BUILD_VERSION = "8.0.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -709,6 +709,23 @@ img[loading="lazy"]{background:#e9eef5}
 .ord-btn:active:not(:disabled){transform:scale(.94)}
 .ord-btn:disabled{opacity:.3;cursor:not-allowed}
 .quiz-line .sq-ord{position:static;display:inline-flex;gap:6px}
+/* ===== v8.0: السحب والإفلات + نافذة تأكيد التسجيل + شارات الجروب ===== */
+.sqcard:has(.sq-top){padding:48px 12px 14px}
+.sqcard.ordmode{padding:14px 12px 52px!important;cursor:default}
+.ord-bar{margin:0 0 10px!important;align-items:center}
+.drag-handle{min-width:64px;height:34px;padding:0 14px;border-radius:12px;border:1.5px dashed var(--primary-2);background:var(--accent-soft,#eaf4fd);color:var(--primary);font-weight:800;font-size:20px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 2px 6px rgba(15,41,66,.1)}
+.drag-handle:active{cursor:grabbing}
+.quiz-line.ordmode{align-items:center;gap:10px}
+.sqcard.ordmode,.quiz-line.ordmode{transition:box-shadow .15s,transform .15s}
+[data-oid].dragging{opacity:.93;transform:scale(1.03);box-shadow:0 12px 30px rgba(15,41,66,.28);outline:2px solid var(--primary-2);z-index:5;position:relative;transition:none!important;background:var(--card,#fff)}
+body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.cred-card{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.cred-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.cred-row:last-child{border-bottom:0}
+.cred-row b{font-size:16px;word-break:break-all}
+.reg-warn{background:#fee2e2;color:#991b1b;font-weight:700;line-height:1.8}
+.badge.orange{background:#ffedd5;color:#9a3412}
+.grp-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -812,7 +829,7 @@ img[loading="lazy"]{background:#e9eef5}
   </div>
   <div class="top-links" id="topLinks">
     <a class="tl wa" id="tlWa" href="https://wa.me/963935706565" target="_blank" rel="noopener" onclick="this.href=contactWaHref()"><span class="ti">💬</span><span class="tt-f">واتساب الإدارة</span><span class="tt-s">الإدارة</span></a>
-    <a class="tl chan" href="https://whatsapp.com/channel/0029Vb9Up6H4IBhHAEI2k42L" target="_blank" rel="noopener"><span class="ti">📢</span><span class="tt-f">قناة المنصة</span><span class="tt-s">المنصة</span></a>
+    <a class="tl chan" href="https://whatsapp.com" target="_blank" rel="noopener"><span class="ti">👥</span><span class="tt-f">جروب المنصة الرسمي</span><span class="tt-s">الجروب</span></a>
     <a class="tl sculpt" href="https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R" target="_blank" rel="noopener"><span class="ti">🦷</span><span class="tt-f">قناة النحت</span><span class="tt-s">النحت</span></a>
     <a class="tl insta" href="https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==" target="_blank" rel="noopener"><span class="ti">📸</span><span class="tt-f">إنستغرام د. ليث</span><span class="tt-s">إنستغرام</span></a>
   </div>
@@ -843,10 +860,12 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '7.9.0';
+const APP_CODE_VERSION = '8.0.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
+/* رابط جروب واتساب المنصة الرسمي (يُستخدم في الدعوات) */
+const GROUP_LINK = 'https://chat.whatsapp.com/BUDP0aKhk5M6Wa25lrNnAg?s=cl&p=a&iam=2';
 const INSTITUTES = ['معهد فلسطين التقاني والفني', 'معهد جامعة دمشق'];
 const BOTH = 'كلاهما';
 const GEMINI_DEFAULT_MODEL = 'gemini-3-flash-preview';
@@ -1912,7 +1931,7 @@ async function renderRegStep2() {
     '<div class="row" style="flex-wrap:nowrap"><input id="rg_user" class="input" readonly dir="ltr" value="' + esc(S.reg.username) + '">' +
     '<button class="btn ghost" style="flex:none" onclick="copyText(S.reg.username,\'تم نسخ اسم المستخدم\')">نسخ اسم المستخدم</button></div>' +
     '<label>كلمة المرور (8 خانات على الأقل)</label><input id="rg_pass" type="password" class="input" dir="ltr" autocomplete="new-password">' +
-    '<label>رقم الهاتف (يبدأ بـ 09 — 10 أرقام)</label><input id="rg_phone" type="tel" inputmode="numeric" maxlength="10" class="input" dir="ltr" placeholder="09xxxxxxxx">' +
+    '<label>رقم الهاتف (يجب أن يكون عليه واتساب حصراً لتلقي التفعيل ودعوة الجروب)</label><input id="rg_phone" type="tel" inputmode="numeric" maxlength="10" class="input" dir="ltr" placeholder="09xxxxxxxx — رقم عليه واتساب حصراً"><div class="hint">يبدأ بـ 09 ويتكون من 10 أرقام</div>' +
     '<label>الجنس (يُحدَّد الآن مرة واحدة ولا يمكن تغييره لاحقاً)</label><select id="rg_gender" class="input"><option value="">اختر</option><option value="male">ذكر (طالب)</option><option value="female">أنثى (طالبة)</option></select>' +
     '<label>المعهد</label><select id="rg_inst" class="input">' + instituteOptions('') + '</select>' +
     '<label>السنة الدراسية</label><select id="rg_year" class="input">' + selectOptions(YEARS, '', 'اختر السنة') + '</select>' +
@@ -1922,7 +1941,32 @@ async function renderRegStep2() {
     '<button class="btn" style="flex:1" id="rg_btn" onclick="submitRegister()">إرسال الطلب</button></div></div></div>');
 }
 
-async function submitRegister() {
+let REGC = null;
+function submitRegister() {
+  const password = $('rg_pass').value; const phone = toLatinDigits(v('rg_phone'));
+  const gender = normGender(v('rg_gender'));
+  const institute = v('rg_inst'); const year = parseInt(v('rg_year'), 10); const semester = parseInt(v('rg_sem'), 10);
+  if (password.length < MIN_PASS) return errBox('rg_err', 'كلمة المرور يجب ألا تقل عن ' + MIN_PASS + ' خانات');
+  if (!/^09\d{8}$/.test(phone)) return errBox('rg_err', 'رقم الهاتف غير صحيح: يجب أن يبدأ بـ 09 ويتكون من 10 أرقام بالضبط (مثال: 0935706565)');
+  if (!gender) return errBox('rg_err', 'اختر الجنس (ذكر / أنثى)');
+  if (!institute) return errBox('rg_err', 'اختر المعهد');
+  if (!year) return errBox('rg_err', 'اختر السنة الدراسية');
+  if (!semester) return errBox('rg_err', 'اختر الفصل الدراسي');
+  REGC = { u: S.reg.username, p: password };
+  openModal('<h3>📝 مراجعة بياناتك قبل الإرسال</h3>' +
+    '<div class="warnbox reg-warn">⚠️ تنبيه هام: هذه المنصة مدفوعة وليست مجانية، ويجب عليك حفظ اسم المستخدم وكلمة المرور الآن لكي لا تنساهما عند تسجيل الدخول</div>' +
+    '<div class="cred-card"><div class="cred-row"><span class="muted">اسم المستخدم</span><b dir="ltr">' + esc(REGC.u) + '</b></div>' +
+    '<div class="cred-row"><span class="muted">كلمة المرور</span><b dir="ltr">' + esc(REGC.p) + '</b></div></div>' +
+    '<button class="btn orange block" onclick="copyRegCred()">نسخ البيانات 📋</button>' +
+    '<div class="btn-row"><button class="btn ok" style="flex:1" onclick="confirmRegister()">متابعة وإرسال الطلب ✅</button>' +
+    '<button class="btn ghost" onclick="closeModal()">إلغاء وتعديل ↩️</button></div>');
+}
+function copyRegCred() {
+  if (!REGC) return;
+  copyText('اسم المستخدم: ' + REGC.u + '\nكلمة المرور: ' + REGC.p, 'تم نسخ اسم المستخدم وكلمة المرور ✅');
+}
+function confirmRegister() { closeModal(); doSubmitRegister(); }
+async function doSubmitRegister() {
   const password = $('rg_pass').value; const phone = toLatinDigits(v('rg_phone'));
   const gender = normGender(v('rg_gender'));
   const institute = v('rg_inst'); const year = parseInt(v('rg_year'), 10); const semester = parseInt(v('rg_sem'), 10);
@@ -2801,7 +2845,7 @@ async function adminUsers() {
     if (A.requests.length) {
       const ids = Array.from(new Set(A.requests.map(r => r.user_id)));
       const pr = await AF('users').select('id,phone,gender').in('id', ids);
-      const map = {}, gmap = {}; (pr.data || []).forEach(x => { map[x.id] = x.phone; gmap[x.id] = x.gender; });
+      const map = {}, gmap = {}; (pr.data || []).forEach(x => { map[x.id] = x.phone; gmap[x.id] = x.gender; }); A.reqPhone = map;
       document.querySelectorAll('.rq-phone').forEach(td => { td.textContent = map[td.getAttribute('data-uid')] || '-'; });
       document.querySelectorAll('.rq-gender').forEach(td => { const g = normGender(gmap[td.getAttribute('data-uid')]); td.textContent = g === 'female' ? '👩 أنثى (طالبة)' : (g === 'male' ? '👨 ذكر (طالب)' : 'غير محدد'); });
     }
@@ -2853,6 +2897,9 @@ function renderAccepted() {
     (isGiftUser(u) ? scRow('اشتراك هدية', '<span class="badge amber">🎁 ' + giftRecs(u).length + '</span>') : '') +
     '<div class="sc-sec"><span class="sc-l">الفصول المفعّلة وتاريخ تفعيل كل فصل</span>' + semActRows(u) + '</div>' +
     '<div class="sc-sec"><span class="sc-l">المبلغ المدفوع</span>' + payCell(u) + '</div>' +
+    '<div class="sc-sec"><span class="sc-l">جروب واتساب المنصة</span><div class="grp-row">' + (u.group_invited ?
+      '<span class="badge green">✅ تمت دعوته / إضافته للجروب</span><button class="btn sm ghost" onclick="resendGroupInvite(\'' + u.id + '\')">إعادة إرسال الرابط 🔁</button><button class="btn sm ghost" onclick="toggleGroupInvited(\'' + u.id + '\')">تبديل الحالة ⇄</button>' :
+      '<span class="badge orange">⏳ ما زال بانتظار دعوة الجروب</span><button class="btn sm wa" onclick="sendGroupInvite(\'' + u.id + '\')">إرسال دعوة الجروب 📲</button><button class="btn sm ghost" onclick="toggleGroupInvited(\'' + u.id + '\')">تأكيد يدوي ✔️</button>') + '</div></div>' +
     '<div class="small muted">' + (u.allow_device_transfer ? '🔄 بانتظار جهاز جديد (لمرة واحدة)' : (u.device_token ? '🔒 مرتبط بجهاز' : '🔓 غير مرتبط')) + '</div>' +
     '<div class="btn-row sc-act"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
     '<button class="btn sm ghost" onclick="unlockDevice(\'' + u.id + '\')">فك قفل الجهاز 🔓</button>' +
@@ -2986,19 +3033,57 @@ function finAsk(title, amt, cb) {
 }
 function finDo(deduct) { const cb = FIN.cb; FIN.cb = null; closeModal(); if (cb) cb(deduct); }
 
-/* ---- قبول طلب / هدية ---- */
+/* ===== v8.0: دعوة جروب واتساب ===== */
+function groupMsg(name) {
+  return 'مرحباً ' + (name || '') + ' 👋\nتم قبول طلبك وتفعيل حسابك في منصة اختبارات د. ليث السيد ✅\nانضم الآن إلى جروب المنصة الرسمي عبر هذا الرابط:\n' + GROUP_LINK;
+}
+function groupUrl(phone, name) { return 'https://wa.me/' + normPhone(phone) + '?text=' + encodeURIComponent(groupMsg(name)); }
+async function setGroupInvited(uid, val) {
+  const { error } = await AF('users').update({ group_invited: !!val }).eq('id', uid);
+  if (error) { console.error('group_invited', error); toast('تعذّر حفظ حالة الجروب — تأكد من تشغيل سطر SQL الخاص بعمود group_invited', 'bad'); return false; }
+  const u = (A.users || []).find(x => String(x.id) === String(uid)); if (u) u.group_invited = !!val;
+  return true;
+}
+async function sendGroupInvite(id) {
+  const u = (A.users || []).find(x => String(x.id) === String(id)); if (!u) return;
+  if (!u.phone) return toast('لا يوجد رقم هاتف لهذا الطالب', 'bad');
+  const w = window.open(groupUrl(u.phone, u.full_name), '_blank');
+  if (!w) toast('المتصفح منع فتح واتساب — اسمح بالنوافذ المنبثقة ثم أعد المحاولة', 'bad');
+  else if (await setGroupInvited(id, true)) toast('تم فتح واتساب وتحديث الحالة ✅', 'good');
+  renderAccepted();
+}
+function resendGroupInvite(id) {
+  const u = (A.users || []).find(x => String(x.id) === String(id)); if (!u || !u.phone) return toast('لا يوجد رقم هاتف لهذا الطالب', 'bad');
+  if (!window.open(groupUrl(u.phone, u.full_name), '_blank')) toast('المتصفح منع فتح واتساب', 'bad');
+}
+async function toggleGroupInvited(id) {
+  const u = (A.users || []).find(x => String(x.id) === String(id)); if (!u) return;
+  if (await setGroupInvited(id, !u.group_invited)) toast(u.group_invited ? 'تم تأكيد دخوله للجروب ✅' : 'أُعيدت الحالة إلى: بانتظار الدعوة', 'good');
+  renderAccepted();
+}
+
+/* ---- قبول طلب / هدية (يفتح واتساب بدعوة الجروب ويحدّث الحالة) ---- */
 async function approveReq(id, gift) {
   if (gift && !confirm('تفعيل هذا الفصل للطالب كهدية مجانية؟ لن يُضاف أي مبلغ لأرباح المنصة.')) return;
+  const r = (A.requests || []).find(x => String(x.id) === String(id));
+  const phone = r && A.reqPhone ? A.reqPhone[r.user_id] : '';
+  let w = null;
+  if (phone) { try { w = window.open('about:blank', '_blank'); } catch (e) { w = null; } } // يُفتح فوراً مع نقرة المدير لتجنب حظر النوافذ
   try {
     const d = await rpc('adm_approve_request_v2', Object.assign({ p_req: id, p_gift: !!gift }, adminCred()));
     bumpVersion();
-    if (d && d.status === 'user_missing') toast('الطالب غير موجود (ربما حُذف) — تم رفض الطلب', 'bad');
+    if (d && d.status === 'user_missing') { if (w) { try { w.close(); } catch (e) {} } toast('الطالب غير موجود (ربما حُذف) — تم رفض الطلب', 'bad'); }
     else {
       const p = d && d.payment;
       toast(p && p.is_gift ? 'تم تفعيل الفصل هدية 🎁' : (p && Number(p.amount) > 0 ? 'تم قبول الطلب — سُجّل المبلغ: ' + fmtMoney(p.amount) : 'تم قبول الطلب'), 'good');
+      if (r && phone && w) {
+        try { w.location.href = groupUrl(phone, r.full_name); } catch (e) { window.open(groupUrl(phone, r.full_name), '_blank'); }
+        await setGroupInvited(r.user_id, true);
+      } else if (r && !phone) toast('لا يوجد رقم للطالب — أرسل الدعوة لاحقاً من قائمة المقبولين', 'bad');
+      else if (r && phone && !w) toast('تعذّر فتح واتساب تلقائياً — استخدم زر «إرسال دعوة الجروب 📲» من قائمة المقبولين', 'bad');
     }
     adminUsers();
-  } catch (e) { dbErr(e, 'approve'); }
+  } catch (e) { if (w) { try { w.close(); } catch (x) {} } dbErr(e, 'approve'); }
 }
 
 /* ---- الطرد الجزئي من فصل واحد ---- */
@@ -3236,8 +3321,9 @@ function aSet(scope, patch) { Object.assign(A.nav[scope], patch); (scope === 'q'
 function setHdrH() { try { const h = document.querySelector('header.top'); if (h) document.documentElement.style.setProperty('--hdrh', h.offsetHeight + 'px'); } catch (e) {} }
 window.addEventListener('resize', setHdrH);
 function instMatch(x, inst) { const i = x && x.institute; return !i || i === BOTH || i === inst; }
-function sqCard(icon, title, sub, js, extra, auto) {
-  return '<div class="sqcard' + (auto ? ' auto' : '') + '" onclick="' + js + '">' + (extra || '') + '<div class="si' + (String(icon).indexOf('<img') === 0 ? ' logo' : '') + '">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted">' + esc(sub) + '</div></div>';
+function sqCard(icon, title, sub, js, extra, auto, oid) {
+  const om = oid !== undefined && ordActive('s');
+  return '<div class="sqcard' + (auto ? ' auto' : '') + (om ? ' ordmode' : '') + '"' + (oid !== undefined ? ' data-oid="' + oid + '"' : '') + ' onclick="' + js + '">' + (extra || '') + '<div class="si' + (String(icon).indexOf('<img') === 0 ? ' logo' : '') + '">' + icon + '</div><b>' + esc(title) + '</b><div class="small muted">' + esc(sub) + '</div></div>';
 }
 function crumbsHtml(scope, n) {
   const items = [['🏫 المعاهد', 0]];
@@ -3294,13 +3380,14 @@ async function adminQuizzes() {
       html += '<div class="card"><h3>➕ إنشاء مادة جديدة</h3><p class="small muted" style="margin:0 0 6px">ستُضاف إلى: <b>' + esc(N.inst) + ' — ' + esc(semLabel(N.year, N.sem)) + '</b></p>' +
         '<div class="row"><div style="flex:3 1 200px"><input id="sj_name" class="input" placeholder="اسم المادة"></div><div style="flex:1 1 120px"><button class="btn block" onclick="addSubject()">إضافة المادة</button></div></div><div id="sj_err"></div></div>';
       const ss = ordSort(inScope(N.inst, N.year, N.sem));
-      html += '<div class="card"><h3>📚 المواد (' + ss.length + ')</h3>' + (ss.length ? '' : '<p class="muted small" style="margin:0">لا توجد مواد في هذا الفصل بعد.</p>') + '</div>';
+      html += '<div class="card"><h3>📚 المواد (' + ss.length + ')</h3>' + (ss.length ? '' : '<p class="muted small" style="margin:0">لا توجد مواد في هذا الفصل بعد.</p>') + ordBar('s', ss.length) + '</div>';
       if (ss.length) {
-        html += '<div class="sqgrid">';
+        const ordOn = ordActive('s');
+        html += '<div class="sqgrid" id="ordBox">';
         ss.forEach((s, si) => {
           const c = A.quizzes.filter(q => String(q.subject_id) === String(s.id)).length;
-          html += sqCard('📘', s.name, c + ' اختبار' + (s.institute === BOTH ? ' • كلا المعهدين' : ''), "aPick('q'," + pk({ subj: s.id, subjName: s.name }) + ")",
-            subjCardTools(s, si, ss.length), true);
+          html += sqCard('📘', s.name, c + ' اختبار' + (s.institute === BOTH ? ' • كلا المعهدين' : ''), (ordOn ? "void 0" : "aPick('q'," + pk({ subj: s.id, subjName: s.name }) + ")"),
+            subjCardTools(s, si, ss.length, ordOn), true, s.id);
         });
         html += '</div>';
       }
@@ -3308,12 +3395,13 @@ async function adminQuizzes() {
       const qs = ordSort(A.quizzes.filter(x => String(x.subject_id) === String(sj.id)));
       html += '<div class="card"><h2>📘 ' + esc(sj.name) + '</h2><div class="small muted">' + esc(semLabel(sj.year, sj.semester)) + ' ' + instBadge(sj) + '</div>' +
         '<div class="btn-row"><button class="btn ok" style="flex:1" onclick="newQuiz(\'' + sj.id + '\')">➕ إنشاء اختبار جديد</button><button class="btn sm danger" onclick="deleteSubject(\'' + sj.id + '\')">حذف المادة</button></div></div>';
-      html += '<div class="card"><h3>📝 اختبارات المادة (' + qs.length + ')</h3>' + (qs.length ? '' : '<p class="muted small" style="margin:0">لا توجد اختبارات بعد.</p>');
+      const qOn = ordActive('q');
+      html += '<div class="card"><h3>📝 اختبارات المادة (' + qs.length + ')</h3>' + (qs.length ? '' : '<p class="muted small" style="margin:0">لا توجد اختبارات بعد.</p>') + ordBar('q', qs.length) + '<div id="ordBox">';
       qs.forEach((x, qi) => {
-        html += '<div class="quiz-line wrap"><div><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
-          '<div class="btn-row" style="margin:0">' + ordTools('q', x.id, qi, qs.length) + '<button class="btn sm ghost" onclick="renameItem(\'q\',\'' + x.id + '\')">تعديل الاسم ✏️</button><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div></div>';
+        html += '<div class="quiz-line wrap' + (qOn ? ' ordmode' : '') + '" data-oid="' + x.id + '">' + (qOn ? dragHandle() : '') + '<div style="' + (qOn ? 'flex:1;min-width:0' : '') + '"><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
+          (qOn ? '' : '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="renameItem(\'q\',\'' + x.id + '\')">تعديل الاسم ✏️</button><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div>') + '</div>';
       });
-      html += '</div>';
+      html += '</div></div>';
     }
     body(html);
   } catch (e) { dbErr(e, 'adminQuizzes'); }
@@ -3321,32 +3409,42 @@ async function adminQuizzes() {
 /* ===== v7.9: ترتيب المواد والاختبارات + تعديل الاسم (كل الكتابة عبر adm_query الآمنة) ===== */
 function ordVal(x) { const n = x ? Number(x.order_index) : NaN; return (x && x.order_index !== null && x.order_index !== undefined && x.order_index !== '' && isFinite(n)) ? n : 1e9; }
 function ordSort(arr) { return (arr || []).map((x, i) => [x, i]).sort((a, b) => (ordVal(a[0]) - ordVal(b[0])) || (a[1] - b[1])).map(x => x[0]); }
-function ordTools(kind, id, i, n) {
-  return '<div class="sq-ord" onclick="event.stopPropagation()">' +
-    '<button class="ord-btn" aria-label="تقديم للأعلى" title="تقديم للأعلى" ' + (i === 0 ? 'disabled ' : '') + 'onclick="event.stopPropagation();moveItem(\'' + kind + '\',\'' + id + '\',-1)">⬆️</button>' +
-    '<button class="ord-btn" aria-label="تأخير للأسفل" title="تأخير للأسفل" ' + (i === n - 1 ? 'disabled ' : '') + 'onclick="event.stopPropagation();moveItem(\'' + kind + '\',\'' + id + '\',1)">⬇️</button></div>';
+/* ===== v8.0: ترتيب المواد والاختبارات بالسحب والإفلات (Pointer Events: ماوس + لمس) ===== */
+function ordKey(kind) { const N = A.nav.q; return kind === 's' ? [N.inst, N.year, N.sem].join('|') : String(N.subj); }
+function ordActive(kind) { return !!(A.ord && A.ord.kind === kind && A.ord.key === ordKey(kind)); }
+function dragHandle() {
+  return '<div class="sq-ord" onclick="event.stopPropagation()"><div class="drag-handle" role="button" aria-label="مقبض السحب" title="اسحب لإعادة الترتيب">⇅</div></div>';
 }
-function subjCardTools(s, i, n) {
+function ordBar(kind, n) {
+  if (n < 2) return '';
+  if (ordActive(kind)) return '<div class="btn-row ord-bar"><button class="btn ok" onclick="ordSave()">حفظ الترتيب ✅</button><button class="btn ghost" onclick="ordCancel()">إلغاء</button><span class="small muted">أمسك ⇅ واسحب البطاقة إلى مكانها</span></div>';
+  return '<div class="btn-row ord-bar"><button class="btn sm ghost" onclick="ordStart(\'' + kind + '\')">تعديل الترتيب ⇅</button></div>';
+}
+function subjCardTools(s, i, n, on) {
+  if (on) return dragHandle();
   return '<div class="sq-top" onclick="event.stopPropagation()"><button class="sq-del" aria-label="حذف المادة" onclick="event.stopPropagation();deleteSubject(\'' + s.id + '\')">🗑️</button>' +
-    '<button class="rn-btn" onclick="event.stopPropagation();renameItem(\'s\',\'' + s.id + '\')">تعديل الاسم ✏️</button></div>' + ordTools('s', s.id, i, n);
+    '<button class="rn-btn" onclick="event.stopPropagation();renameItem(\'s\',\'' + s.id + '\')">تعديل الاسم ✏️</button></div>';
 }
-let _ordP = Promise.resolve();
-function moveItem(kind, id, dir) { _ordP = _ordP.then(() => moveItemRun(kind, id, dir)).catch(e => console.error('moveItem', e)); }
-async function moveItemRun(kind, id, dir) {
-  const N = A.nav.q, isS = kind === 's', table = isS ? 'subjects' : 'quizzes';
-  const list = isS ? ordSort(A.subjects.filter(x => instMatch(x, N.inst) && Number(x.year) === Number(N.year) && Number(x.semester) === Number(N.sem)))
-    : ordSort(A.quizzes.filter(x => String(x.subject_id) === String(N.subj)));
-  const i = list.findIndex(x => String(x.id) === String(id)), j = i + dir;
-  if (i < 0 || j < 0 || j >= list.length) return;
-  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+function ordStart(kind) { A.ord = { kind: kind, key: ordKey(kind) }; adminQuizzes(); }
+function ordCancel() { A.ord = null; adminQuizzes(); }
+async function ordSave() {
+  if (!A.ord) return;
+  const kind = A.ord.kind, box = $('ordBox'); if (!box) return ordCancel();
+  const isS = kind === 's', table = isS ? 'subjects' : 'quizzes';
+  const ids = Array.from(box.children).map(e => e.getAttribute('data-oid')).filter(Boolean);
+  const byId = {}; (isS ? A.subjects : A.quizzes).forEach(x => { byId[String(x.id)] = x; });
   const changes = [];
-  list.forEach((x, k) => { if (Number(x.order_index) !== k + 1) changes.push({ x: x, old: x.order_index, nv: k + 1 }); });
+  ids.forEach((id, k) => { const x = byId[id]; if (x && Number(x.order_index) !== k + 1) changes.push({ x: x, old: x.order_index, nv: k + 1 }); });
+  const btn = document.querySelector('.ord-bar .btn.ok'); if (btn) btn.disabled = true;
+  A.ord = null;
+  if (!changes.length) { adminQuizzes(); return toast('لم يتغير الترتيب'); }
   changes.forEach(c => { c.x.order_index = c.nv; });
-  adminQuizzes(); // عرض فوري للترتيب الجديد
+  adminQuizzes();
   try {
     const res = await Promise.all(changes.map(c => AF(table).update({ order_index: c.nv }).eq('id', c.x.id)));
     const bad = res.find(r => r && r.error); if (bad) throw bad.error;
     rpc('adm_bump_version', adminCred()).catch(e => console.error('bumpVersion', e)); // يظهر الترتيب للطلاب فوراً
+    toast('تم حفظ الترتيب ✅', 'good');
   } catch (e) {
     console.error('reorder', e);
     changes.forEach(c => { c.x.order_index = c.old; });
@@ -3354,6 +3452,47 @@ async function moveItemRun(kind, id, dir) {
     toast('تعذّر حفظ الترتيب — تأكد من تشغيل سطر SQL الخاص بعمود order_index', 'bad');
   }
 }
+const DRG = { el: null, box: null, h: null, pid: null, x: 0, y: 0, lock: null, raf: 0 };
+function dragReorder() {
+  if (!DRG.el || !DRG.box) return;
+  const x = DRG.x, y = DRG.y;
+  const hit = it => { const r = it.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+  if (DRG.lock && !hit(DRG.lock)) DRG.lock = null;
+  const items = Array.from(DRG.box.children).filter(c => c.hasAttribute('data-oid'));
+  const t = items.find(it => it !== DRG.el && hit(it));
+  if (!t || t === DRG.lock) return;
+  if (items.indexOf(t) > items.indexOf(DRG.el)) t.after(DRG.el); else t.before(DRG.el);
+  DRG.lock = t;
+}
+function dragAuto() {
+  if (!DRG.el) return;
+  const edge = 70;
+  if (DRG.y < edge) window.scrollBy(0, -14); else if (DRG.y > window.innerHeight - edge) window.scrollBy(0, 14);
+  dragReorder();
+  DRG.raf = requestAnimationFrame(dragAuto);
+}
+function dragMove(e) { if (e.pointerId !== DRG.pid) return; e.preventDefault(); DRG.x = e.clientX; DRG.y = e.clientY; dragReorder(); }
+function dragEnd(e) {
+  if (e && e.pointerId !== DRG.pid) return;
+  cancelAnimationFrame(DRG.raf);
+  if (DRG.el) DRG.el.classList.remove('dragging');
+  document.body.classList.remove('dragging-now');
+  const h = DRG.h;
+  if (h) { h.removeEventListener('pointermove', dragMove); h.removeEventListener('pointerup', dragEnd); h.removeEventListener('pointercancel', dragEnd); try { h.releasePointerCapture(DRG.pid); } catch (x) {} }
+  DRG.el = null; DRG.box = null; DRG.h = null; DRG.lock = null;
+}
+document.addEventListener('pointerdown', function (e) {
+  const h = e.target.closest ? e.target.closest('.drag-handle') : null; if (!h) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const item = h.closest('[data-oid]'), box = $('ordBox'); if (!item || !box || item.parentNode !== box) return;
+  e.preventDefault(); e.stopPropagation();
+  if (DRG.el) dragEnd();
+  DRG.el = item; DRG.box = box; DRG.h = h; DRG.pid = e.pointerId; DRG.x = e.clientX; DRG.y = e.clientY; DRG.lock = null;
+  item.classList.add('dragging'); document.body.classList.add('dragging-now');
+  try { h.setPointerCapture(e.pointerId); } catch (x) {}
+  h.addEventListener('pointermove', dragMove); h.addEventListener('pointerup', dragEnd); h.addEventListener('pointercancel', dragEnd);
+  DRG.raf = requestAnimationFrame(dragAuto);
+}, true);
 function renameItem(kind, id) {
   const it = (kind === 's' ? A.subjects : A.quizzes).find(x => String(x.id) === String(id)); if (!it) return;
   const cur = kind === 's' ? it.name : it.title;
