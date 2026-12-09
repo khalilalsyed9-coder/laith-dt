@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "7.7.0";
+const SITE_BUILD_VERSION = "7.9.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -636,6 +636,79 @@ img[loading="lazy"]{background:#e9eef5}
 .logo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
 .logo-box{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:12px;border:1px dashed var(--line);border-radius:16px}
 .logo-box label{cursor:pointer;margin:0}
+
+/* ===== v7.9: واجهة الاختبار الزجاجية المضيئة (Glassmorphism & Glow) ===== */
+@keyframes optPop{0%{transform:scale(.985)}55%{transform:translateY(-3px) scale(1.018)}100%{transform:translateY(0) scale(1)}}
+@keyframes optShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.qz2-card{background:transparent;border:0;box-shadow:none;padding:0}
+.qz2 .qrow{position:relative;gap:10px;padding:18px 16px 14px;margin-bottom:6px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(145deg,rgba(255,255,255,.96) 0%,rgba(var(--accent-rgb),.09) 55%,rgba(var(--accent-rgb),.18) 100%);
+  border:1.5px solid rgba(var(--accent-rgb),.65);
+  box-shadow:0 0 0 4px rgba(var(--accent-rgb),.08),0 0 24px rgba(var(--accent-rgb),.35),0 22px 44px -14px rgba(15,41,66,.38);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.qz2 .qrow::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,transparent,var(--accent-color),transparent);opacity:.9}
+.qz2 .qtext{color:var(--primary-base);position:relative}
+.qz2 .qopt{position:relative;gap:12px;padding:13px 14px;margin-bottom:12px;border-radius:18px;color:var(--primary-base);
+  background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.46));
+  border:1.5px solid rgba(var(--accent-rgb),.22);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);
+  box-shadow:0 10px 28px -10px rgba(15,41,66,.22),0 2px 6px rgba(15,41,66,.05),inset 0 1px 0 rgba(255,255,255,.85);
+  transition:transform .25s cubic-bezier(.22,.8,.3,1),box-shadow .25s,border-color .25s,background .25s,opacity .25s}
+.qz2 .qopt .qo-l{box-shadow:0 0 0 0 rgba(var(--accent-rgb),0);transition:box-shadow .25s,background .25s,color .25s}
+.qz2 .qopt:hover:not(:disabled),.qz2 .qopt:focus-visible:not(:disabled){transform:translateY(-2px);border-color:rgba(var(--accent-rgb),.85);
+  background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(var(--accent-rgb),.12));
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),.14),0 0 22px rgba(var(--accent-rgb),.42),0 16px 32px -12px rgba(15,41,66,.30),inset 0 1px 0 rgba(255,255,255,.9)}
+.qz2 .qopt:hover:not(:disabled) .qo-l{box-shadow:0 0 12px rgba(var(--accent-rgb),.55)}
+.qz2 .qopt:active:not(:disabled){transform:translateY(0) scale(.985)}
+.qz2 .qopt:disabled{transform:none}
+.qz2 .qopt.right{color:#065f46;border-color:#22c55e;background:linear-gradient(145deg,rgba(220,252,231,.95),rgba(34,197,94,.22));
+  box-shadow:0 0 0 4px rgba(34,197,94,.18),0 0 28px rgba(34,197,94,.55),0 16px 34px -12px rgba(22,163,74,.5),inset 0 1px 0 rgba(255,255,255,.8);animation:optPop .5s ease both}
+.qz2 .qopt.wrong{color:#991b1b;border-color:#ef4444;background:linear-gradient(145deg,rgba(254,226,226,.95),rgba(239,68,68,.20));
+  box-shadow:0 0 0 4px rgba(239,68,68,.16),0 0 28px rgba(239,68,68,.5),0 16px 34px -12px rgba(220,38,38,.45),inset 0 1px 0 rgba(255,255,255,.8);animation:optShake .45s ease both}
+.qz2 .qopt.right .qo-l{box-shadow:0 0 14px rgba(34,197,94,.75)}
+.qz2 .qopt.wrong .qo-l{box-shadow:0 0 14px rgba(239,68,68,.7)}
+.qz2 .qopt.dim{opacity:.5;filter:saturate(.8);box-shadow:none}
+@media (prefers-color-scheme: dark){
+  body.solving{background:radial-gradient(900px 420px at 100% -10%,rgba(var(--accent-rgb),.25),transparent 70%),radial-gradient(700px 380px at 0% 100%,rgba(var(--accent-rgb),.14),transparent 70%),#0a1424;background-attachment:fixed;color:#e2e8f0}
+  body.solving .qz2-no{color:#e2e8f0}
+  body.solving .qz2-title{color:#94a3b8}
+  body.solving .qz2-bar{background:rgba(255,255,255,.12)}
+  body.solving .qz2-ok{background:rgba(34,197,94,.2);color:#86efac}
+  body.solving .qz2 .qrow{background:linear-gradient(145deg,rgba(15,23,42,.88),rgba(var(--accent-rgb),.22));border-color:rgba(var(--accent-rgb),.85);
+    box-shadow:0 0 0 4px rgba(var(--accent-rgb),.12),0 0 30px rgba(var(--accent-rgb),.45),0 24px 48px -14px rgba(0,0,0,.7)}
+  body.solving .qz2 .qtext{color:#f1f5f9}
+  body.solving .wm2{background:rgba(255,255,255,.07);color:#cbd5e1}
+  body.solving .qz2 .qopt{color:#e2e8f0;background:linear-gradient(145deg,rgba(30,41,59,.62),rgba(15,23,42,.42));border-color:rgba(255,255,255,.12);
+    box-shadow:0 12px 30px -10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+  body.solving .qz2 .qopt:hover:not(:disabled),body.solving .qz2 .qopt:focus-visible:not(:disabled){border-color:var(--accent-light);background:linear-gradient(145deg,rgba(30,41,59,.82),rgba(var(--accent-rgb),.24));
+    box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22),0 0 26px rgba(var(--accent-rgb),.5),0 16px 32px -12px rgba(0,0,0,.7)}
+  body.solving .qz2 .qopt .qo-l{background:rgba(var(--accent-rgb),.28);color:#e0f2fe}
+  body.solving .qz2 .qopt.right{color:#bbf7d0;border-color:#22c55e;background:linear-gradient(145deg,rgba(21,128,61,.38),rgba(34,197,94,.18));
+    box-shadow:0 0 0 4px rgba(34,197,94,.2),0 0 32px rgba(34,197,94,.6),0 16px 34px -12px rgba(0,0,0,.6)}
+  body.solving .qz2 .qopt.right .qo-l{background:#22c55e;color:#052e16}
+  body.solving .qz2 .qopt.wrong{color:#fecaca;border-color:#ef4444;background:linear-gradient(145deg,rgba(153,27,27,.4),rgba(239,68,68,.18));
+    box-shadow:0 0 0 4px rgba(239,68,68,.2),0 0 32px rgba(239,68,68,.55),0 16px 34px -12px rgba(0,0,0,.6)}
+  body.solving .qz2 .qopt.wrong .qo-l{background:#ef4444;color:#fff}
+  body.solving .qz2 .qopt.dim{box-shadow:none}
+  body.solving .qfb.ok{background:rgba(34,197,94,.14);color:#bbf7d0;border-color:rgba(34,197,94,.5)}
+  body.solving .qfb.bad{background:rgba(239,68,68,.14);color:#fecaca;border-color:rgba(239,68,68,.5)}
+  body.solving .qz2 .ico{background:rgba(255,255,255,.1);color:#cbd5e1}
+  body.solving .qz2 .ico.on{background:rgba(245,158,11,.2);color:#fbbf24}
+  body.solving .qz2 .btn.ghost{background:rgba(255,255,255,.1);color:#e2e8f0}
+  body.solving .qz2 .ansbox{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.45);color:#e2e8f0}
+}
+/* ===== v7.9: أزرار الترتيب وتعديل الاسم في لوحة المدير ===== */
+.sq-top{position:absolute;top:8px;left:8px;right:8px;display:flex;align-items:center;gap:6px;direction:ltr;z-index:2}
+.sq-top .sq-del{position:static;flex:none}
+.rn-btn{direction:rtl;border:1px solid rgba(var(--accent-rgb),.3);background:var(--accent-soft);color:var(--primary-base);border-radius:10px;height:32px;padding:0 10px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:transform .15s,box-shadow .15s,background .15s}
+.rn-btn:hover{background:var(--accent-soft2);transform:translateY(-1px);box-shadow:0 4px 12px rgba(var(--accent-rgb),.25)}
+.sq-ord{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:8px;z-index:2}
+.sqcard:has(.sq-top){padding:48px 12px 46px}
+.ord-btn{width:38px;height:30px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:15px;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(15,41,66,.08);transition:transform .15s,box-shadow .15s,border-color .15s}
+.ord-btn:hover:not(:disabled){transform:translateY(-1px);border-color:var(--accent-color);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.14),0 4px 12px rgba(var(--accent-rgb),.3)}
+.ord-btn:active:not(:disabled){transform:scale(.94)}
+.ord-btn:disabled{opacity:.3;cursor:not-allowed}
+.quiz-line .sq-ord{position:static;display:inline-flex;gap:6px}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -770,7 +843,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '7.8.0';
+const APP_CODE_VERSION = '7.9.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -2059,9 +2132,9 @@ async function studentQuizzes() {
   try {
     const un = unlockedList(S.user);
     const sr = await dsGet('subjects', FETCH.subjects);
-    const subs = sr.data.filter(s => hasSem(S.user, s.year, s.semester) && instOk(s));
+    const subs = ordSort(sr.data.filter(s => hasSem(S.user, s.year, s.semester) && instOk(s)));
     const qr = await dsGet('quizzes', () => FETCH.quizzes(subs));
-    const quizzes = qr.data.filter(q => subs.some(s => s.id === q.subject_id) && instOk(q));
+    const quizzes = ordSort(qr.data.filter(q => subs.some(s => s.id === q.subject_id) && instOk(q)));
     const rs = { data: localResults() };
     const last = {}; (rs.data || []).forEach(r => { const k = rkey(r); if (!last[k]) last[k] = r; });
     S.cache.subs = subs; S.cache.quizzes = quizzes; S.cache.matches = [];
@@ -3220,31 +3293,117 @@ async function adminQuizzes() {
     } else if (!sj) {
       html += '<div class="card"><h3>➕ إنشاء مادة جديدة</h3><p class="small muted" style="margin:0 0 6px">ستُضاف إلى: <b>' + esc(N.inst) + ' — ' + esc(semLabel(N.year, N.sem)) + '</b></p>' +
         '<div class="row"><div style="flex:3 1 200px"><input id="sj_name" class="input" placeholder="اسم المادة"></div><div style="flex:1 1 120px"><button class="btn block" onclick="addSubject()">إضافة المادة</button></div></div><div id="sj_err"></div></div>';
-      const ss = inScope(N.inst, N.year, N.sem);
+      const ss = ordSort(inScope(N.inst, N.year, N.sem));
       html += '<div class="card"><h3>📚 المواد (' + ss.length + ')</h3>' + (ss.length ? '' : '<p class="muted small" style="margin:0">لا توجد مواد في هذا الفصل بعد.</p>') + '</div>';
       if (ss.length) {
         html += '<div class="sqgrid">';
-        ss.forEach(s => {
+        ss.forEach((s, si) => {
           const c = A.quizzes.filter(q => String(q.subject_id) === String(s.id)).length;
           html += sqCard('📘', s.name, c + ' اختبار' + (s.institute === BOTH ? ' • كلا المعهدين' : ''), "aPick('q'," + pk({ subj: s.id, subjName: s.name }) + ")",
-            '<button class="sq-del" aria-label="حذف المادة" onclick="event.stopPropagation();deleteSubject(\'' + s.id + '\')">🗑️</button>', true);
+            subjCardTools(s, si, ss.length), true);
         });
         html += '</div>';
       }
     } else {
-      const qs = A.quizzes.filter(x => String(x.subject_id) === String(sj.id));
+      const qs = ordSort(A.quizzes.filter(x => String(x.subject_id) === String(sj.id)));
       html += '<div class="card"><h2>📘 ' + esc(sj.name) + '</h2><div class="small muted">' + esc(semLabel(sj.year, sj.semester)) + ' ' + instBadge(sj) + '</div>' +
         '<div class="btn-row"><button class="btn ok" style="flex:1" onclick="newQuiz(\'' + sj.id + '\')">➕ إنشاء اختبار جديد</button><button class="btn sm danger" onclick="deleteSubject(\'' + sj.id + '\')">حذف المادة</button></div></div>';
       html += '<div class="card"><h3>📝 اختبارات المادة (' + qs.length + ')</h3>' + (qs.length ? '' : '<p class="muted small" style="margin:0">لا توجد اختبارات بعد.</p>');
-      qs.forEach(x => {
-        html += '<div class="quiz-line"><div><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
-          '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div></div>';
+      qs.forEach((x, qi) => {
+        html += '<div class="quiz-line wrap"><div><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
+          '<div class="btn-row" style="margin:0">' + ordTools('q', x.id, qi, qs.length) + '<button class="btn sm ghost" onclick="renameItem(\'q\',\'' + x.id + '\')">تعديل الاسم ✏️</button><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div></div>';
       });
       html += '</div>';
     }
     body(html);
   } catch (e) { dbErr(e, 'adminQuizzes'); }
 }
+/* ===== v7.9: ترتيب المواد والاختبارات + تعديل الاسم (كل الكتابة عبر adm_query الآمنة) ===== */
+function ordVal(x) { const n = x ? Number(x.order_index) : NaN; return (x && x.order_index !== null && x.order_index !== undefined && x.order_index !== '' && isFinite(n)) ? n : 1e9; }
+function ordSort(arr) { return (arr || []).map((x, i) => [x, i]).sort((a, b) => (ordVal(a[0]) - ordVal(b[0])) || (a[1] - b[1])).map(x => x[0]); }
+function ordTools(kind, id, i, n) {
+  return '<div class="sq-ord" onclick="event.stopPropagation()">' +
+    '<button class="ord-btn" aria-label="تقديم للأعلى" title="تقديم للأعلى" ' + (i === 0 ? 'disabled ' : '') + 'onclick="event.stopPropagation();moveItem(\'' + kind + '\',\'' + id + '\',-1)">⬆️</button>' +
+    '<button class="ord-btn" aria-label="تأخير للأسفل" title="تأخير للأسفل" ' + (i === n - 1 ? 'disabled ' : '') + 'onclick="event.stopPropagation();moveItem(\'' + kind + '\',\'' + id + '\',1)">⬇️</button></div>';
+}
+function subjCardTools(s, i, n) {
+  return '<div class="sq-top" onclick="event.stopPropagation()"><button class="sq-del" aria-label="حذف المادة" onclick="event.stopPropagation();deleteSubject(\'' + s.id + '\')">🗑️</button>' +
+    '<button class="rn-btn" onclick="event.stopPropagation();renameItem(\'s\',\'' + s.id + '\')">تعديل الاسم ✏️</button></div>' + ordTools('s', s.id, i, n);
+}
+let _ordP = Promise.resolve();
+function moveItem(kind, id, dir) { _ordP = _ordP.then(() => moveItemRun(kind, id, dir)).catch(e => console.error('moveItem', e)); }
+async function moveItemRun(kind, id, dir) {
+  const N = A.nav.q, isS = kind === 's', table = isS ? 'subjects' : 'quizzes';
+  const list = isS ? ordSort(A.subjects.filter(x => instMatch(x, N.inst) && Number(x.year) === Number(N.year) && Number(x.semester) === Number(N.sem)))
+    : ordSort(A.quizzes.filter(x => String(x.subject_id) === String(N.subj)));
+  const i = list.findIndex(x => String(x.id) === String(id)), j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+  const changes = [];
+  list.forEach((x, k) => { if (Number(x.order_index) !== k + 1) changes.push({ x: x, old: x.order_index, nv: k + 1 }); });
+  changes.forEach(c => { c.x.order_index = c.nv; });
+  adminQuizzes(); // عرض فوري للترتيب الجديد
+  try {
+    const res = await Promise.all(changes.map(c => AF(table).update({ order_index: c.nv }).eq('id', c.x.id)));
+    const bad = res.find(r => r && r.error); if (bad) throw bad.error;
+    rpc('adm_bump_version', adminCred()).catch(e => console.error('bumpVersion', e)); // يظهر الترتيب للطلاب فوراً
+  } catch (e) {
+    console.error('reorder', e);
+    changes.forEach(c => { c.x.order_index = c.old; });
+    adminQuizzes();
+    toast('تعذّر حفظ الترتيب — تأكد من تشغيل سطر SQL الخاص بعمود order_index', 'bad');
+  }
+}
+function renameItem(kind, id) {
+  const it = (kind === 's' ? A.subjects : A.quizzes).find(x => String(x.id) === String(id)); if (!it) return;
+  const cur = kind === 's' ? it.name : it.title;
+  openModal('<h3>✏️ تعديل اسم ' + (kind === 's' ? 'المادة' : 'الاختبار') + '</h3>' +
+    '<label>الاسم الجديد</label><input id="rn_val" class="input" value="' + esc(cur) + '" onkeydown="if(event.key===\'Enter\')saveRename(\'' + kind + '\',\'' + id + '\')">' +
+    '<div id="rn_err"></div><div class="btn-row"><button class="btn ok" style="flex:1" id="rn_go" onclick="saveRename(\'' + kind + '\',\'' + id + '\')">حفظ الاسم</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+  setTimeout(() => { const e = $('rn_val'); if (e) { e.focus(); e.select(); } }, 60);
+}
+async function saveRename(kind, id) {
+  const it = (kind === 's' ? A.subjects : A.quizzes).find(x => String(x.id) === String(id)); if (!it) return;
+  const nv = v('rn_val'), old = kind === 's' ? it.name : it.title;
+  if (!nv) return errBox('rn_err', 'الاسم لا يمكن أن يكون فارغاً');
+  if (nv === old) return closeModal();
+  const btn = $('rn_go'); if (btn) btn.disabled = true;
+  try {
+    const r = kind === 's' ? await AF('subjects').update({ name: nv }).eq('id', id) : await AF('quizzes').update({ title: nv }).eq('id', id);
+    if (r.error) throw r.error;
+    await syncRenameRefs(kind, it, old, nv);
+    if (kind === 's') { it.name = nv; if (String(A.nav.q.subj) === String(id)) A.nav.q.subjName = nv; } else it.title = nv;
+    closeModal(); toast('تم تعديل الاسم ✅', 'good');
+    rpc('adm_bump_version', adminCred()).catch(e => console.error('bumpVersion', e));
+    adminQuizzes();
+  } catch (e) { if (btn) btn.disabled = false; dbErr(e, 'rename'); }
+}
+// النتائج المحفوظة تعتمد على اسم المادة/الاختبار كنص؛ نحدّثها (قدر الإمكان) كي لا تضيع نتائج الطلاب السابقة بعد إعادة التسمية
+async function syncRenameRefs(kind, it, old, nv) {
+  try {
+    let ids = null;
+    if (it.institute && it.institute !== BOTH) {
+      const users = (await acGet('users')) || [];
+      ids = users.filter(u => u.institute === it.institute).map(u => u.id);
+      if (!ids.length) return;
+    }
+    if (kind === 's') {
+      let q = AF('quiz_results').update({ subject_name: nv }).eq('subject_name', old).eq('year', it.year).eq('semester', it.semester);
+      if (ids) q = q.in('user_id', ids);
+      await q;
+      let d = AF('draft_quizzes').update({ subject_name: nv }).eq('subject_name', old).eq('year', it.year).eq('semester', it.semester);
+      if (it.institute && it.institute !== BOTH) d = d.eq('institute', it.institute);
+      await d;
+    } else {
+      const sj = A.subjects.find(s => String(s.id) === String(it.subject_id)); if (!sj) return;
+      let q = AF('quiz_results').update({ quiz_title: nv }).eq('quiz_title', old).eq('subject_name', sj.name).eq('year', sj.year).eq('semester', sj.semester);
+      if (ids) q = q.in('user_id', ids);
+      await q;
+    }
+    acBump('results');
+  } catch (e) { console.warn('syncRenameRefs', e); }
+}
+
 async function addSubject() {
   const N = A.nav.q, name = v('sj_name');
   if (!N.inst || !N.year || !N.sem) return errBox('sj_err', 'اختر المعهد والسنة والفصل أولاً');
