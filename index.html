@@ -726,6 +726,22 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .reg-warn{background:#fee2e2;color:#991b1b;font-weight:700;line-height:1.8}
 .badge.orange{background:#ffedd5;color:#9a3412}
 .grp-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* ===== سجل الإكسل ===== */
+.xl-wrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px}
+.xl-wrap table{min-width:1250px}
+.xl-wrap th{position:sticky;top:0;z-index:2}
+.xl-wrap td.xl-sub{min-width:240px;line-height:1.6}
+.xl-wrap td.xl-sub div{margin-bottom:3px}
+.xl-pd{margin-top:14px;padding:12px;border:1.5px dashed var(--primary-2);border-radius:14px;background:#f8fbff}
+
+/* ===== v8.2: سحب «الطفو والنبض» مثل استوديو الهاتف ===== */
+#ordBox [data-oid]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+[data-oid].ord-press{transform:scale(.985);transition:transform .15s ease}
+[data-oid].dragging{opacity:1;box-shadow:0 0 0 3px rgba(56,189,248,.9),0 12px 28px rgba(0,0,0,.28)!important;outline:2px solid #0ea5e9;outline-offset:0;z-index:50;position:relative;transition:none!important;will-change:transform;animation:dragPulse 1.1s ease-in-out infinite}
+@keyframes dragPulse{0%,100%{box-shadow:0 0 0 3px rgba(56,189,248,.9),0 12px 28px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 6px rgba(56,189,248,.45),0 16px 34px rgba(0,0,0,.32)}}
+.refresh-btn:disabled{background:#94a3b8!important;color:#f1f5f9!important;opacity:.55;cursor:not-allowed;pointer-events:none;animation:none!important}
+.refresh-btn.glow{background:#f59e0b!important;color:#1b2433!important;opacity:1;box-shadow:0 0 0 0 rgba(245,158,11,.75)}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -823,7 +839,7 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
     </div>
     <div class="top-actions">
       <button id="themeBtn" class="theme-btn hidden" type="button" onclick="toggleThemePop(event)" aria-haspopup="dialog"><span class="dot"></span>🎨 مظهر المنصة</button>
-      <button id="refreshBtn" class="refresh-btn hidden" onclick="refreshData()">تحديث البيانات 🔄</button>
+      <button id="refreshBtn" class="refresh-btn hidden" onclick="refreshData()" disabled title="لا يوجد تحديث جديد حالياً">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="confirmLogout()">خروج</button>
     </div>
   </div>
@@ -860,7 +876,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.0.0';
+const APP_CODE_VERSION = '8.2.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -1434,8 +1450,8 @@ function getContent(force) {
   return _cp;
 }
 const FETCH = {
-  subjects: async () => (await getContent()).subjects || [],
-  quizzes: async () => (await getContent()).quizzes || [],
+  subjects: async () => ordSort((await getContent()).subjects || []),
+  quizzes: async () => ordSort((await getContent()).quizzes || []),
   notes: async () => (await getContent()).notes || [],
   courses: async () => (await getContent()).courses || [],
   wa: async () => (await getContent()).wa || [],
@@ -1454,15 +1470,16 @@ async function dsGet(name, fetcher, imgFields) {
       markOffline();
     }
   }
-  const c = offGet(name, null);
+  let c = offGet(name, null);
   if (c === null) throw new Error('OFFLINE_NO_CACHE');
+  if (name === 'subjects' || name === 'quizzes') c = ordSort(c);
   APP_CACHE.student[name] = c;
   return { data: c, fromCache: true };
 }
 // تحميل النسخة المحفوظة في localStorage إلى الذاكرة فور فتح التطبيق (عرض فوري حتى قبل اكتمال الشبكة)
 function hydrateStudentCache() {
   ['subjects', 'quizzes', 'notes', 'courses', 'ads', 'payment_wa', 'results'].forEach(n => {
-    if (APP_CACHE.student[n] === undefined) { const c = offGet(n, null); if (c !== null) APP_CACHE.student[n] = c; }
+    if (APP_CACHE.student[n] === undefined) { let c = offGet(n, null); if (c !== null) { if (n === 'subjects' || n === 'quizzes') c = ordSort(c); APP_CACHE.student[n] = c; } }
   });
 }
 // لا تُعرض شاشة «جاري التحميل» إلا إذا كانت البيانات غير موجودة في الذاكرة إطلاقاً
@@ -1606,7 +1623,8 @@ async function onReconnect() {
 }
 async function pull(name, fetcher, img) {
   try {
-    const d = await fetcher();
+    let d = await fetcher();
+    if (name === 'subjects' || name === 'quizzes') d = ordSort(d);
     const prev = APP_CACHE.student[name];
     const changed = prev === undefined || hashStr(JSON.stringify(prev)) !== hashStr(JSON.stringify(d));
     if (changed) offSave(name, d, img);
@@ -2750,8 +2768,8 @@ const ADMIN_FETCH = {
   keys: async () => qres(await AF('gemini_keys').select('*').order('created_at')),
   model: async () => { const r = await AF('ai_settings').select('*').eq('id', 1).maybeSingle(); if (r.error) throw r.error; return (r.data && r.data.gemini_model) || GEMINI_DEFAULT_MODEL; }
 };
-const ADMIN_NEED = { ads: ['ads'], users: ['requests', 'users', 'payments'], quizzes: ['subjects', 'quizzes'], notes: ['notes'], courses: ['courses'], payment: ['payments'], results: ['results', 'subjects'], drafts: ['drafts'], gemini: ['keys', 'model', 'storage'], stats: ['users', 'requests', 'finance'] };
-const ADMIN_EXT = { stats: ['users', 'requests', 'finance'], users: ['requests', 'users'], results: ['results'], drafts: ['drafts'], gemini: ['keys', 'storage'] };
+const ADMIN_NEED = { ads: ['ads'], users: ['requests', 'users', 'payments'], quizzes: ['subjects', 'quizzes'], notes: ['notes'], courses: ['courses'], payment: ['payments'], results: ['results', 'subjects'], drafts: ['drafts'], gemini: ['keys', 'model', 'storage'], stats: ['users', 'requests', 'finance'], excel: ['users', 'subjects'] };
+const ADMIN_EXT = { excel: ['users'], stats: ['users', 'requests', 'finance'], users: ['requests', 'users'], results: ['results'], drafts: ['drafts'], gemini: ['keys', 'storage'] };
 function acGet(k) {
   if (!APP_CACHE.admin[k]) {
     const p = ADMIN_FETCH[k]();
@@ -2782,13 +2800,14 @@ async function acRevalidate(tab) {
   const ae = document.activeElement;
   if (changed && A.tab === tab && !A.builder && !$('modalRoot').innerHTML && !(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) ADMIN_FN()[tab]();
 }
-function ADMIN_FN() { return { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, ads: adminAds, payment: adminPayment, results: adminResults, drafts: adminDrafts, gemini: adminGemini, stats: adminStats, settings: adminSettings }; }
+function ADMIN_FN() { return { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, ads: adminAds, payment: adminPayment, results: adminResults, drafts: adminDrafts, gemini: adminGemini, stats: adminStats, excel: adminExcel, settings: adminSettings }; }
 
 function enterAdmin() {
   stopVersionWatch();
   preloadAdmin();
   $('refreshBtn').classList.remove('hidden');
   setPending(false);
+  { const rb = $('refreshBtn'); if (rb) { rb.disabled = false; rb.title = 'تحديث بيانات لوحة المدير'; } } // للمدير: يبقى الزر فعّالاً دائماً
   showTheme();
   $('logoutBtn').classList.remove('hidden');
   $('bottomNav').classList.add('hidden');
@@ -2796,7 +2815,7 @@ function enterAdmin() {
   renderAdmin();
 }
 function renderAdmin() {
-  const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['ads', 'الإعلانات 📢'], ['payment', 'الدفع'], ['results', 'النتائج'], ['drafts', 'الاختبارات المؤقتة 📝'], ['gemini', 'مفاتيح الذكاء الاصطناعي 🔑'], ['stats', 'الإحصائيات والمحاسبة 💰'], ['settings', 'الإعدادات']];
+  const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['ads', 'الإعلانات 📢'], ['payment', 'الدفع'], ['results', 'النتائج'], ['drafts', 'الاختبارات المؤقتة 📝'], ['gemini', 'مفاتيح الذكاء الاصطناعي 🔑'], ['stats', 'الإحصائيات والمحاسبة 💰'], ['excel', 'سجل الإكسل 📊'], ['settings', 'الإعدادات']];
   const tb = '<div class="tabs admin-tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" data-t="' + t[0] + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + (acReady(ADMIN_NEED[A.tab] || []) ? '' : loadingHtml()) + '</div>';
   setApp(tb);
   ADMIN_FN()[A.tab]();
@@ -2907,6 +2926,130 @@ function renderAccepted() {
     '<button class="btn sm slate" onclick="toggleStudent(\'' + u.id + '\')">' + (u.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
     '<button class="btn sm danger" onclick="deleteStudent(\'' + u.id + '\')">طرد/حذف</button></div></div>'
   ).join('') + '</div>';
+}
+
+
+/* =====================================================
+   v8.1: تبويب «سجل الإكسل 📊» — جدول شامل للمقبولين + تصدير Excel
+   ===================================================== */
+A.xl = { inst: '', sub: '', q: '', sort: 'desc', pd: '' };
+function xlNow() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' - ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function xlFmt(d) {
+  if (!d) return '';
+  try { const x = new Date(d); if (isNaN(x.getTime())) return String(d); const p = n => String(n).padStart(2, '0'); return x.getFullYear() + '/' + p(x.getMonth() + 1) + '/' + p(x.getDate()) + ' ' + p(x.getHours()) + ':' + p(x.getMinutes()); } catch (e) { return String(d); }
+}
+// أقدم تاريخ تفعيل/قبول للطالب (من الفصول وسجل الدفع) وإلا تاريخ التسجيل
+function xlSubDate(u) {
+  const c = [];
+  unlockedList(u).forEach(x => { const d = recDate(x); if (d) c.push(d); });
+  (Array.isArray(u.payment_history) ? u.payment_history : []).forEach(r => { if (r && !r.kicked) { const d = recDate(r); if (d) c.push(d); } });
+  let best = null;
+  c.forEach(d => { const t = new Date(d).getTime(); if (!isNaN(t) && (best === null || t > best.t)) best = { t: t, d: d }; });
+  // تاريخ الاشتراك/القبول = آخر عملية تفعيل (الأحدث)، وإن لم توجد فتاريخ إنشاء الحساب
+  if (best) return { t: best.t, txt: xlFmt(best.d) };
+  const t = new Date(u.created_at).getTime();
+  return { t: isNaN(t) ? 0 : t, txt: xlFmt(u.created_at) };
+}
+function xlSubjects(u) {
+  const l = unlockedList(u), subs = A.subjects || [];
+  return l.map(x => {
+    const names = subs.filter(s => Number(s.year) === Number(x.year) && Number(s.semester) === Number(x.semester) && (!s.institute || s.institute === BOTH || s.institute === u.institute)).map(s => s.name);
+    return { sem: semLabel(x.year, x.semester), subjects: names };
+  });
+}
+function xlRows() {
+  const F = A.xl, q = normAr(F.q);
+  let list = (A.users || []).filter(u => u.status === 'active').filter(u => {
+    if (F.inst !== '' && u.institute !== INSTITUTES[Number(F.inst)]) return false;
+    if (F.sub === 'gift' && !isGiftUser(u)) return false;
+    if (F.sub === 'paid' && !paidRecs(u).length) return false;
+    if (q && normAr(u.full_name).indexOf(q) < 0 && normAr(u.username).indexOf(q) < 0 && normAr(u.phone).indexOf(q) < 0) return false;
+    return true;
+  }).map(u => {
+    const dt = xlSubDate(u), paid = paidRecs(u), gift = giftRecs(u);
+    const total = paid.reduce((a, r) => a + (Number(r.amount) || 0), 0);
+    let type = '—';
+    if (paid.length && gift.length) type = 'مدفوع 💰 + هدية 🎁';
+    else if (paid.length) type = 'مدفوع 💰';
+    else if (gift.length) type = 'هدية مجانية 🎁';
+    return { u: u, t: dt.t, date: dt.txt, subj: xlSubjects(u), total: total, type: type };
+  });
+  list.sort((a, b) => F.sort === 'asc' ? a.t - b.t : b.t - a.t);
+  return list;
+}
+async function adminExcel() {
+  try {
+    const mem = await Promise.all([acGet('users'), acGet('subjects')]);
+    A.users = mem[0] || []; A.subjects = mem[1] || [];
+    if (!A.xl.pd) A.xl.pd = xlNow(); // تُملأ تلقائياً عند فتح التبويب
+    A.xl.pd = xlNow();
+    body('<div class="card"><h2>📊 سجل الإكسل — المستخدمون المقبولون</h2>' +
+      '<div id="xlBar"></div><div id="xlCount" class="small muted" style="margin-bottom:8px"></div>' +
+      '<div class="xl-wrap"><table id="xlTable"></table></div>' +
+      '<div class="xl-pd"><label for="xl_pd" style="margin-top:0">تاريخ الطباعة / التقرير 📅</label>' +
+      '<input id="xl_pd" class="input" value="' + esc(A.xl.pd) + '" oninput="A.xl.pd=this.value" placeholder="اكتب تاريخاً أو ملاحظة تظهر في نهاية ملف الإكسل">' +
+      '<div class="hint">يُملأ تلقائياً بتاريخ ووقت اليوم، ويمكنك تعديله يدوياً قبل التصدير.</div>' +
+      '<div class="btn-row"><button class="btn ok" onclick="exportExcel()">تنزيل كملف Excel (.xlsx / .csv) 📥</button><button class="btn ghost" onclick="$(\'xl_pd\').value=A.xl.pd=xlNow()">تحديث التاريخ الآن 🕒</button></div></div></div>');
+    xlBar(); xlRender();
+  } catch (e) { dbErr(e, 'adminExcel'); }
+}
+function setXL(k, val) { A.xl[k] = val; xlBar(); xlRender(); }
+function xlBar() {
+  const bar = $('xlBar'); if (!bar) return;
+  const F = A.xl;
+  const chip = (lab, on, js) => '<button class="chip' + (on ? ' on' : '') + '" onclick="' + js + '">' + lab + '</button>';
+  bar.innerHTML = '<div class="filters"><div class="frow"><span class="flab">🏫 المعهد:</span>' +
+    chip('الكل', !F.inst, "setXL('inst','')") + chip('دمشق', F.inst === '1', "setXL('inst','1')") + chip('فلسطين', F.inst === '0', "setXL('inst','0')") + '</div>' +
+    '<div class="frow"><span class="flab">💳 نوع الاشتراك:</span>' +
+    chip('الكل', !F.sub, "setXL('sub','')") + chip('مدفوع 💰', F.sub === 'paid', "setXL('sub','paid')") + chip('هدية 🎁', F.sub === 'gift', "setXL('sub','gift')") + '</div>' +
+    '<div class="frow"><span class="flab">↕️ الترتيب حسب التاريخ:</span>' +
+    chip('الأحدث أولاً', F.sort === 'desc', "setXL('sort','desc')") + chip('الأقدم أولاً', F.sort === 'asc', "setXL('sort','asc')") + '</div>' +
+    '<input class="input" placeholder="🔍 ابحث بالاسم أو اسم المستخدم أو الهاتف..." value="' + esc(F.q) + '" oninput="A.xl.q=this.value;xlRender()"></div>';
+}
+function xlRender() {
+  const t = $('xlTable'); if (!t) return;
+  const rows = xlRows();
+  const c = $('xlCount'); if (c) c.textContent = 'عدد الطلاب المعروضين: ' + rows.length;
+  let h = '<thead><tr><th>#</th><th>الاسم الكامل</th><th>اسم المستخدم</th><th>كلمة المرور</th><th>رقم الهاتف (واتساب)</th><th>المعهد</th><th>تاريخ الاشتراك / القبول</th><th>بماذا مشترك</th><th>المبلغ المدفوع</th><th>نوع الاشتراك</th></tr></thead><tbody>';
+  if (!rows.length) h += '<tr><td colspan="10" class="center muted">لا توجد نتائج مطابقة.</td></tr>';
+  rows.forEach((r, i) => {
+    const u = r.u;
+    const sub = r.subj.length ? r.subj.map(x => '<div><b>' + esc(x.sem) + '</b>' + (x.subjects.length ? ': ' + esc(x.subjects.join('، ')) : '') + '</div>').join('') : '<span class="muted">—</span>';
+    h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(u.full_name) + '</b></td><td dir="ltr">' + esc(u.username) + '</td><td dir="ltr">' + esc(u.password) + '</td><td dir="ltr">' + esc(u.phone || '-') + '</td><td>' + esc(u.institute || '') + '</td><td dir="ltr" style="white-space:nowrap">' + esc(r.date || '-') + '</td><td class="xl-sub">' + sub + '</td><td>' + esc(fmtMoney(r.total)) + '</td><td>' + esc(r.type) + '</td></tr>';
+  });
+  t.innerHTML = h + '</tbody>';
+}
+// تصدير جدول Excel (HTML منسّق بترميز UTF-8 BOM واتجاه RTL) يُفتح في Excel كجدول حقيقي
+function exportExcel() {
+  const rows = xlRows();
+  if (!rows.length) return toast('لا توجد بيانات لتصديرها', 'bad');
+  const pd = ($('xl_pd') ? $('xl_pd').value : A.xl.pd) || xlNow();
+  A.xl.pd = pd;
+  const th = 'style="background:#0f2942;color:#ffffff;font-weight:bold;border:1px solid #000000;text-align:center;padding:6px;font-size:12pt"';
+  const tdb = (extra) => 'style="border:1px solid #94a3b8;padding:5px;vertical-align:top;text-align:right;mso-number-format:\'\\@\';' + (extra || '') + '"';
+  let h = '\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40" dir="rtl"><head><meta charset="UTF-8">' +
+    '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>سجل الطلاب</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
+    '<style>table{border-collapse:collapse;direction:rtl;font-family:Cairo,Tahoma,Arial,sans-serif}td,th{mso-number-format:"\\@"}</style></head><body dir="rtl"><table dir="rtl" border="1">' +
+    '<tr><td colspan="10" style="background:#0284c7;color:#ffffff;font-weight:bold;font-size:15pt;text-align:center;border:1px solid #000000">سجل الطلاب المقبولين — منصة اختبارات د. ليث السيد</td></tr>' +
+    '<tr><th ' + th + '>#</th><th ' + th + '>الاسم الكامل</th><th ' + th + '>اسم المستخدم</th><th ' + th + '>كلمة المرور</th><th ' + th + '>رقم الهاتف (واتساب)</th><th ' + th + '>المعهد</th><th ' + th + '>تاريخ الاشتراك / القبول</th><th ' + th + '>بماذا مشترك</th><th ' + th + '>المبلغ المدفوع</th><th ' + th + '>نوع الاشتراك</th></tr>';
+  rows.forEach((r, i) => {
+    const u = r.u, bg = i % 2 ? 'background:#f1f5f9;' : 'background:#ffffff;';
+    const sub = r.subj.map(x => esc(x.sem) + (x.subjects.length ? ': ' + esc(x.subjects.join('، ')) : '')).join('<br style="mso-data-placement:same-cell"/>');
+    h += '<tr><td ' + tdb(bg + 'text-align:center') + '>' + (i + 1) + '</td><td ' + tdb(bg + 'font-weight:bold') + '>' + esc(u.full_name) + '</td><td ' + tdb(bg) + '>' + esc(u.username) + '</td><td ' + tdb(bg) + '>' + esc(u.password) + '</td><td ' + tdb(bg) + '>' + esc(u.phone || '') + '</td><td ' + tdb(bg) + '>' + esc(u.institute || '') + '</td><td ' + tdb(bg) + '>' + esc(r.date) + '</td><td ' + tdb(bg + 'width:380px') + '>' + (sub || '—') + '</td><td ' + tdb(bg) + '>' + esc(fmtMoney(r.total)) + '</td><td ' + tdb(bg) + '>' + esc(r.type) + '</td></tr>';
+  });
+  h += '<tr><td colspan="10" style="background:#fef3c7;font-weight:bold;border:1px solid #000000;padding:8px;text-align:right">تاريخ الطباعة / التقرير: ' + esc(pd) + '</td></tr></table></body></html>';
+  try {
+    const blob = new Blob([h], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    const a = document.createElement('a'), d = new Date(), pz = n => String(n).padStart(2, '0');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'سجل_الطلاب_' + d.getFullYear() + '-' + pz(d.getMonth() + 1) + '-' + pz(d.getDate()) + '.xls';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    toast('تم تجهيز ملف Excel ✅', 'good');
+  } catch (e) { toast('تعذر إنشاء الملف', 'bad'); }
 }
 
 async function rejectReq(id) {
@@ -3408,7 +3551,9 @@ async function adminQuizzes() {
 }
 /* ===== v7.9: ترتيب المواد والاختبارات + تعديل الاسم (كل الكتابة عبر adm_query الآمنة) ===== */
 function ordVal(x) { const n = x ? Number(x.order_index) : NaN; return (x && x.order_index !== null && x.order_index !== undefined && x.order_index !== '' && isFinite(n)) ? n : 1e9; }
-function ordSort(arr) { return (arr || []).map((x, i) => [x, i]).sort((a, b) => (ordVal(a[0]) - ordVal(b[0])) || (a[1] - b[1])).map(x => x[0]); }
+function ordN(x) { const r = x ? x.order_index : null; if (r === null || r === undefined || r === '') return 9999; const n = Number(r); return isFinite(n) ? n : 9999; }
+function ordCmp(a, b) { return (ordN(a) - ordN(b)) || String(a && a.id).localeCompare(String(b && b.id), 'en', { numeric: true }); }
+function ordSort(arr) { return (arr || []).slice().sort(ordCmp); }
 /* ===== v8.0: ترتيب المواد والاختبارات بالسحب والإفلات (Pointer Events: ماوس + لمس) ===== */
 function ordKey(kind) { const N = A.nav.q; return kind === 's' ? [N.inst, N.year, N.sem].join('|') : String(N.subj); }
 function ordActive(kind) { return !!(A.ord && A.ord.kind === kind && A.ord.key === ordKey(kind)); }
@@ -3452,17 +3597,42 @@ async function ordSave() {
     toast('تعذّر حفظ الترتيب — تأكد من تشغيل سطر SQL الخاص بعمود order_index', 'bad');
   }
 }
-const DRG = { el: null, box: null, h: null, pid: null, x: 0, y: 0, lock: null, raf: 0 };
+const DRG = { el: null, box: null, h: null, pid: null, x: 0, y: 0, lock: null, raf: 0, tx: 0, ty: 0, gx: 0, gy: 0, done: 0 };
+const HOLD = { t: 0, x: 0, y: 0, pid: null, item: null, box: null };
+const HOLD_MS = 380;
+function dragItems() { return Array.from(DRG.box.children).filter(c => c.hasAttribute('data-oid')); }
+// يحرّك البطاقة المسحوبة لتتبع الإصبع/الماوس بسلاسة مهما تغيّر مكانها في الشبكة
+function dragFollow() {
+  const el = DRG.el; if (!el) return;
+  const r = el.getBoundingClientRect();
+  const nx = r.left + r.width / 2 - DRG.tx, ny = r.top + r.height / 2 - DRG.ty; // المركز الطبيعي بدون الإزاحة
+  DRG.tx = DRG.x - DRG.gx - nx; DRG.ty = DRG.y - DRG.gy - ny;
+  el.style.transform = 'translate(' + DRG.tx + 'px,' + DRG.ty + 'px) scale(1.03)';
+}
 function dragReorder() {
   if (!DRG.el || !DRG.box) return;
   const x = DRG.x, y = DRG.y;
   const hit = it => { const r = it.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
   if (DRG.lock && !hit(DRG.lock)) DRG.lock = null;
-  const items = Array.from(DRG.box.children).filter(c => c.hasAttribute('data-oid'));
+  const items = dragItems();
   const t = items.find(it => it !== DRG.el && hit(it));
-  if (!t || t === DRG.lock) return;
-  if (items.indexOf(t) > items.indexOf(DRG.el)) t.after(DRG.el); else t.before(DRG.el);
-  DRG.lock = t;
+  if (t && t !== DRG.lock) {
+    // FLIP: انتقال ناعم لباقي البطاقات
+    const before = new Map(); items.forEach(it => { if (it !== DRG.el) before.set(it, it.getBoundingClientRect()); });
+    if (items.indexOf(t) > items.indexOf(DRG.el)) t.after(DRG.el); else t.before(DRG.el);
+    DRG.lock = t;
+    dragFollow();
+    items.forEach(it => {
+      if (it === DRG.el) return;
+      const a = before.get(it), b = it.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (!dx && !dy) return;
+      it.style.transition = 'none'; it.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      void it.offsetWidth;
+      it.style.transition = 'transform .24s cubic-bezier(.2,.8,.2,1)'; it.style.transform = '';
+      setTimeout(() => { if (it.style.transform === '') it.style.transition = ''; }, 280);
+    });
+  }
+  dragFollow();
 }
 function dragAuto() {
   if (!DRG.el) return;
@@ -3475,24 +3645,62 @@ function dragMove(e) { if (e.pointerId !== DRG.pid) return; e.preventDefault(); 
 function dragEnd(e) {
   if (e && e.pointerId !== DRG.pid) return;
   cancelAnimationFrame(DRG.raf);
-  if (DRG.el) DRG.el.classList.remove('dragging');
+  const el = DRG.el, h = DRG.h;
+  if (el) {
+    el.classList.remove('dragging');
+    el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; el.style.transform = 'translate(0,0) scale(1)';
+    setTimeout(() => { el.style.transition = ''; el.style.transform = ''; }, 260);
+    DRG.done = Date.now();
+  }
   document.body.classList.remove('dragging-now');
-  const h = DRG.h;
   if (h) { h.removeEventListener('pointermove', dragMove); h.removeEventListener('pointerup', dragEnd); h.removeEventListener('pointercancel', dragEnd); try { h.releasePointerCapture(DRG.pid); } catch (x) {} }
   DRG.el = null; DRG.box = null; DRG.h = null; DRG.lock = null;
 }
-document.addEventListener('pointerdown', function (e) {
-  const h = e.target.closest ? e.target.closest('.drag-handle') : null; if (!h) return;
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  const item = h.closest('[data-oid]'), box = $('ordBox'); if (!item || !box || item.parentNode !== box) return;
-  e.preventDefault(); e.stopPropagation();
+function dragStart(item, box, h, e) {
   if (DRG.el) dragEnd();
-  DRG.el = item; DRG.box = box; DRG.h = h; DRG.pid = e.pointerId; DRG.x = e.clientX; DRG.y = e.clientY; DRG.lock = null;
+  DRG.el = item; DRG.box = box; DRG.h = h; DRG.pid = e.pointerId; DRG.x = e.clientX; DRG.y = e.clientY; DRG.lock = null; DRG.tx = 0; DRG.ty = 0;
+  const r = item.getBoundingClientRect();
+  DRG.gx = e.clientX - (r.left + r.width / 2); DRG.gy = e.clientY - (r.top + r.height / 2);
+  item.classList.remove('ord-press'); item.style.transition = 'none';
   item.classList.add('dragging'); document.body.classList.add('dragging-now');
+  item.style.transform = 'scale(1.03)';
+  try { if (navigator.vibrate) navigator.vibrate(18); } catch (x) {}
   try { h.setPointerCapture(e.pointerId); } catch (x) {}
   h.addEventListener('pointermove', dragMove); h.addEventListener('pointerup', dragEnd); h.addEventListener('pointercancel', dragEnd);
   DRG.raf = requestAnimationFrame(dragAuto);
+}
+function holdClear() {
+  if (HOLD.t) clearTimeout(HOLD.t);
+  if (HOLD.item) HOLD.item.classList.remove('ord-press');
+  HOLD.t = 0; HOLD.item = null; HOLD.box = null; HOLD.pid = null;
+  document.removeEventListener('pointermove', holdMove, true);
+  document.removeEventListener('pointerup', holdClear, true);
+  document.removeEventListener('pointercancel', holdClear, true);
+}
+function holdMove(e) { if (e.pointerId !== HOLD.pid) return; if (Math.abs(e.clientX - HOLD.x) > 8 || Math.abs(e.clientY - HOLD.y) > 8) holdClear(); }
+document.addEventListener('pointerdown', function (e) {
+  if (!e.target.closest) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const box = $('ordBox'); if (!box) return;
+  const h = e.target.closest('.drag-handle');
+  if (h) { // الضغط على أيقونة ⇅: يبدأ الطفو فوراً
+    const item = h.closest('[data-oid]'); if (!item || item.parentNode !== box) return;
+    e.preventDefault(); e.stopPropagation();
+    return dragStart(item, box, h, e);
+  }
+  // اللمس المطوّل على أي مكان في البطاقة
+  const item = e.target.closest('[data-oid]'); if (!item || item.parentNode !== box || e.target.closest('input,textarea,select')) return;
+  holdClear();
+  HOLD.item = item; HOLD.box = box; HOLD.pid = e.pointerId; HOLD.x = e.clientX; HOLD.y = e.clientY;
+  item.classList.add('ord-press');
+  document.addEventListener('pointermove', holdMove, true); document.addEventListener('pointerup', holdClear, true); document.addEventListener('pointercancel', holdClear, true);
+  const ev = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
+  HOLD.t = setTimeout(() => { const it = HOLD.item, bx = HOLD.box; holdClear(); if (it && bx && it.parentNode === bx && !DRG.el) { ev.clientX = HOLD.x; ev.clientY = HOLD.y; dragStart(it, bx, it, Object.assign({}, ev, { clientX: ev.clientX, clientY: ev.clientY })); } }, HOLD_MS);
 }, true);
+// منع تمرير الصفحة وقائمة النسخ أثناء السحب، ومنع فتح البطاقة بعد الإفلات
+document.addEventListener('touchmove', function (e) { if (DRG.el) e.preventDefault(); }, { passive: false });
+document.addEventListener('contextmenu', function (e) { if (e.target.closest && (DRG.el || HOLD.item || e.target.closest('#ordBox [data-oid]'))) e.preventDefault(); }, true);
+document.addEventListener('click', function (e) { if (Date.now() - DRG.done < 450 && e.target.closest && e.target.closest('#ordBox')) { e.stopPropagation(); e.preventDefault(); } }, true);
 function renameItem(kind, id) {
   const it = (kind === 's' ? A.subjects : A.quizzes).find(x => String(x.id) === String(id)); if (!it) return;
   const cur = kind === 's' ? it.name : it.title;
@@ -4578,15 +4786,21 @@ async function checkCodeUpdate() {
     if (VW.codeBase === null) VW.codeBase = sig;
     const m2 = txt.match(/SITE_BUILD_VERSION\s*=\s*"([^"]+)"/);
     const verChanged = !!(m && m[1] !== APP_CODE_VERSION) || !!(m2 && m2[1] !== SITE_BUILD_VERSION);
-    const hdrChanged = VW.codeBase !== '|' && sig !== '|' && sig !== VW.codeBase;
-    return verChanged || hdrChanged;
+    return verChanged; // مقارنة APP_CODE_VERSION في جهاز الطالب مع النسخة الحالية على السيرفر فقط
   } catch (e) { return false; }
 }
+let _wasPending = false;
 function setPending(on) {
-  const b = $('refreshBtn');
-  if (b) { b.disabled = false; b.classList.toggle('glow', !!on); }
+  const b = $('refreshBtn'); if (!b) return;
+  on = !!on;
+  b.disabled = !on; // معطّل ورمادي ما لم يوجد تحديث فعلي لملف index.html
+  b.classList.toggle('glow', on);
+  b.textContent = on ? 'يتوفر تحديث جديد 🆕' : 'تحديث البيانات 🔄';
+  b.title = on ? 'يتوفر تحديث جديد للمنصة 🆕' : 'لا يوجد تحديث جديد حالياً';
+  if (on && !_wasPending) toast('يتوفر تحديث جديد للمنصة 🆕 — اضغط الزر في الأعلى', 'good');
+  _wasPending = on;
 }
-function updatePending() { setPending(VW.dataPending || VW.codePending); }
+function updatePending() { setPending(VW.codePending); }
 
 async function checkVersion(forceCode) {
   if (S.role !== 'student' || !S.user || VW.busy) return;
@@ -4620,15 +4834,18 @@ async function checkVersion(forceCode) {
         if (key !== VW.syncedKey) { VW.syncedKey = key; await syncAll(); }
       }
     }
-    if (forceCode === true || VW.codeBase === null || VW.n % 10 === 1) {
+    if (!VW.codePending) {
+      VW.lastCode = Date.now();
       if (await checkCodeUpdate()) VW.codePending = true;
     }
     updatePending();
   } finally { VW.busy = false; }
 }
 async function probeNet() { await initSb(); if (sb) await fetchVersion(); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.role === 'student' && S.user && VW.timer && !VW.codePending && Date.now() - (VW.lastCode || 0) > 60000) checkVersion(true); });
 function startVersionWatch() {
   if (VW.timer) return;
+  updatePending();
   VW.timer = setInterval(() => checkVersion(), WATCH_MS);
   if (!MAINT.timer) MAINT.timer = setInterval(maintPoll, 45000);
   VW.probe = setInterval(() => { if (!OFF.net && navigator.onLine !== false && S.role === 'student') probeNet(); }, 60000);
