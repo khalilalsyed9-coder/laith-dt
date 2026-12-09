@@ -742,6 +742,22 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @keyframes dragPulse{0%,100%{box-shadow:0 0 0 3px rgba(56,189,248,.9),0 12px 28px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 6px rgba(56,189,248,.45),0 16px 34px rgba(0,0,0,.32)}}
 .refresh-btn:disabled{background:#94a3b8!important;color:#f1f5f9!important;opacity:.55;cursor:not-allowed;pointer-events:none;animation:none!important}
 .refresh-btn.glow{background:#f59e0b!important;color:#1b2433!important;opacity:1;box-shadow:0 0 0 0 rgba(245,158,11,.75)}
+
+/* ===== v8.3: ألوان نافذة شرح الإجابة + زر الخروج من الاختبار ===== */
+:root{--expl-bg:#ffffff;--expl-fg:#0f172a}
+.expl-box{background:var(--expl-bg)!important;color:var(--expl-fg)!important;margin:-18px;padding:18px;border-radius:20px 20px 0 0}
+.expl-box h3,.expl-box p{color:var(--expl-fg)!important}
+.expl-box p{font-size:16px;line-height:1.9}
+.modal:has(.expl-box){background:var(--expl-bg)!important}
+@media (prefers-color-scheme: dark){
+  :root{--expl-bg:#0f1b2e;--expl-fg:#f8fafc}
+  .expl-box{border-top:1px solid rgba(255,255,255,.12)}
+}
+.qz2-exit{flex:none;border:1.5px solid #dc2626;background:#fee2e2;color:#991b1b;border-radius:999px;padding:5px 12px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.qz2-exit:active{transform:scale(.96)}
+@media (prefers-color-scheme: dark){
+  body.solving .qz2-exit{background:rgba(239,68,68,.18);color:#fecaca;border-color:rgba(239,68,68,.65)}
+}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -876,7 +892,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.2.0';
+const APP_CODE_VERSION = '8.3.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -957,7 +973,7 @@ function setupActivityTracking() {
 }
 // نقل الجهاز لمرة واحدة: إن كان الحساب بوضع «بانتظار جهاز جديد» يُربط بهذا الجهاز فوراً
 async function tryClaim(u, p) {
-  try { const r = await rpc('claim_device_transfer', { p_user: u, p_pass: p, p_device: getDeviceToken() }); return !!(r && r.ok); }
+  try { const r = await rpc('claim_device_transfer', { p_user: u, p_pass: p, p_device: getDeviceToken(), p_device_name: getDeviceName() }); return !!(r && r.ok); }
   catch (e) { return false; }
 }
 const DEVICE_KEY = 'quiz_device_token_v1';
@@ -1449,9 +1465,24 @@ function getContent(force) {
   _cp = srpc('stu_content').catch(e => { _cp = null; throw e; });
   return _cp;
 }
+/* v8.3: ترتيب المواد والاختبارات يصل للطالب عبر دالة stu_order_map (تُرجع order_index المحفوظ فعلياً) */
+let _om = null, _omt = 0;
+function getOrderMap(force) {
+  if (!force && _om && Date.now() - _omt < 4000) return _om;
+  _omt = Date.now();
+  _om = srpc('stu_order_map').catch(e => { _om = null; return null; });
+  return _om;
+}
+async function mergeOrder(list, kind) {
+  try {
+    const m = await getOrderMap(); const mp = m && m[kind];
+    if (mp) (list || []).forEach(x => { const v = mp[String(x.id)]; if (v !== undefined && v !== null) x.order_index = Number(v); });
+  } catch (e) {}
+  return list || [];
+}
 const FETCH = {
-  subjects: async () => ordSort((await getContent()).subjects || []),
-  quizzes: async () => ordSort((await getContent()).quizzes || []),
+  subjects: async () => ordSort(await mergeOrder((await getContent()).subjects || [], 'subjects')),
+  quizzes: async () => ordSort(await mergeOrder((await getContent()).quizzes || [], 'quizzes')),
   notes: async () => (await getContent()).notes || [],
   courses: async () => (await getContent()).courses || [],
   wa: async () => (await getContent()).wa || [],
@@ -1639,9 +1670,10 @@ async function syncAll() {
   OFF.syncing = true;
   try {
     await flushOutbox();
-    try { const me = await srpc('app_login'); if (me && me.user) { S.user = me.user; cacheUser(me.user); } }
+    try { const me = await srpc('app_login'); if (me && me.user) { S.user = me.user; cacheUser(me.user); regDeviceName(); } }
     catch (e) { if (isNetErr(e)) throw e; }
     try { await getContent(true); } catch (e) { if (isNetErr(e)) throw e; }
+    try { await getOrderMap(true); } catch (e) {}
     const subs = await pull('subjects', FETCH.subjects);
     const mine = (subs || []).filter(s => hasSem(S.user, s.year, s.semester) && instOk(s));
     await pull('quizzes', () => FETCH.quizzes(mine));
@@ -1921,7 +1953,7 @@ async function doLogin(retried) {
     if (d.role === 'admin') {
       OFF.net = true; S.role = 'admin'; S.admin = Object.assign({}, d.admin, { username: username, password: password }); saveSession(); return enterAdmin();
     }
-    OFF.net = true; S.cred = { u: username, p: password }; cacheUser(d.user); S.role = 'student'; S.user = d.user; saveSession(); routeStudent();
+    OFF.net = true; S.cred = { u: username, p: password }; cacheUser(d.user); S.role = 'student'; S.user = d.user; saveSession(); routeStudent(); regDeviceName();
   } catch (e) {
     btn.disabled = false;
     if (!retried && e && e.code2 === 'DEVICE_LOCKED' && await tryClaim(username, password)) return doLogin(true);
@@ -2332,7 +2364,7 @@ function quizExit(save) {
 
 let EXPL = [];
 function ex(t) { EXPL.push(t); return EXPL.length - 1; }
-function showExpl(t) { openModal('<h3>💡 شرح الإجابة</h3><p style="white-space:pre-wrap;margin:0 0 12px">' + esc(t) + '</p><button class="btn block" onclick="closeModal()">فهمت</button>'); }
+function showExpl(t) { openModal('<div class="expl-box"><h3>💡 شرح الإجابة</h3><p style="white-space:pre-wrap;margin:0 0 12px">' + esc(t) + '</p><button class="btn block" onclick="closeModal()">فهمت</button></div>'); }
 function starsKey() { return 'quiz_stars_' + (S.user ? S.user.id : 'x'); }
 function getStars() { try { return JSON.parse(localStorage.getItem(starsKey()) || '[]'); } catch (e) { return []; } }
 function setStars(a) { try { localStorage.setItem(starsKey(), JSON.stringify(a)); } catch (e) {} }
@@ -2426,7 +2458,7 @@ function renderQuiz(keepScroll) {
   Q.lastPct = pct;
   const locked = t !== 'qa' && ans !== null;
   const showBulb = (cur.explanation || String(cur.paragraph || '').trim()) && ((t === 'qa' && Q.shown[i]) || locked);
-  let h = '<div class="qz2"><div class="qz2-top"><span class="qz2-no">سؤال ' + (i + 1) + ' من ' + qs.length + '</span><span class="qz2-title">' + esc(Q.quiz.title) + '</span>' +
+  let h = '<div class="qz2"><div class="qz2-top"><button class="qz2-exit" type="button" aria-label="خروج من الاختبار" onclick="exitQuiz()">خروج 🚪</button><span class="qz2-no">سؤال ' + (i + 1) + ' من ' + qs.length + '</span><span class="qz2-title">' + esc(Q.quiz.title) + '</span>' +
     '<span class="qz2-ok">✅ ' + quizCorrectCount(Q) + '</span></div>' +
     '<div class="qz2-bar"><i id="qBar" style="width:' + from + '%"></i></div>' +
     '<div class="qz2-card"><div class="qrow"><div class="qtext">' + esc(cur.question) + '</div><div class="qicons">' + (showBulb ? helpBtns(cur) : '') + starBtn(i) + '</div></div>' + wmHtml();
@@ -2748,10 +2780,14 @@ const ADMIN_FETCH = {
     const list = qres(await AF('users').select('*').in('status', ['active', 'suspended']).order('created_at', { ascending: false }));
     const ex = {};
     try { ((await rpc('adm_users_extra', adminCred())) || []).forEach(x => { ex[x.id] = x; }); } catch (e) { console.error('adm_users_extra', e); }
+    const dv = {};
+    try { ((await rpc('adm_device_info', adminCred())) || []).forEach(x => { dv[String(x.id)] = x; }); } catch (e) { console.error('adm_device_info', e); }
     list.forEach(u => {
       const x = ex[u.id];
       u.payment_history = x ? (x.payment_history || []) : (Array.isArray(u.payment_history) ? u.payment_history : []);
       u.allow_device_transfer = x ? !!x.allow_device_transfer : !!u.allow_device_transfer;
+      const dd = dv[String(u.id)];
+      if (dd) { u.device_name = dd.device_name || ''; u.has_device = !!dd.has_device; u.allow_device_transfer = !!dd.allow_transfer; } else u.has_device = !!u.device_token;
     });
     return list;
   },
@@ -2919,7 +2955,7 @@ function renderAccepted() {
     '<div class="sc-sec"><span class="sc-l">جروب واتساب المنصة</span><div class="grp-row">' + (u.group_invited ?
       '<span class="badge green">✅ تمت دعوته / إضافته للجروب</span><button class="btn sm ghost" onclick="resendGroupInvite(\'' + u.id + '\')">إعادة إرسال الرابط 🔁</button><button class="btn sm ghost" onclick="toggleGroupInvited(\'' + u.id + '\')">تبديل الحالة ⇄</button>' :
       '<span class="badge orange">⏳ ما زال بانتظار دعوة الجروب</span><button class="btn sm wa" onclick="sendGroupInvite(\'' + u.id + '\')">إرسال دعوة الجروب 📲</button><button class="btn sm ghost" onclick="toggleGroupInvited(\'' + u.id + '\')">تأكيد يدوي ✔️</button>') + '</div></div>' +
-    '<div class="small muted">' + (u.allow_device_transfer ? '🔄 بانتظار جهاز جديد (لمرة واحدة)' : (u.device_token ? '🔒 مرتبط بجهاز' : '🔓 غير مرتبط')) + '</div>' +
+    '<div class="small">' + devBadge(u) + '</div>' +
     '<div class="btn-row sc-act"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
     '<button class="btn sm ghost" onclick="unlockDevice(\'' + u.id + '\')">فك قفل الجهاز 🔓</button>' +
     '<button class="btn sm orange" onclick="resetStudentData(\'' + u.id + '\')">تصفير بياناته</button>' +
@@ -3034,6 +3070,7 @@ function exportExcel() {
     '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>سجل الطلاب</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
     '<style>table{border-collapse:collapse;direction:rtl;font-family:Cairo,Tahoma,Arial,sans-serif}td,th{mso-number-format:"\\@"}</style></head><body dir="rtl"><table dir="rtl" border="1">' +
     '<tr><td colspan="10" style="background:#0284c7;color:#ffffff;font-weight:bold;font-size:15pt;text-align:center;border:1px solid #000000">سجل الطلاب المقبولين — منصة اختبارات د. ليث السيد</td></tr>' +
+    '<tr><td colspan="10" style="background:#fef3c7;font-weight:bold;border:1px solid #000000;padding:8px;text-align:right">تاريخ الطباعة / التقرير: ' + esc(pd) + '</td></tr>' +
     '<tr><th ' + th + '>#</th><th ' + th + '>الاسم الكامل</th><th ' + th + '>اسم المستخدم</th><th ' + th + '>كلمة المرور</th><th ' + th + '>رقم الهاتف (واتساب)</th><th ' + th + '>المعهد</th><th ' + th + '>تاريخ الاشتراك / القبول</th><th ' + th + '>بماذا مشترك</th><th ' + th + '>المبلغ المدفوع</th><th ' + th + '>نوع الاشتراك</th></tr>';
   rows.forEach((r, i) => {
     const u = r.u, bg = i % 2 ? 'background:#f1f5f9;' : 'background:#ffffff;';
@@ -3268,6 +3305,12 @@ async function doDeleteStudent(id, deduct) {
 }
 
 /* ---- فك قفل الجهاز: شامل / نقل لمرة واحدة ---- */
+function devBadge(u) {
+  const has = u.has_device !== undefined ? u.has_device : !!u.device_token;
+  if (u.allow_device_transfer) return '<span class="badge amber">🔄 بانتظار النقل لهاتف جديد</span>' + (has ? ' <span class="muted small">(الحالي: ' + esc(u.device_name || 'جهاز غير معروف') + ')</span>' : '');
+  if (has) return '<span class="badge green">🔒 مرتبط بجهاز: ' + esc(u.device_name || 'غير معروف') + '</span>';
+  return '<span class="badge red">🔓 مفكوك الارتباط (بانتظار دخول جهاز)</span>';
+}
 function unlockDevice(id) {
   const u = A.users.find(x => x.id === id); if (!u) return;
   openModal('<h3 style="margin-top:0">🔓 فك قفل الجهاز: ' + esc(u.full_name) + '</h3>' +
@@ -3586,15 +3629,15 @@ async function ordSave() {
   changes.forEach(c => { c.x.order_index = c.nv; });
   adminQuizzes();
   try {
-    const res = await Promise.all(changes.map(c => AF(table).update({ order_index: c.nv }).eq('id', c.x.id)));
-    const bad = res.find(r => r && r.error); if (bad) throw bad.error;
+    const d = await rpc('adm_set_order', Object.assign({ p_table: table, p_items: ids.map((id, k) => ({ id: String(id), order_index: k + 1 })) }, adminCred()));
+    if (!d || d.ok !== true) throw new Error('adm_set_order');
     rpc('adm_bump_version', adminCred()).catch(e => console.error('bumpVersion', e)); // يظهر الترتيب للطلاب فوراً
     toast('تم حفظ الترتيب ✅', 'good');
   } catch (e) {
     console.error('reorder', e);
     changes.forEach(c => { c.x.order_index = c.old; });
     adminQuizzes();
-    toast('تعذّر حفظ الترتيب — تأكد من تشغيل سطر SQL الخاص بعمود order_index', 'bad');
+    toast('تعذّر حفظ الترتيب — شغّل ملف SQL المحدّث (دالة adm_set_order)', 'bad');
   }
 }
 const DRG = { el: null, box: null, h: null, pid: null, x: 0, y: 0, lock: null, raf: 0, tx: 0, ty: 0, gx: 0, gy: 0, done: 0 };
@@ -4739,6 +4782,43 @@ function fmtPrice(p) {
 /* ===== قفل الجهاز (للطلاب فقط) ===== */
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, val) { try { localStorage.setItem(k, String(val)); } catch (e) {} }
+/* اسم جهاز مقروء وآمن (بدون إرسال User-Agent الخام) */
+function getDeviceName() {
+  try {
+    const ua = navigator.userAgent || '';
+    let n;
+    if (/iPhone/i.test(ua)) n = 'iPhone / iOS';
+    else if (/iPad/i.test(ua)) n = 'iPad / iOS';
+    else if (/Android/i.test(ua)) {
+      let b = 'Android';
+      if (/SM-[A-Z0-9]+|Samsung/i.test(ua)) b = 'Samsung Galaxy';
+      else if (/Pixel/i.test(ua)) b = 'Google Pixel';
+      else if (/Xiaomi|Redmi|POCO/i.test(ua)) b = 'Xiaomi';
+      else if (/HUAWEI|HONOR/i.test(ua)) b = 'Huawei / Honor';
+      else if (/OPPO|CPH\d+/i.test(ua)) b = 'OPPO';
+      else if (/vivo/i.test(ua)) b = 'vivo';
+      else if (/realme/i.test(ua)) b = 'realme';
+      else if (/OnePlus/i.test(ua)) b = 'OnePlus';
+      n = (b === 'Android') ? 'Android' : b + ' / Android';
+    }
+    else if (/Windows/i.test(ua)) n = 'Windows PC';
+    else if (/Macintosh|Mac OS X/i.test(ua)) n = 'Mac';
+    else if (/CrOS/i.test(ua)) n = 'Chromebook';
+    else if (/Linux/i.test(ua)) n = 'Linux PC';
+    else n = 'جهاز غير معروف';
+    return n.slice(0, 40);
+  } catch (e) { return 'جهاز غير معروف'; }
+}
+let _dnSent = '';
+function regDeviceName() {
+  try {
+    if (S.role !== 'student' || !S.cred || !isOnline()) return;
+    const key = getDeviceToken() + '|' + getDeviceName() + '|' + S.cred.u;
+    if (_dnSent === key) return;
+    _dnSent = key;
+    srpc('stu_set_device_name', { p_name: getDeviceName() }).catch(() => { _dnSent = ''; });
+  } catch (e) {}
+}
 function getDeviceToken() {
   let t = lsGet(DEVICE_KEY);
   if (!t) {
