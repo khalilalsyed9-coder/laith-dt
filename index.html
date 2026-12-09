@@ -758,6 +758,23 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @media (prefers-color-scheme: dark){
   body.solving .qz2-exit{background:rgba(239,68,68,.18);color:#fecaca;border-color:rgba(239,68,68,.65)}
 }
+
+/* ===== v8.5: القسم المجاني 🎁 ===== */
+.auth-tabs button{font-size:13px;padding:9px 4px;white-space:nowrap}
+.auth-tabs button.free{flex:1.25;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#fff;box-shadow:0 0 0 2px rgba(245,158,11,.35),0 4px 14px rgba(234,88,12,.35)}
+.auth-tabs button.free.active{background:linear-gradient(135deg,#16a34a,#15803d);box-shadow:0 0 0 2px rgba(34,197,94,.45),0 4px 14px rgba(22,163,74,.4)}
+.badge.free-on{background:#bbf7d0;color:#14532d;box-shadow:0 0 10px rgba(34,197,94,.75);animation:freeGlow 1.8s ease-in-out infinite}
+.badge.free-off{background:#e5e7eb;color:#374151}
+@keyframes freeGlow{0%,100%{box-shadow:0 0 6px rgba(34,197,94,.55)}50%{box-shadow:0 0 14px rgba(34,197,94,.95)}}
+.free-wrap{max-width:720px;margin:0 auto}
+.free-hero{background:linear-gradient(135deg,#ecfdf5,#fff7ed);border:1px solid #bbf7d0}
+.fq-open{border:2px solid #22c55e;background:#f0fdf4;border-radius:14px;padding:10px 12px;margin-top:8px}
+.fq-lock{border:2px dashed #d1d5db;background:#f9fafb;border-radius:14px;padding:10px 12px;margin-top:8px;opacity:.92;cursor:pointer}
+.fq-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nt-badge{margin-top:6px}
+.fr-btn{font-weight:700}
+.fr-btn.on{background:#16a34a;color:#fff;border-color:transparent}
+@media (prefers-color-scheme: dark){.fq-open{background:rgba(34,197,94,.12)}.fq-lock{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.22)}.free-hero{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3)}.badge.free-off{background:#374151;color:#e5e7eb}}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -892,7 +909,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.4.0';
+const APP_CODE_VERSION = '8.5.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -1918,15 +1935,14 @@ async function boot() {
    شاشة الدخول والتسجيل
    ===================================================== */
 function renderAuth(tab) {
-  if (MAINT.on && (!MAINT.adminEntry || tab === 'register')) { MAINT.adminEntry = false; return maintShow(); }
+  if (MAINT.on && (!MAINT.adminEntry || tab === 'register' || tab === 'free')) { MAINT.adminEntry = false; return maintShow(); }
+  if (tab === 'free') return renderFree();
   $('bottomNav').classList.add('hidden');
   $('logoutBtn').classList.add('hidden');
   $('refreshBtn').classList.add('hidden');
   hideTheme();
   const isLogin = tab !== 'register';
-  let html = '<div class="auth-wrap"><div class="card">' +
-    '<div class="auth-tabs"><button class="' + (isLogin ? 'active' : '') + '" onclick="renderAuth(\'login\')">تسجيل الدخول</button>' +
-    '<button class="' + (!isLogin ? 'active' : '') + '" onclick="startRegister()">إنشاء حساب جديد</button></div>';
+  let html = '<div class="auth-wrap"><div class="card">' + authTabsHtml(isLogin ? 'login' : 'register');
   if (isLogin) {
     html += (MAINT.on ? '<div class="warnbox">🚧 المنصة قيد الصيانة — الدخول متاح للمدير فقط حالياً. <button class="btn sm ghost" onclick="maintBack()">رجوع</button></div>' : '') + '<label>اسم المستخدم</label><input id="lg_user" class="input" autocomplete="username" autocapitalize="none" dir="ltr">' +
       '<label>كلمة المرور</label><input id="lg_pass" type="password" class="input" autocomplete="current-password" dir="ltr" onkeydown="if(event.key===\'Enter\')doLogin()">' +
@@ -2341,9 +2357,10 @@ function discardProgress(id) {
   try { localStorage.removeItem(progKeyFor(id)); } catch (e) {}
   toast('تم حذف التقدم المحفوظ'); renderStudent();
 }
-function backFromQuiz() { const k = S.quiz && S.quiz.kind; S.tab = (k === 'course' ? 'courses' : 'quizzes'); renderStudent(); }
+function backFromQuiz() { if (S.quiz && S.quiz.guest) return freeExit(); const k = S.quiz && S.quiz.kind; S.tab = (k === 'course' ? 'courses' : 'quizzes'); renderStudent(); }
 function exitQuiz() {
   const Q = S.quiz; if (!Q) return renderStudent();
+  if (Q.guest) return freeExitAsk();
   if (Q.done) return backFromQuiz();
   const n = quizDoneCount(Q);
   if (n < 1 || Q.kind !== 'quiz') return renderStudent();
@@ -2512,7 +2529,7 @@ async function finishQuiz() {
   clearProgress(Q);
   let score = 0; gr.forEach(i => { if (isCor(qs[i], Q.answers[i])) score++; });
   Q.score = score; Q.total = gr.length;
-  const canSave = Q.total > 0 && (Q.kind !== 'course' || (Q.subject.year && Q.subject.semester));
+  const canSave = !Q.guest && Q.total > 0 && (Q.kind !== 'course' || (Q.subject.year && Q.subject.semester));
   Q.canSave = !!canSave; Q.pendingSave = false;
   if (canSave) {
     const ts = Date.now();
@@ -2558,6 +2575,7 @@ function renderQuizReview() {
     h += '<button class="btn orange block" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>';
   }
   h += '<button class="btn block" onclick="backFromQuiz()">العودة ↩️</button></div>';
+  if (Q.guest) h += '<div class="card center" style="margin-top:12px"><b>🎓 أعجبك المحتوى؟</b><p class="small muted" style="margin:6px 0 10px">أنشئ حساباً وفعّل اشتراكك للوصول إلى كل اختبارات المنصة.</p><button class="btn orange block" onclick="freeToRegister()">إنشاء حساب جديد</button></div>';
   setApp(h);
 }
 
@@ -2794,7 +2812,15 @@ const ADMIN_FETCH = {
   ads: async () => { const d = await rpc('adm_ads_list', adminCred()); return Array.isArray(d) ? d : []; },
   finance: async () => rpc('adm_finance_get', adminCred()),
   subjects: async () => qres(await AF('subjects').select('*').order('year').order('semester').order('name')),
-  quizzes: async () => qres(await AF('quizzes').select('*').order('title')),
+  quizzes: async () => {
+    const list = qres(await AF('quizzes').select('*').order('title'));
+    try { // حالة القسم المجاني تأتي من دالة مخصصة (لا تعتمد على أعمدة adm_query)
+      const ids = await rpc('adm_free_ids', adminCred()); const set = {};
+      (Array.isArray(ids) ? ids : []).forEach(i => { set[String(i)] = true; });
+      list.forEach(x => { x.is_free = !!set[String(x.id)]; });
+    } catch (e) { console.error('adm_free_ids', e); list.forEach(x => { x.is_free = x.is_free === true; }); }
+    return list;
+  },
   notes: async () => qres(await AF('notes').select('*').order('title')),
   courses: async () => qres(await AF('courses').select('*').order('title')),
   payments: async () => qres(await AF('payment_settings').select('*')),
@@ -3591,7 +3617,7 @@ async function adminQuizzes() {
       html += '<div class="card"><h3>📝 اختبارات المادة (' + qs.length + ')</h3>' + (qs.length ? '' : '<p class="muted small" style="margin:0">لا توجد اختبارات بعد.</p>') + ordBar('q', qs.length) + '<div id="ordBox">';
       qs.forEach((x, qi) => {
         html += '<div class="quiz-line wrap' + (qOn ? ' ordmode' : '') + '" data-oid="' + x.id + '">' + (qOn ? dragHandle() : '') + '<div style="' + (qOn ? 'flex:1;min-width:0' : '') + '"><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
-          (qOn ? '' : '<div class="btn-row" style="margin:0"><button class="btn sm ghost" onclick="renameItem(\'q\',\'' + x.id + '\')">تعديل الاسم ✏️</button><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div>') + '</div>';
+          (qOn ? '' : '<div class="btn-row" style="margin:0"><button id="fr_' + x.id + '" class="btn sm ghost fr-btn' + (x.is_free ? ' on' : '') + '" onclick="toggleFree(\'' + x.id + '\')">' + (x.is_free ? 'مفتوح في القسم المجاني 🔓' : 'مقفل (مدفوع) 🔒') + '</button><button class="btn sm ghost" onclick="renameItem(\'q\',\'' + x.id + '\')">تعديل الاسم ✏️</button><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div>') + '</div>';
       });
       html += '</div></div>';
     }
@@ -5014,6 +5040,167 @@ async function refreshData() {
 async function bumpVersion() {
   acBump('subjects', 'quizzes', 'notes', 'courses', 'ads', 'payments', 'requests', 'users', 'finance', 'storage');
   try { await rpc('adm_bump_version', adminCred()); } catch (e) { console.error('bumpVersion', e); }
+}
+
+
+/* =====================================================
+   v8.5: القسم المجاني 🎁 (للزوار دون حساب)
+   - لا يُسجَّل الزائر في جدول users ولا تُحفظ له نتائج
+   - الأسئلة لا تصل المتصفح إلا عبر free_get_quiz الذي يرفض أي اختبار مقفل داخل السيرفر
+   ===================================================== */
+var FREE_INSTS = ['معهد جامعة دمشق', 'معهد فلسطين التقاني والفني'];
+var FREE = { cat: null, nav: { inst: null, year: null, sem: null, subj: null }, busy: false, fail: '' };
+var FREE_USER = { id: 'guest', full_name: 'زائر', username: 'guest', institute: '', status: 'active', gender: '' };
+
+function authTabsHtml(active) {
+  return '<div class="auth-tabs"><button class="' + (active === 'login' ? 'active' : '') + '" onclick="renderAuth(\'login\')">تسجيل الدخول</button>' +
+    '<button class="' + (active === 'register' ? 'active' : '') + '" onclick="startRegister()">إنشاء حساب جديد</button>' +
+    '<button class="free ' + (active === 'free' ? 'active' : '') + '" onclick="renderAuth(\'free\')">القسم المجاني 🎁</button></div>';
+}
+function freeInstOk(x, inst) { const i = x && x.institute; return !i || i === BOTH || i === inst; }
+function freeNum(x) { return Number(x); }
+
+async function freeLoadCat(force) {
+  if (FREE.cat && !force) return FREE.cat;
+  await initSb();
+  if (!sb) throw new Error('Failed to fetch');
+  const d = await rpc('free_catalog');
+  FREE.cat = Array.isArray(d) ? d : [];
+  return FREE.cat;
+}
+
+async function renderFree(force) {
+  if (MAINT.on) return maintShow();
+  S.quiz = null; S.user = null;
+  document.body.classList.remove('solving');
+  $('bottomNav').classList.add('hidden'); $('logoutBtn').classList.add('hidden'); $('refreshBtn').classList.add('hidden');
+  hideTheme();
+  if (!FREE.cat || force) {
+    setApp('<div class="auth-wrap free-wrap"><div class="card">' + authTabsHtml('free') + '</div>' + loadingHtml() + '</div>');
+    try { await freeLoadCat(true); }
+    catch (e) {
+      const msg = isNetErr(e) ? NET_MSG : 'تعذّر تحميل القسم المجاني. تأكد أن المدير نفّذ تحديث قاعدة البيانات (SQL) ثم أعد المحاولة.';
+      setApp('<div class="auth-wrap free-wrap"><div class="card">' + authTabsHtml('free') + '<div class="err">' + esc(msg) + '</div><div class="btn-row"><button class="btn block" onclick="renderFree(true)">إعادة المحاولة 🔄</button></div></div></div>');
+      return;
+    }
+  }
+  const N = FREE.nav, cat = FREE.cat;
+  const inScope = (inst, y, s) => cat.filter(x => freeInstOk(x, inst) && (!y || freeNum(x.year) === y) && (!s || freeNum(x.semester) === s));
+  const quizzesOf = sj => ordSort((sj.quizzes || []).filter(q => freeInstOk(q, N.inst)));
+  const freeCount = ss => ss.reduce((n, s) => n + quizzesOf(s).filter(q => q.is_free === true).length, 0);
+  let html = '<div class="auth-wrap free-wrap"><div class="card">' + authTabsHtml('free') + '</div>';
+  const back = '<button class="btn ghost back" onclick="freeBack()">⬅️ رجوع</button>';
+  if (!N.inst) {
+    html += '<div class="card free-hero"><h2>🎁 القسم المجاني</h2><p class="muted small" style="margin:0">جرّب اختبارات مفتوحة مجاناً دون إنشاء حساب. اختر المعهد للبدء.</p></div>';
+    FREE_INSTS.forEach((i, k) => {
+      const ss = inScope(i), n = freeCount(ss);
+      html += '<div class="navcard" onclick="freeGo(\'inst\',' + k + ')"><div class="ni">' + (logoImg(i, 'fill') || '🏛️') + '</div><div class="nt"><b>' + esc(i) + '</b><div class="small muted">' + n + ' اختبار متاح مجاناً</div></div><span class="nav-arrow">❮</span></div>';
+    });
+    loadLogos();
+  } else if (!N.year) {
+    html += back + '<div class="card"><h2>📅 اختر السنة الدراسية</h2><div class="small muted">' + esc(N.inst) + '</div></div>';
+    [1, 2].forEach(y => { html += '<div class="navcard" onclick="freeGo(\'year\',' + y + ')"><div class="ni">' + (y === 1 ? '1️⃣' : '2️⃣') + '</div><div class="nt"><b>' + esc(YEARS[y]) + '</b><div class="small muted">' + freeCount(inScope(N.inst, y)) + ' اختبار متاح مجاناً</div></div><span class="nav-arrow">❮</span></div>'; });
+  } else if (!N.sem) {
+    html += back + '<div class="card"><h2>🗂️ اختر الفصل</h2><div class="small muted">' + esc(N.inst) + ' • ' + esc(YEARS[N.year]) + '</div></div>';
+    [1, 2].forEach(s => { html += '<div class="navcard" onclick="freeGo(\'sem\',' + s + ')"><div class="ni">' + (s === 1 ? '📗' : '📘') + '</div><div class="nt"><b>' + esc(SEMS[s]) + '</b><div class="small muted">' + freeCount(inScope(N.inst, N.year, s)) + ' اختبار متاح مجاناً</div></div><span class="nav-arrow">❮</span></div>'; });
+  } else if (!N.subj) {
+    const ss = ordSort(inScope(N.inst, N.year, N.sem));
+    html += back + '<div class="card"><h2>📚 المواد</h2><div class="small muted">' + esc(N.inst) + ' • ' + esc(semLabel(N.year, N.sem)) + '</div></div>';
+    if (!ss.length) html += '<div class="card center muted">لا توجد مواد في هذا الفصل بعد.</div>';
+    ss.forEach(s => {
+      const n = quizzesOf(s).filter(q => q.is_free === true).length;
+      const badge = n > 0 ? '<span class="badge free-on">' + n + ' اختبار متاح مجاناً 🟢</span>' : '<span class="badge free-off">مقفل 🔒</span>';
+      html += '<div class="navcard" onclick="freeGo(\'subj\',\'' + esc(String(s.id)) + '\')"><div class="ni">📘</div><div class="nt"><b>' + esc(s.name) + '</b><div class="nt-badge">' + badge + '</div></div><span class="nav-arrow">❮</span></div>';
+    });
+  } else {
+    const s = cat.find(x => String(x.id) === String(N.subj));
+    if (!s) { N.subj = null; return renderFree(); }
+    const qs = quizzesOf(s);
+    html += back + '<div class="card"><h2 style="margin:0 0 4px">📘 ' + esc(s.name) + '</h2><div class="small muted">' + esc(semLabel(s.year, s.semester)) + '</div></div><div class="card">';
+    if (!qs.length) html += '<div class="muted small">لا توجد اختبارات بعد</div>';
+    qs.forEach(q => {
+      if (q.is_free === true) {
+        html += '<div class="fq-open"><div class="fq-row"><div><b>' + esc(q.title) + '</b><div class="nt-badge"><span class="badge free-on">متاح مجاناً 🟢</span></div></div>' +
+          '<button class="btn sm ok" onclick="freeOpen(\'' + esc(String(q.id)) + '\')">ابدأ</button></div></div>';
+      } else {
+        html += '<div class="fq-lock" onclick="freeLocked()"><div class="fq-row"><div><b>🔒 ' + esc(q.title) + '</b><div class="nt-badge"><span class="badge free-off">للمشتركين فقط</span></div></div>' +
+          '<button class="btn sm ghost" onclick="event.stopPropagation();freeLocked()">🔒</button></div></div>';
+      }
+    });
+    html += '</div>';
+  }
+  html += '<button class="btn ghost block" style="margin-top:10px" onclick="renderAuth(\'login\')">العودة لتسجيل الدخول</button></div>';
+  setApp(html);
+}
+
+function freeGo(k, v) {
+  const N = FREE.nav;
+  if (k === 'inst') { N.inst = FREE_INSTS[v]; N.year = N.sem = N.subj = null; }
+  else if (k === 'year') { N.year = v; N.sem = N.subj = null; }
+  else if (k === 'sem') { N.sem = v; N.subj = null; }
+  else if (k === 'subj') { N.subj = v; }
+  renderFree();
+}
+function freeBack() {
+  const N = FREE.nav;
+  if (N.subj) N.subj = null; else if (N.sem) N.sem = null; else if (N.year) N.year = null; else N.inst = null;
+  renderFree();
+}
+function freeLocked() {
+  openModal('<div style="text-align:center"><div style="font-size:46px;line-height:1">🔒</div>' +
+    '<h3 style="margin:8px 0">هذا الاختبار متاح للمشتركين فقط</h3>' +
+    '<p style="margin:0 0 14px;line-height:1.9">🔒 هذا الاختبار متاح للمشتركين فقط — عليك إنشاء حساب وتفعيل اشتراكك للوصول إليه</p>' +
+    '<button class="btn orange block" onclick="freeToRegister()">إنشاء حساب جديد</button>' +
+    '<button class="btn ghost block" style="margin-top:8px" onclick="closeModal()">إغلاق</button></div>');
+}
+function freeToRegister() { closeModal(); S.quiz = null; S.user = null; document.body.classList.remove('solving'); startRegister(); }
+
+async function freeOpen(id) {
+  const meta = (FREE.cat || []).reduce((r, s) => r || ((s.quizzes || []).some(q => String(q.id) === String(id)) ? s : null), null);
+  const m = meta && meta.quizzes.find(q => String(q.id) === String(id));
+  if (!meta || !m) return;
+  if (m.is_free !== true) return freeLocked();
+  if (FREE.busy) return; FREE.busy = true;
+  toast('جاري تحميل الاختبار...');
+  try {
+    await initSb(); if (!sb) throw new Error('Failed to fetch');
+    const d = await rpc('free_get_quiz', { p_id: String(id) }); // يرفض السيرفر أي اختبار مقفل
+    const qs = d && Array.isArray(d.questions) ? d.questions : [];
+    if (!qs.length) { toast('هذا الاختبار لا يحوي أسئلة بعد', 'bad'); return; }
+    const raw = { id: d.id, title: d.title, subject_id: d.subject_id, questions: qs };
+    S.user = Object.assign({}, FREE_USER, { institute: FREE.nav.inst || '' });
+    S.quiz = { kind: 'quiz', guest: true, id: raw.id, quiz: shuffleQuiz(raw), subject: { id: meta.id, name: meta.name, year: meta.year, semester: meta.semester },
+      idx: 0, answers: new Array(qs.length).fill(null), shown: {}, msgs: {}, sig: '', done: false };
+    renderQuiz();
+  } catch (e) {
+    if (e && (e.code2 === 'LOCKED' || e.code2 === 'NOT_FOUND')) { FREE.cat = null; freeLocked(); renderFreeSoon(); }
+    else if (isNetErr(e)) toast(NET_MSG, 'bad');
+    else dbErr(e, 'free_get_quiz');
+  } finally { FREE.busy = false; }
+}
+function renderFreeSoon() { setTimeout(() => { if (!S.quiz && !S.role) renderFree(true); }, 50); }
+function freeExit() { S.quiz = null; S.user = null; document.body.classList.remove('solving'); closeModal(); renderFree(); }
+function freeExitAsk() {
+  const Q = S.quiz; if (!Q) return freeExit();
+  if (Q.done || quizDoneCount(Q) < 1) return freeExit();
+  openModal('<div style="text-align:center"><div style="font-size:44px;line-height:1">🚪</div><h3 style="margin:8px 0 4px">الخروج من الاختبار</h3>' +
+    '<p class="muted small" style="margin:0 0 14px">لن يُحفظ تقدّمك في القسم المجاني.</p>' +
+    '<button class="btn danger block" onclick="freeExit()">خروج 🗑️</button>' +
+    '<button class="btn ghost block" style="margin-top:8px" onclick="closeModal()">متابعة الاختبار</button></div>');
+}
+
+/* ---- المدير: تبديل قفل الاختبار (مقفل مدفوع 🔒 ⇄ مفتوح مجاناً 🔓) ---- */
+async function toggleFree(id) {
+  const x = (A.quizzes || []).find(q => String(q.id) === String(id)); if (!x) return;
+  const nv = !x.is_free;
+  const b = $('fr_' + id); if (b) b.disabled = true;
+  try {
+    const d = await rpc('adm_set_free', Object.assign({ p_quiz_id: String(id), p_is_free: nv }, adminCred()));
+    if (!d || d.ok !== true) throw new Error('adm_set_free');
+    x.is_free = nv;
+    toast(nv ? 'فُتح الاختبار في القسم المجاني 🔓' : 'أُقفل الاختبار (للمشتركين فقط) 🔒', 'good');
+  } catch (e) { dbErr(e, 'toggleFree'); }
+  adminQuizzes();
 }
 
 /* ===== تشغيل ===== */
