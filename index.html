@@ -892,7 +892,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.3.0';
+const APP_CODE_VERSION = '8.4.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -2787,7 +2787,7 @@ const ADMIN_FETCH = {
       u.payment_history = x ? (x.payment_history || []) : (Array.isArray(u.payment_history) ? u.payment_history : []);
       u.allow_device_transfer = x ? !!x.allow_device_transfer : !!u.allow_device_transfer;
       const dd = dv[String(u.id)];
-      if (dd) { u.device_name = dd.device_name || ''; u.has_device = !!dd.has_device; u.allow_device_transfer = !!dd.allow_transfer; } else u.has_device = !!u.device_token;
+      if (dd) { u.device_name = dd.device_name || ''; u.has_device = !!dd.has_device; u.allow_device_transfer = !!dd.allow_transfer; u.lock_off = !!dd.lock_off; } else { u.has_device = !!u.device_token; u.lock_off = !!u.device_lock_off; }
     });
     return list;
   },
@@ -2958,6 +2958,7 @@ function renderAccepted() {
     '<div class="small">' + devBadge(u) + '</div>' +
     '<div class="btn-row sc-act"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
     '<button class="btn sm ghost" onclick="unlockDevice(\'' + u.id + '\')">فك قفل الجهاز 🔓</button>' +
+    (u.lock_off ? '<button class="btn sm ok" onclick="doUnlock(\'' + u.id + '\',\'lock\')">تفعيل قفل الجهاز 🔒</button>' : '') +
     '<button class="btn sm orange" onclick="resetStudentData(\'' + u.id + '\')">تصفير بياناته</button>' +
     '<button class="btn sm slate" onclick="toggleStudent(\'' + u.id + '\')">' + (u.status === 'active' ? 'إيقاف' : 'تفعيل') + '</button>' +
     '<button class="btn sm danger" onclick="deleteStudent(\'' + u.id + '\')">طرد/حذف</button></div></div>'
@@ -3307,16 +3308,20 @@ async function doDeleteStudent(id, deduct) {
 /* ---- فك قفل الجهاز: شامل / نقل لمرة واحدة ---- */
 function devBadge(u) {
   const has = u.has_device !== undefined ? u.has_device : !!u.device_token;
-  if (u.allow_device_transfer) return '<span class="badge amber">🔄 بانتظار النقل لهاتف جديد</span>' + (has ? ' <span class="muted small">(الحالي: ' + esc(u.device_name || 'جهاز غير معروف') + ')</span>' : '');
-  if (has) return '<span class="badge green">🔒 مرتبط بجهاز: ' + esc(u.device_name || 'غير معروف') + '</span>';
-  return '<span class="badge red">🔓 مفكوك الارتباط (بانتظار دخول جهاز)</span>';
+  const nm = esc(u.device_name || 'جهاز غير معروف');
+  if (u.lock_off) return '<span class="badge green">🔓 مفتوح دائم (بدون قفل جهاز)</span>';
+  if (u.allow_device_transfer) return '<span class="badge amber">🔄 مفكوك الارتباط لجهاز جديد (بانتظار الدخول)</span>' + (has ? ' <span class="muted small">(الحالي: ' + nm + ')</span>' : '');
+  if (has) return '<span class="badge blue">🔒 تم ارتباطه بجهاز: ' + nm + '</span>';
+  return '<span class="badge red">🔓 غير مرتبط بعد (يرتبط بأول جهاز يدخل)</span>';
 }
 function unlockDevice(id) {
   const u = A.users.find(x => x.id === id); if (!u) return;
-  openModal('<h3 style="margin-top:0">🔓 فك قفل الجهاز: ' + esc(u.full_name) + '</h3>' +
-    '<p class="muted small" style="margin:0 0 12px">اختر طريقة فك القفل:</p><div class="btn-row" style="flex-direction:column;margin-top:0">' +
+  openModal('<h3 style="margin-top:0">🔓 قفل الجهاز: ' + esc(u.full_name) + '</h3>' +
+    '<div class="small" style="margin:0 0 12px">الحالة الحالية: ' + devBadge(u) + '</div>' +
+    '<div class="btn-row" style="flex-direction:column;margin-top:0">' +
     '<button class="btn block" onclick="doUnlock(\'' + id + '\',\'free\')">🔓 فك قفل شامل (مفتوح)</button>' +
-    '<div class="hint" style="margin:-4px 0 6px">يفرّغ ربط الجهاز، فيرتبط الطالب بأول جهاز يدخل منه بحرية.</div>' +
+    '<div class="hint" style="margin:-4px 0 6px">يحرّر الحساب كلياً: لا يرتبط بأي جهاز ويعمل على أي جهاز، ويبقى كذلك حتى تضغط «تفعيل قفل الجهاز 🔒».</div>' +
+    (u.lock_off ? '<button class="btn ok block" onclick="doUnlock(\'' + id + '\',\'lock\')">🔒 تفعيل قفل الجهاز</button><div class="hint" style="margin:-4px 0 6px">يعيد القفل: يرتبط الحساب بأول جهاز يدخل بعد الآن.</div>' : '') +
     '<button class="btn orange block" onclick="doUnlock(\'' + id + '\',\'transfer\')">📱 نقل لهاتف جديد لمرة واحدة (تلقائي)</button>' +
     '<div class="hint" style="margin:-4px 0 6px">يبقى الهاتف القديم يعمل حتى يدخل الطالب من هاتفه الجديد؛ عندها يُقفل الحساب على الجديد فوراً ويُخرَج القديم تلقائياً.</div>' +
     '<button class="btn ghost block" onclick="closeModal()">إلغاء</button></div>');
@@ -3326,7 +3331,8 @@ async function doUnlock(id, mode) {
   try {
     const d = await rpc('adm_unlock_device', Object.assign({ p_id: id, p_mode: mode }, adminCred()));
     acBump('users');
-    toast(d && d.mode === 'transfer' ? 'تم تفعيل وضع «جهاز جديد لمرة واحدة» ✅' : (d && d.mode === 'already_unlocked' ? 'الحساب غير مرتبط بجهاز أصلاً (مفتوح)' : 'تم فك القفل الشامل 🔓'), 'good');
+    const m = d && d.mode;
+    toast(m === 'transfer' ? 'تم تفعيل وضع «جهاز جديد لمرة واحدة» ✅' : (m === 'lock' ? 'تم تفعيل قفل الجهاز 🔒 — يرتبط الحساب بأول جهاز يدخل' : (m === 'already_unlocked' ? 'الحساب مفتوح بالكامل أصلاً' : 'تم فتح الحساب بالكامل 🔓 (مفتوح دائم)')), 'good');
     adminUsers();
   } catch (e) { dbErr(e, 'unlock device'); }
 }
@@ -4782,41 +4788,80 @@ function fmtPrice(p) {
 /* ===== قفل الجهاز (للطلاب فقط) ===== */
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, val) { try { localStorage.setItem(k, String(val)); } catch (e) {} }
-/* اسم جهاز مقروء وآمن (بدون إرسال User-Agent الخام) */
-function getDeviceName() {
-  try {
-    const ua = navigator.userAgent || '';
-    let n;
-    if (/iPhone/i.test(ua)) n = 'iPhone / iOS';
-    else if (/iPad/i.test(ua)) n = 'iPad / iOS';
-    else if (/Android/i.test(ua)) {
-      let b = 'Android';
-      if (/SM-[A-Z0-9]+|Samsung/i.test(ua)) b = 'Samsung Galaxy';
-      else if (/Pixel/i.test(ua)) b = 'Google Pixel';
-      else if (/Xiaomi|Redmi|POCO/i.test(ua)) b = 'Xiaomi';
-      else if (/HUAWEI|HONOR/i.test(ua)) b = 'Huawei / Honor';
-      else if (/OPPO|CPH\d+/i.test(ua)) b = 'OPPO';
-      else if (/vivo/i.test(ua)) b = 'vivo';
-      else if (/realme/i.test(ua)) b = 'realme';
-      else if (/OnePlus/i.test(ua)) b = 'OnePlus';
-      n = (b === 'Android') ? 'Android' : b + ' / Android';
-    }
-    else if (/Windows/i.test(ua)) n = 'Windows PC';
-    else if (/Macintosh|Mac OS X/i.test(ua)) n = 'Mac';
-    else if (/CrOS/i.test(ua)) n = 'Chromebook';
-    else if (/Linux/i.test(ua)) n = 'Linux PC';
-    else n = 'جهاز غير معروف';
-    return n.slice(0, 40);
-  } catch (e) { return 'جهاز غير معروف'; }
+/* v8.4: اسم وموديل الجهاز بدقة من userAgent / userAgentData (بدون إرسال User-Agent الخام) */
+const SAM_S = { '901': 'S22', '906': 'S22+', '908': 'S22 Ultra', '911': 'S23', '916': 'S23+', '918': 'S23 Ultra', '921': 'S24', '926': 'S24+', '928': 'S24 Ultra', '931': 'S25', '936': 'S25+', '938': 'S25 Ultra', '991': 'S21', '996': 'S21+', '998': 'S21 Ultra', '711': 'S23 FE', '721': 'S24 FE' };
+function samsungName(code) {
+  const c = String(code || '').toUpperCase(), m = /^SM-([A-Z])(\d{2,3})/.exec(c);
+  if (!m) return 'Samsung ' + c;
+  const L = m[1], d = m[2];
+  let nm = '';
+  if (L === 'A' || L === 'M' || L === 'F' && d.charAt(0) !== '9' && d.charAt(0) !== '7') nm = L + d.slice(0, 2);
+  else if (L === 'S') nm = SAM_S[d.slice(0, 3)] || '';
+  else if (L === 'F') nm = d.charAt(0) === '9' ? 'Z Fold' : 'Z Flip';
+  else if (L === 'N') nm = 'Note ' + d.slice(0, 2);
+  else if (L === 'G') nm = d.charAt(0) === '9' ? 'S' + (d.slice(0, 2) === '98' ? '20' : d.slice(0, 2) === '97' ? '10' : d.slice(0, 2) === '95' ? '8' : '') : 'G' + d.slice(0, 2);
+  return nm ? 'Samsung Galaxy ' + nm + ' (' + c + ')' : 'Samsung Galaxy (' + c + ')';
 }
-let _dnSent = '';
-function regDeviceName() {
+function androidName(model) {
+  let m = String(model || '').trim();
+  if (!m || m === 'K') return 'Android';
+  if (/^SM-/i.test(m)) return samsungName(m);
+  if (/^(Redmi|POCO|Mi |Xiaomi)/i.test(m)) return (/^Xiaomi/i.test(m) ? '' : /^Redmi|^POCO/i.test(m) ? '' : 'Xiaomi ') + m;
+  if (/^Pixel/i.test(m)) return 'Google ' + m;
+  if (/^CPH|^PH[A-Z]\d/i.test(m)) return 'OPPO ' + m;
+  if (/^RMX/i.test(m)) return 'realme ' + m;
+  if (/^V\d{4}|^vivo/i.test(m)) return /^vivo/i.test(m) ? m : 'vivo ' + m;
+  if (/^(LE|IN|KB|HD|NE|GM)\d{4}/i.test(m)) return 'OnePlus ' + m;
+  if (/^(ELS|ANA|ALA|NOH|LNA|JAD|MAR|CLT|VOG|LYA|EML|ELE|NAM|TET|DBY)-/i.test(m)) return 'Huawei ' + m;
+  if (/^(TECNO|Infinix|itel|HONOR|OnePlus|Nokia|Motorola|moto|LG|Sony|ASUS|Lenovo)/i.test(m)) return m;
+  return m;
+}
+function uaDeviceName(ua) {
+  ua = String(ua || '');
+  let m;
+  if ((m = /iPhone OS (\d+)(?:[_.](\d+))?/i.exec(ua))) return 'iPhone (iOS ' + m[1] + (m[2] ? '.' + m[2] : '') + ')';
+  if ((m = /CPU OS (\d+)(?:[_.](\d+))?/i.exec(ua)) && /iPad/i.test(ua)) return 'iPad (iPadOS ' + m[1] + (m[2] ? '.' + m[2] : '') + ')';
+  if (/iPhone/i.test(ua)) return 'iPhone (iOS)';
+  if (/iPad/i.test(ua)) return 'iPad (iPadOS)';
+  if (/Android/i.test(ua)) {
+    const mm = /Android\s[\d.]+;\s*([^;)]+?)(?:\sBuild\/|;|\))/.exec(ua);
+    return androidName(mm ? mm[1].replace(/\swv$/i, '') : '');
+  }
+  if (/Windows NT 10/i.test(ua)) return 'Windows 10/11 PC';
+  if (/Windows NT 6\.3/i.test(ua)) return 'Windows 8.1 PC';
+  if (/Windows NT 6\.1/i.test(ua)) return 'Windows 7 PC';
+  if (/Windows/i.test(ua)) return 'Windows PC';
+  if (/Macintosh|Mac OS X/i.test(ua)) return 'Mac (macOS)';
+  if (/CrOS/i.test(ua)) return 'Chromebook';
+  if (/Linux/i.test(ua)) return 'Linux PC';
+  return 'جهاز غير معروف';
+}
+function cleanDevName(n) { return String(n || '').replace(/[^A-Za-z0-9 ._()+\/\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'جهاز غير معروف'; }
+let _devFull = '';
+async function resolveDeviceName() {
+  if (_devFull) return _devFull;
+  let n = '';
+  try { n = uaDeviceName(navigator.userAgent); } catch (e) { n = 'جهاز غير معروف'; }
+  try {
+    const d = navigator.userAgentData;
+    if (d && d.getHighEntropyValues) {
+      const h = await d.getHighEntropyValues(['model', 'platformVersion', 'platform']);
+      if (h && h.platform === 'Android' && h.model) n = androidName(h.model);
+      else if (h && h.platform === 'Windows') { const maj = parseInt(String(h.platformVersion || '0'), 10); n = maj >= 13 ? 'Windows 11 PC' : (maj > 0 ? 'Windows 10 PC' : 'Windows 10/11 PC'); }
+    }
+  } catch (e) {}
+  _devFull = cleanDevName(n);
+  return _devFull;
+}
+function getDeviceName() { return _devFull || cleanDevName(uaDeviceName(navigator.userAgent)); }
+let _dnT = 0;
+async function regDeviceName() {
   try {
     if (S.role !== 'student' || !S.cred || !isOnline()) return;
-    const key = getDeviceToken() + '|' + getDeviceName() + '|' + S.cred.u;
-    if (_dnSent === key) return;
-    _dnSent = key;
-    srpc('stu_set_device_name', { p_name: getDeviceName() }).catch(() => { _dnSent = ''; });
+    const nm = await resolveDeviceName();
+    if (Date.now() - _dnT < 300000) return; // مرة كل 5 دقائق كحدّ أقصى
+    _dnT = Date.now();
+    srpc('stu_set_device_name', { p_name: nm }).catch(() => { _dnT = 0; });
   } catch (e) {}
 }
 function getDeviceToken() {
