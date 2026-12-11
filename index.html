@@ -356,6 +356,7 @@ body.solving #refreshBtn{display:none!important}
 .qopt:hover:not(:disabled){border-color:#7dd3fc;background:#f0f9ff}
 .qopt .qo-l{flex:none;width:28px;height:28px;border-radius:50%;background:#e0f2fe;color:#0369a1;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
 .qopt .qo-t{flex:1;min-width:0}
+sup{font-size:.72em;line-height:0;vertical-align:super}
 .qopt .qo-m{flex:none;font-weight:800;font-size:18px}
 .qopt:disabled{cursor:default}
 .qopt.right{border-color:#10b981;background:linear-gradient(135deg,#ecfdf5,#d1fae5);box-shadow:0 0 0 4px rgba(16,185,129,.16);color:#065f46}
@@ -920,7 +921,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.6.0';
+const APP_CODE_VERSION = '8.7.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -1082,6 +1083,28 @@ function esc(v) {
   return String(v === null || v === undefined ? '' : v)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+/* ===== v8.7: تنسيق الرموز الرياضية والأرقام الإنجليزية داخل النص العربي (RTL) ===== */
+function formatMathAndDir(raw) {
+  let s = esc(raw);
+  if (!s || s.length > 6000) return s;
+  const stash = [];
+  const keepL = h => { stash.push(h); return String.fromCharCode(0xE000 + stash.length - 1); }; // عناصر LTR تدخل في العزل
+  const keepN = h => { stash.push(h); return String.fromCharCode(0xF000 + stash.length - 1); }; // كيانات محايدة لا تُعزل
+  s = s.replace(/&(amp|quot|#39);/g, m => keepN(m));
+  s = s.replace(/&lt;/g, () => keepL('&lt;')).replace(/&gt;/g, () => keepL('&gt;'));
+  const mi = t => String(t).replace(/\s+/g, '').replace(/[-\u2013]/g, '\u2212').replace(/^\+/, '');
+  // صيغ علمية: 1.6×10^-6 أو 1.6 x 10^(-6) أو 10^-6
+  s = s.replace(/(?:([0-9\u0660-\u0669]+(?:[.,\u066B][0-9\u0660-\u0669]+)?)\s*(?:\u00D7|x|X|\*|\u00B7)\s*)?10\s*\^\s*\(?\s*([\u2212\u2013\-+]?\s*[0-9\u0660-\u0669]+)(?:\s*\))?/g,
+    (m, c, e) => keepL((c ? c + ' \u00D7 ' : '') + '10<sup>' + mi(e) + '</sup>'));
+  // أسس عامة: x^2 , m^-1
+  s = s.replace(/([A-Za-z0-9\u0660-\u0669]+(?:[.,][0-9]+)?)\s*\^\s*\(?\s*([\u2212\u2013\-+]?\s*[A-Za-z0-9\u0660-\u0669]+)(?:\s*\))?/g,
+    (m, b, e) => keepL(b + '<sup>' + mi(e) + '</sup>'));
+  const T = '(?:[\\uE000-\\uEFFF]|[\u2264\u2265\u00B1]|\u00B0[CF]?|[A-Za-z0-9\u0660-\u0669]+(?:[.,/:_\\-\u2212+*=\u00D7\u00F7][A-Za-z0-9\u0660-\u0669%\u00B0\u00B5\u03BC]+)*%?(?:\u00B0[CF]?)?)';
+  s = s.replace(new RegExp(T + '(?: ' + T + ')*', 'g'),
+    m => '<span dir="ltr" style="unicode-bidi: isolate; display: inline-block;">' + m + '</span>');
+  s = s.replace(/[\uE000-\uEFFF\uF000-\uF8FF]/g, c => { const k = c.charCodeAt(0); return stash[k >= 0xF000 ? k - 0xF000 : k - 0xE000] || ''; });
+  return s;
 }
 function toast(msg, type) {
   const t = $('toast');
@@ -2241,7 +2264,9 @@ async function renderPending() {
   let reqs; try { reqs = await srpc('stu_requests'); } catch (e) { if (!(e && e.code2)) dbErr(e); return; }
   const req = reqs && reqs[0];
   let body;
-  if (req && req.status === 'rejected') {
+  if (!req) {
+    body = '<h2>🗑️ انتهت مهلة الطلب</h2><p>حُذف طلبك تلقائياً لمرور 36 ساعة دون استكمال الدفع. يمكنك التواصل مع الإدارة أو تقديم طلب جديد.</p>';
+  } else if (req && req.status === 'rejected') {
     body = '<h2>❌ تم رفض الطلب</h2><p>تم رفض طلب التفعيل. تواصل مع الإدارة عبر واتساب لمعرفة السبب.</p>';
   } else {
     body = '<h2>⏳ طلبك قيد المراجعة</h2><p>حسابك بانتظار موافقة الإدارة بعد التأكد من الدفع. ستتمكن من الدخول فور تفعيله.</p>';
@@ -2430,7 +2455,7 @@ function quizExit(save) {
 
 let EXPL = [];
 function ex(t) { EXPL.push(t); return EXPL.length - 1; }
-function showExpl(t) { openModal('<div class="expl-box"><h3>💡 شرح الإجابة</h3><p style="white-space:pre-wrap;margin:0 0 12px">' + esc(t) + '</p><button class="btn block" onclick="closeModal()">فهمت</button></div>'); }
+function showExpl(t) { openModal('<div class="expl-box"><h3>💡 شرح الإجابة</h3><p style="white-space:pre-wrap;margin:0 0 12px">' + formatMathAndDir(t) + '</p><button class="btn block" onclick="closeModal()">فهمت</button></div>'); }
 function starsKey() { return 'quiz_stars_' + (S.user ? S.user.id : 'x'); }
 function getStars() { try { return JSON.parse(localStorage.getItem(starsKey()) || '[]'); } catch (e) { return []; } }
 function setStars(a) { try { localStorage.setItem(starsKey(), JSON.stringify(a)); } catch (e) {} }
@@ -2452,8 +2477,8 @@ function helpBtns(q) { return paraBtn(q) + bulbBtn(q); }
 function showPara(pi, qi) {
   const t = EXPL[pi], qt = EXPL[qi];
   openModal('<div class="para-card"><div class="para-head"><span class="pi">📖</span><span>الفقرة المرجعية</span></div>' +
-    (qt ? '<div class="para-q"><b>السؤال:</b> ' + esc(qt) + '</div>' : '') +
-    '<div class="para-body">' + esc(t) + '</div>' + (S.user ? wmHtml() : '') + '</div>' +
+    (qt ? '<div class="para-q"><b>السؤال:</b> ' + formatMathAndDir(qt) + '</div>' : '') +
+    '<div class="para-body">' + formatMathAndDir(t) + '</div>' + (S.user ? wmHtml() : '') + '</div>' +
     '<button class="btn block" style="margin-top:12px" onclick="closeModal()">إغلاق</button>');
 }
 // الإجابات الصحيحة: تدعم correct_indices (عدة إجابات صحيحة) مع الرجوع إلى correct_index
@@ -2466,12 +2491,12 @@ function corList(q) {
 }
 function isCor(q, j) { return j !== null && j !== undefined && corList(q).indexOf(Number(j)) >= 0; }
 function optsReview(q, ua) {
-  if ((q.type || 'mcq') === 'qa') return '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + esc(q.answer || '') + '</div></div>';
+  if ((q.type || 'mcq') === 'qa') return '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + formatMathAndDir(q.answer || '') + '</div></div>';
   const cl = corList(q), multi = cl.length > 1;
   return q.options.map((o, j) => {
     const c = cl.indexOf(j) >= 0;
     const cls = c ? 'right' : (j === ua ? 'wrong' : '');
-    return '<div class="opt ' + cls + '" style="cursor:default">' + esc(o) + (c ? (multi ? ' ✔ (إجابة صحيحة)' : ' ✔ (الإجابة الصحيحة)') : '') + (j === ua && !c ? ' ✖ (إجابتك)' : '') + '</div>';
+    return '<div class="opt ' + cls + '" style="cursor:default">' + formatMathAndDir(o) + (c ? (multi ? ' ✔ (إجابة صحيحة)' : ' ✔ (الإجابة الصحيحة)') : '') + (j === ua && !c ? ' ✖ (إجابتك)' : '') + '</div>';
   }).join('');
 }
 function starSubj(s) {
@@ -2496,7 +2521,7 @@ function subjStarsHtml(s, qs) {
   const list = f === 'all' ? all : all.filter(x => starQid(x) === String(f));
   if (!list.length) h += '<div class="card center muted">' + (all.length ? 'لا توجد أسئلة مميزة في هذا الاختبار.' : 'لم تميّز أي سؤال في هذه المادة بعد. اضغط ☆ بجانب أي سؤال أثناء الحل أو في المراجعة ليظهر هنا.') + '</div>';
   list.forEach(st => {
-    h += '<div class="card qz"><div class="small muted">' + esc(st.title) + '</div><div class="qrow"><div class="qtext">' + esc(st.q.question) + '</div><div class="qicons">' + helpBtns(st.q) +
+    h += '<div class="card qz"><div class="small muted">' + esc(st.title) + '</div><div class="qrow"><div class="qtext">' + formatMathAndDir(st.q.question) + '</div><div class="qicons">' + helpBtns(st.q) +
       '<button class="ico on" onclick="unstarK(\'' + esc(st.k) + '\')" aria-label="إزالة التمييز">★</button></div></div>' + wmHtml() + optsReview(st.q, null) + '</div>';
   });
   return h;
@@ -2527,9 +2552,9 @@ function renderQuiz(keepScroll) {
   let h = '<div class="qz2"><div class="qz2-top"><button class="qz2-exit" type="button" aria-label="خروج من الاختبار" onclick="exitQuiz()">خروج 🚪</button><span class="qz2-no">سؤال ' + (i + 1) + ' من ' + qs.length + '</span><span class="qz2-title">' + esc(Q.quiz.title) + '</span>' +
     '<span class="qz2-ok">✅ ' + quizCorrectCount(Q) + '</span></div>' +
     '<div class="qz2-bar"><i id="qBar" style="width:' + from + '%"></i></div>' +
-    '<div class="qz2-card"><div class="qrow"><div class="qtext">' + esc(cur.question) + '</div><div class="qicons">' + (showBulb ? helpBtns(cur) : '') + starBtn(i) + '</div></div>' + wmHtml();
+    '<div class="qz2-card"><div class="qrow"><div class="qtext">' + formatMathAndDir(cur.question) + '</div><div class="qicons">' + (showBulb ? helpBtns(cur) : '') + starBtn(i) + '</div></div>' + wmHtml();
   if (t === 'qa') {
-    h += Q.shown[i] ? '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + esc(cur.answer || '') + '</div></div>'
+    h += Q.shown[i] ? '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + formatMathAndDir(cur.answer || '') + '</div></div>'
       : '<button class="btn block ghost" onclick="showQA()">إظهار الجواب</button>';
   } else {
     const cl = corList(cur);
@@ -2540,12 +2565,12 @@ function renderQuiz(keepScroll) {
         else if (j === ans) { cls += ' wrong'; mark = '<span class="qo-m">✖</span>'; }
         else cls += ' dim';
       }
-      h += '<button class="' + cls + '"' + (locked ? ' disabled' : '') + ' onclick="pickAnswer(' + j + ')"><span class="qo-l">' + (LETTERS[j] || (j + 1)) + '</span><span class="qo-t">' + esc(o) + '</span>' + mark + '</button>';
+      h += '<button class="' + cls + '"' + (locked ? ' disabled' : '') + ' onclick="pickAnswer(' + j + ')"><span class="qo-l">' + (LETTERS[j] || (j + 1)) + '</span><span class="qo-t">' + formatMathAndDir(o) + '</span>' + mark + '</button>';
     });
     const fb = Q.msgs && Q.msgs[i];
     if (locked && fb) {
       h += '<div class="qfb ' + (fb.ok ? 'ok' : 'bad') + '">' + esc(fb.t) +
-        (fb.ok ? '' : '<small>' + (cl.length > 1 ? 'الإجابات الصحيحة: ' : 'الإجابة الصحيحة: ') + esc(cl.map(k => cur.options[k]).join(' / ')) + '</small>') + '</div>';
+        (fb.ok ? '' : '<small>' + (cl.length > 1 ? 'الإجابات الصحيحة: ' : 'الإجابة الصحيحة: ') + formatMathAndDir(cl.map(k => cur.options[k]).join(' / ')) + '</small>') + '</div>';
     }
   }
   h += '</div><div class="btn-row"><button class="btn ghost" ' + (i === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">السابق</button>' +
@@ -2614,7 +2639,7 @@ function renderQuizReview() {
   qs.forEach((q, i) => {
     const t = q.type || 'mcq', ua = Q.answers[i];
     const mark = t === 'qa' ? '' : (isCor(q, ua) ? ' ✅' : ' ❌');
-    h += '<div class="card qz"><div class="small muted">السؤال ' + (i + 1) + mark + '</div><div class="qrow"><div class="qtext">' + esc(q.question) + '</div><div class="qicons">' + helpBtns(q) + starBtn(i) + '</div></div>' + wmHtml() + optsReview(q, ua);
+    h += '<div class="card qz"><div class="small muted">السؤال ' + (i + 1) + mark + '</div><div class="qrow"><div class="qtext">' + formatMathAndDir(q.question) + '</div><div class="qicons">' + helpBtns(q) + starBtn(i) + '</div></div>' + wmHtml() + optsReview(q, ua);
     if (t !== 'qa' && ua === null) h += '<div class="small muted">لم تجب عن هذا السؤال</div>';
     h += '</div>';
   });
@@ -2842,7 +2867,10 @@ async function submitActivate() {
    ===================================================== */
 /* ---- ذاكرة المدير: وعود مخزّنة لكل جدول، تُجلب مرة واحدة عند الدخول وتُحدَّث فقط عند التعديل ---- */
 const ADMIN_FETCH = {
-  requests: async () => qres(await AF('semester_requests').select('*').eq('status', 'pending').order('created_at')),
+  requests: async () => {
+    try { await rpc('adm_cleanup_expired_requests', adminCred()); } catch (e) { console.error('cleanup36', e); }
+    return qres(await AF('semester_requests').select('*').eq('status', 'pending').order('created_at')).filter(r => !isExpiredReq(r));
+  },
   users: async () => {
     const list = qres(await AF('users').select('*').in('status', ['active', 'suspended']).order('created_at', { ascending: false }));
     const ex = {};
@@ -2966,7 +2994,8 @@ async function adminUsers() {
         scRow('المطلوب', esc(semLabel(r.year, r.semester))) +
         scRow('المبلغ الحالي', '<b>' + esc(reqPriceTxt(r)) + '</b>') +
         scRow('التاريخ', esc(fmtDate(r.created_at))) +
-        '<div class="btn-row sc-act"><button class="btn sm ok" onclick="approveReq(\'' + r.id + '\')">قبول ✅</button><button class="btn sm warn" onclick="approveReq(\'' + r.id + '\',true)">هدية 🎁</button><button class="btn sm danger" onclick="rejectReq(\'' + r.id + '\')">رفض</button></div></div>'
+        '<div class="btn-row sc-act"><button class="btn sm ok" onclick="approveReq(\'' + r.id + '\')">قبول ✅</button><button class="btn sm warn" onclick="approveReq(\'' + r.id + '\',true)">هدية 🎁</button><button class="btn sm" style="background:#7c3aed;color:#fff" onclick="openDiscountModal(\'' + r.id + '\')">قبول بخصم 🏷️</button><button class="btn sm danger" onclick="rejectReq(\'' + r.id + '\')">رفض</button></div>' +
+        '<div class="btn-row"><button class="btn sm wa block" onclick="remindPayWA(\'' + r.id + '\')">إرسال رسالة الدفع واتساب 📲</button></div></div>'
       ).join('') + '</div>';
     }
     html += '</div><div class="card"><h2>✅ المقبولون (<span id="acc_n">' + A.users.length + '</span>)</h2><div id="accBar"></div><div id="accList"></div></div>';
@@ -3001,7 +3030,7 @@ function renderAccBar() {
     chip('الكل', !F.sub, "setUF('sub','')") + chip('مدفوع 💰', F.sub === 'paid', "setUF('sub','paid')") + chip('هدية 🎁', F.sub === 'gift', "setUF('sub','gift')") + '</div>' +
     '<div class="frow"><span class="flab">📅 الفصل:</span>' + chip('الكل', !F.sem, "setUF('sem','')") +
     ACC_SEMS.map(x => chip(x[1], F.sem === x[0], "setUF('sem','" + x[0] + "')")).join('') + '</div>' +
-    '<input id="acc_q" class="input" placeholder="🔍 ابحث بالاسم الكامل للطالب..." value="' + esc(F.q) + '" oninput="A.uf.q=this.value;renderAccepted()"></div>';
+    '<input id="acc_q" class="input" placeholder="🔍 ابحث بالاسم الكامل أو اسم المستخدم (dent...) أو رقم الهاتف..." value="' + esc(F.q) + '" oninput="A.uf.q=this.value;renderAccepted()"></div>';
 }
 function renderAccepted() {
   const box = $('accList'); if (!box) return;
@@ -3011,7 +3040,7 @@ function renderAccepted() {
     if (F.sub === 'gift' && !isGiftUser(u)) return false;
     if (F.sub === 'paid' && !paidRecs(u).length) return false;
     if (F.sem) { const p = F.sem.split('-'); if (!hasSem(u, p[0], p[1])) return false; }
-    if (q && normAr(u.full_name).indexOf(q) < 0 && normAr(u.username).indexOf(q) < 0) return false;
+    if (q && normAr(u.full_name).indexOf(q) < 0 && normAr(u.username).indexOf(q) < 0 && normAr(u.phone).indexOf(q) < 0 && String(u.phone || '').replace(/\D/g, '').indexOf(toLatinDigits(F.q || '').replace(/\D/g, '') || '\u0000') < 0) return false;
     return true;
   });
   const n = $('acc_n'); if (n) n.textContent = list.length + (list.length !== A.users.length ? ' من ' + A.users.length : '');
@@ -3087,7 +3116,8 @@ function xlRows() {
     if (paid.length && gift.length) type = 'مدفوع 💰 + هدية 🎁';
     else if (paid.length) type = 'مدفوع 💰';
     else if (gift.length) type = 'هدية مجانية 🎁';
-    return { u: u, t: dt.t, date: dt.txt, subj: xlSubjects(u), total: total, type: type };
+    const dn = paid.filter(r => Number(r.discount_percent) > 0).map(r => 'خصم ' + r.discount_percent + '%').join(' + ');
+    return { u: u, t: dt.t, date: dt.txt, subj: xlSubjects(u), total: total, type: type, dnote: dn ? ' (' + dn + ')' : '' };
   });
   list.sort((a, b) => F.sort === 'asc' ? a.t - b.t : b.t - a.t);
   return list;
@@ -3130,7 +3160,7 @@ function xlRender() {
   rows.forEach((r, i) => {
     const u = r.u;
     const sub = r.subj.length ? r.subj.map(x => '<div><b>' + esc(x.sem) + '</b>' + (x.subjects.length ? ': ' + esc(x.subjects.join('، ')) : '') + '</div>').join('') : '<span class="muted">—</span>';
-    h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(u.full_name) + '</b></td><td dir="ltr">' + esc(u.username) + '</td><td dir="ltr">' + esc(u.password) + '</td><td dir="ltr">' + esc(u.phone || '-') + '</td><td>' + esc(u.institute || '') + '</td><td dir="ltr" style="white-space:nowrap">' + esc(r.date || '-') + '</td><td class="xl-sub">' + sub + '</td><td>' + esc(fmtMoney(r.total)) + '</td><td>' + esc(r.type) + '</td></tr>';
+    h += '<tr><td>' + (i + 1) + '</td><td><b>' + esc(u.full_name) + '</b></td><td dir="ltr">' + esc(u.username) + '</td><td dir="ltr">' + esc(u.password) + '</td><td dir="ltr">' + esc(u.phone || '-') + '</td><td>' + esc(u.institute || '') + '</td><td dir="ltr" style="white-space:nowrap">' + esc(r.date || '-') + '</td><td class="xl-sub">' + sub + '</td><td>' + esc(fmtMoney(r.total) + (r.dnote || '')) + '</td><td>' + esc(r.type) + '</td></tr>';
   });
   t.innerHTML = h + '</tbody>';
 }
@@ -3151,7 +3181,7 @@ function exportExcel() {
   rows.forEach((r, i) => {
     const u = r.u, bg = i % 2 ? 'background:#f1f5f9;' : 'background:#ffffff;';
     const sub = r.subj.map(x => esc(x.sem) + (x.subjects.length ? ': ' + esc(x.subjects.join('، ')) : '')).join('<br style="mso-data-placement:same-cell"/>');
-    h += '<tr><td ' + tdb(bg + 'text-align:center') + '>' + (i + 1) + '</td><td ' + tdb(bg + 'font-weight:bold') + '>' + esc(u.full_name) + '</td><td ' + tdb(bg) + '>' + esc(u.username) + '</td><td ' + tdb(bg) + '>' + esc(u.password) + '</td><td ' + tdb(bg) + '>' + esc(u.phone || '') + '</td><td ' + tdb(bg) + '>' + esc(u.institute || '') + '</td><td ' + tdb(bg) + '>' + esc(r.date) + '</td><td ' + tdb(bg + 'width:380px') + '>' + (sub || '—') + '</td><td ' + tdb(bg) + '>' + esc(fmtMoney(r.total)) + '</td><td ' + tdb(bg) + '>' + esc(r.type) + '</td></tr>';
+    h += '<tr><td ' + tdb(bg + 'text-align:center') + '>' + (i + 1) + '</td><td ' + tdb(bg + 'font-weight:bold') + '>' + esc(u.full_name) + '</td><td ' + tdb(bg) + '>' + esc(u.username) + '</td><td ' + tdb(bg) + '>' + esc(u.password) + '</td><td ' + tdb(bg) + '>' + esc(u.phone || '') + '</td><td ' + tdb(bg) + '>' + esc(u.institute || '') + '</td><td ' + tdb(bg) + '>' + esc(r.date) + '</td><td ' + tdb(bg + 'width:380px') + '>' + (sub || '—') + '</td><td ' + tdb(bg) + '>' + esc(fmtMoney(r.total) + (r.dnote || '')) + '</td><td ' + tdb(bg) + '>' + esc(r.type) + '</td></tr>';
   });
   h += '<tr><td colspan="10" style="background:#fef3c7;font-weight:bold;border:1px solid #000000;padding:8px;text-align:right">تاريخ الطباعة / التقرير: ' + esc(pd) + '</td></tr></table></body></html>';
   try {
@@ -3266,7 +3296,7 @@ function payCell(u) {
   if (!h.length) return '<span class="muted small">—</span>';
   return h.map(r => {
     const amt = r.is_gift ? 'هدية 🎁' : fmtMoney(r.amount);
-    return '<span class="paytag' + (r.kicked ? ' k' : '') + '">' + esc(semLabel(r.year, r.semester)) + ': <b>' + esc(amt) + '</b>' +
+    return '<span class="paytag' + (r.kicked ? ' k' : '') + '">' + esc(semLabel(r.year, r.semester)) + ': <b>' + esc(amt) + '</b>' + (!r.is_gift && Number(r.discount_percent) > 0 ? ' <span class="badge amber">خصم ' + esc(r.discount_percent) + '%</span>' : '') +
       (r.kicked ? ' (مطرود' + (r.refunded ? ' • خُصم من الأرباح' : '') + ')' : '') + '</span>';
   }).join('');
 }
@@ -3318,20 +3348,80 @@ async function toggleGroupInvited(id) {
   renderAccepted();
 }
 
+
+/* ===== v8.7: قبول بخصم + تذكير الدفع واتساب + تنظيف الطلبات المعلقة ===== */
+function reqPriceNum(r) {
+  const all = A.payments || [];
+  const pick = inst => all.find(x => x.institute === inst && Number(x.year) === Number(r.year) && Number(x.semester) === Number(r.semester) && parsePriceJS(x.subscription_price) > 0);
+  const ps = pick(r.institute) || pick(BOTH);
+  return ps ? parsePriceJS(ps.subscription_price) : 0;
+}
+function r2n(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+function openDiscountModal(id) {
+  const r = (A.requests || []).find(x => String(x.id) === String(id)); if (!r) return;
+  const orig = reqPriceNum(r);
+  if (!(orig > 0)) return toast('لم يُحدَّد مبلغ اشتراك لهذا الفصل — حدده من تبويب «الدفع» أولاً', 'bad');
+  A.dsc = { id: id, orig: orig };
+  openModal('<div class="center"><div style="font-size:42px">🏷️</div><h3 style="margin:6px 0 4px">قبول بخصم</h3>' +
+    '<div class="small muted" style="margin-bottom:10px">' + esc(r.full_name) + ' — ' + esc(semLabel(r.year, r.semester)) + '</div></div>' +
+    '<label>نسبة الخصم المئوية %</label><input id="dsc_pct" class="input" dir="ltr" inputmode="decimal" placeholder="مثال: 50" oninput="dscCalc()">' +
+    '<div class="scard" style="margin:10px 0"><div class="sc-row"><span class="sc-l">المبلغ الأصلي</span><b id="dsc_orig">' + esc(fmtMoney(orig)) + '</b></div>' +
+    '<div class="sc-row"><span class="sc-l">قيمة الخصم</span><b id="dsc_amt">—</b></div>' +
+    '<div class="sc-row"><span class="sc-l">المبلغ الصافي بعد الخصم</span><b id="dsc_net" style="color:#16a34a">—</b></div></div>' +
+    '<div id="dsc_err"></div><div class="btn-row"><button class="btn ok" style="flex:1" onclick="dscConfirm()">تأكيد القبول ✅</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+  setTimeout(() => { const e = $('dsc_pct'); if (e) e.focus(); }, 60);
+}
+function dscPct() {
+  const p = parsePriceJS(toLatinDigits(($('dsc_pct') || {}).value || '').replace('%', ''));
+  return p;
+}
+function dscCalc() {
+  const o = A.dsc.orig, p = dscPct();
+  const ok = p > 0 && p < 100;
+  const net = r2n(o * (100 - p) / 100);
+  $('dsc_amt').textContent = ok ? fmtMoney(r2n(o - net)) : '—';
+  $('dsc_net').textContent = ok ? fmtMoney(net) + ' (خصم ' + p + '%)' : '—';
+}
+function dscConfirm() {
+  const p = dscPct();
+  if (!(p > 0 && p < 100)) return errBox('dsc_err', 'اكتب نسبة خصم بين 1 و 99 (للقبول المجاني استخدم زر «هدية 🎁»)');
+  const id = A.dsc.id; closeModal(); approveReq(id, false, p);
+}
+function remindPayWA(id) {
+  const r = (A.requests || []).find(x => String(x.id) === String(id)); if (!r) return;
+  const phone = A.reqPhone ? A.reqPhone[r.user_id] : '';
+  if (!phone) return toast('لا يوجد رقم هاتف لهذا الطالب (أو لم يُحمَّل بعد)', 'bad');
+  const msg = 'عزيزي ' + (r.full_name || '') + ' 🦷\n' +
+    'عذراً .. لم يتم قبولك في منصة الاختبارات نظراً لعدم تسديدك رسم الاشتراك المقدر ب 380 ل.س.ج\n' +
+    'يرجى تسديد المبلغ ليتم قبولك بالمنصة - سيبقى الطلب قيد المراجعة 36 ساعة ويحذف في حال عدم استكمال إجراءات الدفع\n\n' +
+    'تاريخ و توقيت التسجيل : ' + fmtDate(r.created_at) + '\n\n' +
+    '_ للتواصل مع الإدارة : 0935706565\n' +
+    '_ رابط المنصة :\nhttps://khalilalsyed9-coder.github.io/laith-dt/\n\n' +
+    '_ باركود الدفع في الاسفل\n\n' +
+    'ندعو الله بالتوفيق للجميع 🌹';
+  if (!window.open(waLink(phone, msg), '_blank')) toast('المتصفح منع فتح واتساب — اسمح بالنوافذ المنبثقة', 'bad');
+}
+// حذف الطلبات المعلقة التي تجاوزت 36 ساعة (معاملة كمرفوضة/محذوفة)
+const PENDING_TTL_MS = 36 * 3600 * 1000;
+function isExpiredReq(r) { const t = new Date(r && r.created_at).getTime(); return !isNaN(t) && Date.now() - t > PENDING_TTL_MS; }
+
 /* ---- قبول طلب / هدية (يفتح واتساب بدعوة الجروب ويحدّث الحالة) ---- */
-async function approveReq(id, gift) {
+async function approveReq(id, gift, discount) {
+  discount = Number(discount) || 0;
   if (gift && !confirm('تفعيل هذا الفصل للطالب كهدية مجانية؟ لن يُضاف أي مبلغ لأرباح المنصة.')) return;
   const r = (A.requests || []).find(x => String(x.id) === String(id));
   const phone = r && A.reqPhone ? A.reqPhone[r.user_id] : '';
   let w = null;
   if (phone) { try { w = window.open('about:blank', '_blank'); } catch (e) { w = null; } } // يُفتح فوراً مع نقرة المدير لتجنب حظر النوافذ
   try {
-    const d = await rpc('adm_approve_request_v2', Object.assign({ p_req: id, p_gift: !!gift }, adminCred()));
+    const d = discount > 0
+      ? await rpc('adm_approve_request_v3', Object.assign({ p_req: String(id), p_discount: discount }, adminCred()))
+      : await rpc('adm_approve_request_v2', Object.assign({ p_req: id, p_gift: !!gift }, adminCred()));
     bumpVersion();
     if (d && d.status === 'user_missing') { if (w) { try { w.close(); } catch (e) {} } toast('الطالب غير موجود (ربما حُذف) — تم رفض الطلب', 'bad'); }
     else {
       const p = d && d.payment;
-      toast(p && p.is_gift ? 'تم تفعيل الفصل هدية 🎁' : (p && Number(p.amount) > 0 ? 'تم قبول الطلب — سُجّل المبلغ: ' + fmtMoney(p.amount) : 'تم قبول الطلب'), 'good');
+      toast(p && p.is_gift ? 'تم تفعيل الفصل هدية 🎁' : (p && Number(p.amount) > 0 ? 'تم قبول الطلب — سُجّل المبلغ: ' + fmtMoney(p.amount) + (discount > 0 ? ' (خصم ' + discount + '%)' : '') : 'تم قبول الطلب'), 'good');
       if (r && phone && w) {
         try { w.location.href = groupUrl(phone, r.full_name); } catch (e) { window.open(groupUrl(phone, r.full_name), '_blank'); }
         await setGroupInvited(r.user_id, true);
@@ -4255,8 +4345,8 @@ async function adminDrafts() {
       g.forEach((d, i) => {
         const q = d.question || {}; if (!Array.isArray(q.options)) q.options = [];
         html += '<div class="qb' + (SEL.d.on && SEL.d.set.has(String(d.id)) ? ' picked' : '') + '" data-qn="' + (draftOrder(d) || (i + 1)) + '"' + (SEL.d.on ? ' data-sk="' + esc(String(d.id)) + '"' : '') + '><div class="qh"><span>' + selBox('d', d.id) + 'سؤال ' + (draftOrder(d) || (i + 1)) + ' <span class="badge blue">' + (q.type === 'tf' ? 'صح/خطأ' : 'MCQ') + '</span></span></div>' +
-          '<div style="font-weight:700;margin-bottom:6px">' + esc(q.question) + '</div>' + optsReview(q, null) +
-          (q.explanation ? '<div class="small muted" style="margin:6px 0">💡 ' + esc(q.explanation) + '</div>' : '') +
+          '<div style="font-weight:700;margin-bottom:6px">' + formatMathAndDir(q.question) + '</div>' + optsReview(q, null) +
+          (q.explanation ? '<div class="small muted" style="margin:6px 0">💡 ' + formatMathAndDir(q.explanation) + '</div>' : '') +
           (String(q.paragraph || '').trim() ? '<div class="btn-row" style="margin:6px 0 0"><button class="pbtn" onclick="showPara(' + ex(String(q.paragraph).trim()) + ',' + ex(String(q.question || '')) + ')">الفقرة 📖 (معاينة)</button></div>' : '') +
           '<div class="btn-row" style="margin:6px 0 0"><button class="btn sm ghost" onclick="editDraft(\'' + d.id + '\')">تعديل السؤال ✏️</button>' +
           '<button class="btn sm slate" onclick="openMove(\'d\',\'' + d.id + '\')">نقل السؤال ↗️</button>' +
