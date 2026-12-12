@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "8.6.0";
+const SITE_BUILD_VERSION = "8.8.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -24,7 +24,7 @@ const SITE_BUILD_VERSION = "8.6.0";
   } catch (e) {}
 })();
 </script>
-<title>منصة اختبارات مع د. ليث السيد</title>
+<title>منصة اختبارات ليث السيد</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -787,6 +787,10 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .inst-add{margin-top:14px;padding:12px;border:1px dashed var(--line);border-radius:16px}
 .logo-box .input{width:100%}
 @media (prefers-color-scheme: dark){.sug-card{background:rgba(234,179,8,.1);border-color:rgba(234,179,8,.3)}.sug-who{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.3)}.badge.sug-guest{background:#374151;color:#e5e7eb}.badge.sug-stu{background:rgba(34,197,94,.2);color:#bbf7d0}}
+.wait{display:inline-block;font-weight:800;color:#b45309;font-size:12.5px}
+nav.bottom button{position:relative}
+nav.bottom button.fresh{color:#b45309;border-radius:12px;animation:glow 1.3s infinite}
+nav.bottom button.fresh::before{content:"🔴 جديد";position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#dc2626;color:#fff;border-radius:99px;padding:0 6px;font-size:9px;white-space:nowrap}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -878,7 +882,7 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
         <path d="M24 20c1-3 4-4 6-3" stroke="#132a4a" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35"/>
       </svg>
       <div>
-        <h1>منصة اختبارات مع د. ليث السيد</h1>
+        <h1>منصة اختبارات ليث السيد</h1>
         <small>طلاب تعويضات الأسنان</small>
       </div>
     </div>
@@ -892,7 +896,7 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
     <a class="tl wa" id="tlWa" href="https://wa.me/963935706565" target="_blank" rel="noopener" onclick="this.href=contactWaHref()"><span class="ti">💬</span><span class="tt-f">واتساب الإدارة</span><span class="tt-s">الإدارة</span></a>
     <a class="tl chan" href="https://chat.whatsapp.com/BUDP0aKhk5M6Wa25lrNnAg?s=cl&p=a&iam=2" target="_blank" rel="noopener"><span class="ti">👥</span><span class="tt-f">جروب المنصة الرسمي</span><span class="tt-s">الجروب</span></a>
     <a class="tl sculpt" href="https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R" target="_blank" rel="noopener"><span class="ti">🦷</span><span class="tt-f">قناة النحت</span><span class="tt-s">النحت</span></a>
-    <a class="tl insta" href="https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==" target="_blank" rel="noopener"><span class="ti">📸</span><span class="tt-f">إنستغرام د. ليث</span><span class="tt-s">إنستغرام</span></a>
+    <a class="tl insta" href="https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==" target="_blank" rel="noopener"><span class="ti">📸</span><span class="tt-f">إنستغرام ليث</span><span class="tt-s">إنستغرام</span></a>
   </div>
 </header>
 
@@ -921,7 +925,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.7.0';
+const APP_CODE_VERSION = '8.8.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -1770,6 +1774,8 @@ async function syncAll() {
     await pull('courses', FETCH.courses, ['image_urls']);
     await pull('ads', FETCH.ads, ['images']);
     await pull('payment_wa', FETCH.wa);
+    paintNav();
+    if ((S.tab === 'ads' || S.tab === 'courses') && !S.quiz) markSeen(S.tab);
     if (obGet().length === 0) {
       try { resSet(await srpc('stu_results') || []); } catch (e) { if (isNetErr(e)) throw e; }
     }
@@ -2285,7 +2291,9 @@ function renderStudent() {
     ['courses', '🎓', 'الدورات'], ['ads', '📢', 'الإعلانات'], ['contact', '📱', 'التواصل'], ['activate', '🔓', 'تفعيل فصل']
   ];
   const bn = $('bottomNav');
-  bn.innerHTML = nav.map(n => '<button class="' + (S.tab === n[0] ? 'active' : '') + '" onclick="studentTab(\'' + n[0] + '\')"><span class="ic">' + n[1] + '</span>' + n[2] + '</button>').join('');
+  bn.innerHTML = nav.map(n => '<button data-tab="' + n[0] + '" class="' + (S.tab === n[0] ? 'active' : '') + '" onclick="studentTab(\'' + n[0] + '\')"><span class="ic">' + n[1] + '</span><span class="lb">' + n[2] + '</span></button>').join('');
+  paintNav();
+  if (APP_CACHE.student.ads === undefined || APP_CACHE.student.courses === undefined) softSync();
   bn.classList.remove('hidden');
   S.quiz = null; document.body.classList.remove('solving');
   if (S.tab === 'quizzes') return studentQuizzes();
@@ -2296,6 +2304,23 @@ function renderStudent() {
   if (S.tab === 'contact') return studentContact();
   if (S.tab === 'activate') return studentActivate();
 }
+/* ===== v8.8: عدّاد وتنبيه الإعلانات والدورات ===== */
+const NAV_NEW = { ads: 'الإعلانات', courses: 'الدورات' };
+function navItems(k) {
+  const d = APP_CACHE.student[k]; if (!Array.isArray(d)) return null;
+  return k === 'courses' ? d.filter(c => (!c.year || !c.semester || hasSem(S.user, c.year, c.semester)) && instOk(c)) : d;
+}
+function paintNav() {
+  if (S.role !== 'student' || !S.user) return;
+  Object.keys(NAV_NEW).forEach(k => {
+    const b = document.querySelector('#bottomNav button[data-tab="' + k + '"]'), list = navItems(k);
+    if (!b || !list) return;
+    const seen = offGet('seen_' + k, []).map(String);
+    b.querySelector('.lb').textContent = NAV_NEW[k] + ' (' + list.length + ')';
+    b.classList.toggle('fresh', list.some(x => seen.indexOf(String(x.id)) < 0));
+  });
+}
+function markSeen(k) { const list = navItems(k); if (list) offSet('seen_' + k, list.map(x => String(x.id))); paintNav(); }
 function studentTab(t) { S.tab = t; renderStudent(); softSync(); }
 
 function studentHeaderCard() {
@@ -2732,6 +2757,7 @@ async function studentCourses() {
     });
     if (list.length) html += '</div>';
     setApp(html);
+    if (S.tab === 'courses') markSeen('courses');
   } catch (e) { viewErr(e, 'courses'); }
 }
 // معرض صور احترافي (نوط ودورات): سحب بالإصبع + أزرار تنقل + مصغرات + تكبير بملء الشاشة
@@ -2791,6 +2817,7 @@ async function studentAds() {
       html += '</div>';
     }
     setApp(html);
+    if (S.tab === 'ads') markSeen('ads');
   } catch (e) { viewErr(e, 'ads'); }
 }
 function openAd(id) { const a = (S.cache.ads || []).find(x => String(x.id) === String(id)); if (a) showAdSheet(a); }
@@ -2993,7 +3020,7 @@ async function adminUsers() {
         scRow('المعهد', esc(r.institute)) +
         scRow('المطلوب', esc(semLabel(r.year, r.semester))) +
         scRow('المبلغ الحالي', '<b>' + esc(reqPriceTxt(r)) + '</b>') +
-        scRow('التاريخ', esc(fmtDate(r.created_at))) +
+        scRow('التاريخ', esc(fmtDate(r.created_at)) + ' <span class="wait" data-at="' + esc(r.created_at) + '">' + waitTxt(r.created_at) + '</span>') +
         '<div class="btn-row sc-act"><button class="btn sm ok" onclick="approveReq(\'' + r.id + '\')">قبول ✅</button><button class="btn sm warn" onclick="approveReq(\'' + r.id + '\',true)">هدية 🎁</button><button class="btn sm" style="background:#7c3aed;color:#fff" onclick="openDiscountModal(\'' + r.id + '\')">قبول بخصم 🏷️</button><button class="btn sm danger" onclick="rejectReq(\'' + r.id + '\')">رفض</button></div>' +
         '<div class="btn-row"><button class="btn sm wa block" onclick="remindPayWA(\'' + r.id + '\')">إرسال رسالة الدفع واتساب 📲</button></div></div>'
       ).join('') + '</div>';
@@ -3018,7 +3045,9 @@ function normAr(t) {
 }
 function giftRecs(u) { const h = Array.isArray(u && u.payment_history) ? u.payment_history : []; return h.filter(r => r && r.is_gift && !r.kicked); }
 function isGiftUser(u) { return giftRecs(u).length > 0; }
-function paidRecs(u) { const h = Array.isArray(u && u.payment_history) ? u.payment_history : []; return h.filter(r => r && !r.is_gift && !r.kicked); }
+function paidRecs(u) { const h = Array.isArray(u && u.payment_history) ? u.payment_history : []; return h.filter(r => r && !r.is_gift && !r.unpaid && !r.kicked); }
+function unpaidRecs(u) { const h = Array.isArray(u && u.payment_history) ? u.payment_history : []; return h.filter(r => r && r.unpaid && !r.kicked); }
+function discRecs(u) { return paidRecs(u).filter(r => Number(r.discount_percent) > 0); }
 function setUF(k, val) { A.uf[k] = val; renderAccBar(); renderAccepted(); }
 function renderAccBar() {
   const bar = $('accBar'); if (!bar) return;
@@ -3027,7 +3056,7 @@ function renderAccBar() {
   bar.innerHTML = '<div class="filters"><div class="frow"><span class="flab">🏫 المعهد:</span>' +
     chip('الكل', !F.inst, "setUF('inst','')") + INSTITUTES.map((i, k) => chip(esc(instShort(i)), F.inst === String(k), "setUF('inst','" + k + "')")).join('') + '</div>' +
     '<div class="frow"><span class="flab">💳 نوع الاشتراك:</span>' +
-    chip('الكل', !F.sub, "setUF('sub','')") + chip('مدفوع 💰', F.sub === 'paid', "setUF('sub','paid')") + chip('هدية 🎁', F.sub === 'gift', "setUF('sub','gift')") + '</div>' +
+    chip('الكل', !F.sub, "setUF('sub','')") + chip('مدفوع 💰', F.sub === 'paid', "setUF('sub','paid')") + chip('هدية 🎁', F.sub === 'gift', "setUF('sub','gift')") + chip('خصم 🏷️', F.sub === 'disc', "setUF('sub','disc')") + chip('ما زال لم يدفع ⏳', F.sub === 'unpaid', "setUF('sub','unpaid')") + '</div>' +
     '<div class="frow"><span class="flab">📅 الفصل:</span>' + chip('الكل', !F.sem, "setUF('sem','')") +
     ACC_SEMS.map(x => chip(x[1], F.sem === x[0], "setUF('sem','" + x[0] + "')")).join('') + '</div>' +
     '<input id="acc_q" class="input" placeholder="🔍 ابحث بالاسم الكامل أو اسم المستخدم (dent...) أو رقم الهاتف..." value="' + esc(F.q) + '" oninput="A.uf.q=this.value;renderAccepted()"></div>';
@@ -3039,6 +3068,8 @@ function renderAccepted() {
     if (F.inst !== '' && u.institute !== INSTITUTES[Number(F.inst)]) return false;
     if (F.sub === 'gift' && !isGiftUser(u)) return false;
     if (F.sub === 'paid' && !paidRecs(u).length) return false;
+    if (F.sub === 'disc' && !discRecs(u).length) return false;
+    if (F.sub === 'unpaid' && !unpaidRecs(u).length) return false;
     if (F.sem) { const p = F.sem.split('-'); if (!hasSem(u, p[0], p[1])) return false; }
     if (q && normAr(u.full_name).indexOf(q) < 0 && normAr(u.username).indexOf(q) < 0 && normAr(u.phone).indexOf(q) < 0 && String(u.phone || '').replace(/\D/g, '').indexOf(toLatinDigits(F.q || '').replace(/\D/g, '') || '\u0000') < 0) return false;
     return true;
@@ -3060,7 +3091,7 @@ function renderAccepted() {
       '<span class="badge green">✅ تمت دعوته / إضافته للجروب</span><button class="btn sm ghost" onclick="resendGroupInvite(\'' + u.id + '\')">إعادة إرسال الرابط 🔁</button><button class="btn sm ghost" onclick="toggleGroupInvited(\'' + u.id + '\')">تبديل الحالة ⇄</button>' :
       '<span class="badge orange">⏳ ما زال بانتظار دعوة الجروب</span><button class="btn sm wa" onclick="sendGroupInvite(\'' + u.id + '\')">إرسال دعوة الجروب 📲</button><button class="btn sm ghost" onclick="toggleGroupInvited(\'' + u.id + '\')">تأكيد يدوي ✔️</button>') + '</div></div>' +
     '<div class="small">' + devBadge(u) + '</div>' +
-    '<div class="btn-row sc-act"><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
+    '<div class="btn-row sc-act"><button class="btn sm" onclick="openPayEdit(\'' + u.id + '\')">تعديل حالة الدفع 💳</button><button class="btn sm ghost" onclick="changeStudentPass(\'' + u.id + '\')">تغيير كلمة المرور</button>' +
     '<button class="btn sm ghost" onclick="unlockDevice(\'' + u.id + '\')">فك قفل الجهاز 🔓</button>' +
     (u.lock_off ? '<button class="btn sm ok" onclick="doUnlock(\'' + u.id + '\',\'lock\')">تفعيل قفل الجهاز 🔒</button>' : '') +
     '<button class="btn sm orange" onclick="resetStudentData(\'' + u.id + '\')">تصفير بياناته</button>' +
@@ -3107,6 +3138,8 @@ function xlRows() {
     if (F.inst !== '' && u.institute !== INSTITUTES[Number(F.inst)]) return false;
     if (F.sub === 'gift' && !isGiftUser(u)) return false;
     if (F.sub === 'paid' && !paidRecs(u).length) return false;
+    if (F.sub === 'disc' && !discRecs(u).length) return false;
+    if (F.sub === 'unpaid' && !unpaidRecs(u).length) return false;
     if (q && normAr(u.full_name).indexOf(q) < 0 && normAr(u.username).indexOf(q) < 0 && normAr(u.phone).indexOf(q) < 0) return false;
     return true;
   }).map(u => {
@@ -3116,6 +3149,7 @@ function xlRows() {
     if (paid.length && gift.length) type = 'مدفوع 💰 + هدية 🎁';
     else if (paid.length) type = 'مدفوع 💰';
     else if (gift.length) type = 'هدية مجانية 🎁';
+    if (unpaidRecs(u).length) type = (type === '—' ? '' : type + ' + ') + 'ما زال لم يدفع ⏳';
     const dn = paid.filter(r => Number(r.discount_percent) > 0).map(r => 'خصم ' + r.discount_percent + '%').join(' + ');
     return { u: u, t: dt.t, date: dt.txt, subj: xlSubjects(u), total: total, type: type, dnote: dn ? ' (' + dn + ')' : '' };
   });
@@ -3146,7 +3180,7 @@ function xlBar() {
   bar.innerHTML = '<div class="filters"><div class="frow"><span class="flab">🏫 المعهد:</span>' +
     chip('الكل', !F.inst, "setXL('inst','')") + INSTITUTES.map((i, k) => chip(esc(instShort(i)), F.inst === String(k), "setXL('inst','" + k + "')")).join('') + '</div>' +
     '<div class="frow"><span class="flab">💳 نوع الاشتراك:</span>' +
-    chip('الكل', !F.sub, "setXL('sub','')") + chip('مدفوع 💰', F.sub === 'paid', "setXL('sub','paid')") + chip('هدية 🎁', F.sub === 'gift', "setXL('sub','gift')") + '</div>' +
+    chip('الكل', !F.sub, "setXL('sub','')") + chip('مدفوع 💰', F.sub === 'paid', "setXL('sub','paid')") + chip('هدية 🎁', F.sub === 'gift', "setXL('sub','gift')") + chip('خصم 🏷️', F.sub === 'disc', "setXL('sub','disc')") + chip('ما زال لم يدفع ⏳', F.sub === 'unpaid', "setXL('sub','unpaid')") + '</div>' +
     '<div class="frow"><span class="flab">↕️ الترتيب حسب التاريخ:</span>' +
     chip('الأحدث أولاً', F.sort === 'desc', "setXL('sort','desc')") + chip('الأقدم أولاً', F.sort === 'asc', "setXL('sort','asc')") + '</div>' +
     '<input class="input" placeholder="🔍 ابحث بالاسم أو اسم المستخدم أو الهاتف..." value="' + esc(F.q) + '" oninput="A.xl.q=this.value;xlRender()"></div>';
@@ -3175,7 +3209,7 @@ function exportExcel() {
   let h = '\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40" dir="rtl"><head><meta charset="UTF-8">' +
     '<!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>سجل الطلاب</x:Name><x:WorksheetOptions><x:DisplayRightToLeft/><x:DisplayGridlines/></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->' +
     '<style>table{border-collapse:collapse;direction:rtl;font-family:Cairo,Tahoma,Arial,sans-serif}td,th{mso-number-format:"\\@"}</style></head><body dir="rtl"><table dir="rtl" border="1">' +
-    '<tr><td colspan="10" style="background:#0284c7;color:#ffffff;font-weight:bold;font-size:15pt;text-align:center;border:1px solid #000000">سجل الطلاب المقبولين — منصة اختبارات د. ليث السيد</td></tr>' +
+    '<tr><td colspan="10" style="background:#0284c7;color:#ffffff;font-weight:bold;font-size:15pt;text-align:center;border:1px solid #000000">سجل الطلاب المقبولين — منصة اختبارات ليث السيد</td></tr>' +
     '<tr><td colspan="10" style="background:#fef3c7;font-weight:bold;border:1px solid #000000;padding:8px;text-align:right">تاريخ الطباعة / التقرير: ' + esc(pd) + '</td></tr>' +
     '<tr><th ' + th + '>#</th><th ' + th + '>الاسم الكامل</th><th ' + th + '>اسم المستخدم</th><th ' + th + '>كلمة المرور</th><th ' + th + '>رقم الهاتف (واتساب)</th><th ' + th + '>المعهد</th><th ' + th + '>تاريخ الاشتراك / القبول</th><th ' + th + '>بماذا مشترك</th><th ' + th + '>المبلغ المدفوع</th><th ' + th + '>نوع الاشتراك</th></tr>';
   rows.forEach((r, i) => {
@@ -3295,7 +3329,7 @@ function payCell(u) {
   const h = Array.isArray(u.payment_history) ? u.payment_history : [];
   if (!h.length) return '<span class="muted small">—</span>';
   return h.map(r => {
-    const amt = r.is_gift ? 'هدية 🎁' : fmtMoney(r.amount);
+    const amt = r.unpaid ? 'ما زال لم يدفع ⏳' : (r.is_gift ? 'هدية 🎁' : fmtMoney(r.amount));
     return '<span class="paytag' + (r.kicked ? ' k' : '') + '">' + esc(semLabel(r.year, r.semester)) + ': <b>' + esc(amt) + '</b>' + (!r.is_gift && Number(r.discount_percent) > 0 ? ' <span class="badge amber">خصم ' + esc(r.discount_percent) + '%</span>' : '') +
       (r.kicked ? ' (مطرود' + (r.refunded ? ' • خُصم من الأرباح' : '') + ')' : '') + '</span>';
   }).join('');
@@ -3319,9 +3353,59 @@ function finAsk(title, amt, cb) {
 }
 function finDo(deduct) { const cb = FIN.cb; FIN.cb = null; closeModal(); if (cb) cb(deduct); }
 
+/* ===== v8.8: مدة الانتظار + تعديل حالة الدفع ===== */
+function arUnit(n, one, two, few, many) { return n === 1 ? one : n === 2 ? two : n + ' ' + (n <= 10 ? few : many); }
+function waitTxt(at) {
+  const t = new Date(at).getTime(); if (isNaN(t)) return '';
+  const m = Math.max(0, Math.floor((Date.now() - t) / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mm = m % 60;
+  const D = x => arUnit(x, 'يوم', 'يومين', 'أيام', 'يوماً'), H = x => arUnit(x, 'ساعة', 'ساعتين', 'ساعات', 'ساعة'), M = x => arUnit(x, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة');
+  const p = d ? [D(d), h ? H(h) : ''] : h ? [H(h), mm ? M(mm) : ''] : [m ? M(mm) : 'أقل من دقيقة'];
+  return '(منذ ' + p.filter(Boolean).join(' و ') + ')';
+}
+setInterval(() => { document.querySelectorAll('.wait[data-at]').forEach(e => { e.textContent = waitTxt(e.getAttribute('data-at')); }); }, 60000);
+
+function openPayEdit(id) {
+  const u = A.users.find(x => String(x.id) === String(id)); if (!u) return;
+  const l = unlockedList(u); if (!l.length) return toast('لا يوجد فصل مفعّل لهذا الطالب', 'bad');
+  openModal('<h3>💳 تعديل حالة الدفع</h3><p class="small muted">' + esc(u.full_name) + '</p>' +
+    '<label>الفصل</label><select id="pe_sem" class="input" onchange="payEditLoad(\'' + u.id + '\')">' + l.map(x => '<option value="' + Number(x.year) + '-' + Number(x.semester) + '">' + esc(semLabel(x.year, x.semester)) + '</option>').join('') + '</select>' +
+    '<label>الحالة</label><select id="pe_st" class="input" onchange="payEditCalc()"><option value="paid">مدفوع بالكامل 💰</option><option value="discount">مدفوع بخصم 🏷️</option><option value="gift">هدية مجانية 🎁</option><option value="unpaid">ما زال لم يدفع ⏳</option></select>' +
+    '<label>رسم المعهد (ل.س جديدة)</label><input id="pe_price" class="input" dir="ltr" inputmode="decimal" oninput="payEditCalc()">' +
+    '<div id="pe_dbox"><label>نسبة الخصم %</label><input id="pe_pct" class="input" dir="ltr" inputmode="decimal" oninput="payEditCalc()"></div>' +
+    '<p class="center"><b>المحتسب في الأرباح: <span id="pe_net"></span></b></p><div id="pe_err"></div>' +
+    '<div class="btn-row"><button class="btn ok" style="flex:1" id="pe_go" onclick="payEditSave(\'' + u.id + '\')">حفظ التعديل ✅</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+  payEditLoad(u.id);
+}
+function payEditLoad(id) {
+  const u = A.users.find(x => String(x.id) === String(id)); if (!u) return;
+  const p = v('pe_sem').split('-'), r = activePay(u, p[0], p[1]);
+  $('pe_st').value = !r ? 'unpaid' : r.unpaid ? 'unpaid' : r.is_gift ? 'gift' : Number(r.discount_percent) > 0 ? 'discount' : 'paid';
+  let price = reqPriceNum({ institute: u.institute, year: p[0], semester: p[1] });
+  if (r && Number(r.original) > 0) price = Number(r.original);
+  else if (r && !r.is_gift && !r.unpaid && Number(r.amount) > 0) price = Number(r.discount_percent) > 0 && Number(r.discount_percent) < 100 ? r2n(r.amount * 100 / (100 - r.discount_percent)) : Number(r.amount);
+  $('pe_price').value = price || '';
+  $('pe_pct').value = r && Number(r.discount_percent) > 0 ? r.discount_percent : '';
+  payEditCalc();
+}
+function payEditVals() {
+  const st = v('pe_st'), price = parsePriceJS(v('pe_price')), pct = st === 'discount' ? parsePriceJS(v('pe_pct').replace('%', '')) : 0;
+  return { st: st, price: price, pct: pct, net: st === 'paid' ? price : st === 'discount' ? r2n(price * (100 - pct) / 100) : 0 };
+}
+function payEditCalc() { const x = payEditVals(); $('pe_dbox').classList.toggle('hidden', x.st !== 'discount'); $('pe_net').textContent = fmtMoney(Math.max(0, x.net)); }
+async function payEditSave(id) {
+  const x = payEditVals(), p = v('pe_sem').split('-');
+  if ((x.st === 'paid' || x.st === 'discount') && !(x.price > 0)) return errBox('pe_err', 'اكتب رسم المعهد');
+  if (x.st === 'discount' && !(x.pct > 0 && x.pct < 100)) return errBox('pe_err', 'نسبة الخصم بين 1 و 99');
+  $('pe_go').disabled = true;
+  try {
+    await rpc('adm_set_payment', Object.assign({ p_id: String(id), p_year: Number(p[0]), p_semester: Number(p[1]), p_status: x.st, p_price: x.price, p_discount: x.pct }, adminCred()));
+    closeModal(); await bumpVersion(); toast('تم تحديث حالة الدفع والأرباح ✅', 'good'); adminUsers();
+  } catch (e) { if ($('pe_go')) $('pe_go').disabled = false; dbErr(e, 'set payment'); }
+}
+
 /* ===== v8.0: دعوة جروب واتساب ===== */
 function groupMsg(name) {
-  return 'مرحباً ' + (name || '') + ' 👋\nتم قبول طلبك وتفعيل حسابك في منصة اختبارات د. ليث السيد ✅\nانضم الآن إلى جروب المنصة الرسمي عبر هذا الرابط:\n' + GROUP_LINK;
+  return 'مرحباً ' + (name || '') + ' 👋\nتم قبول طلبك وتفعيل حسابك في منصة اختبارات ليث السيد ✅\nانضم الآن إلى جروب المنصة الرسمي عبر هذا الرابط:\n' + GROUP_LINK;
 }
 function groupUrl(phone, name) { return 'https://wa.me/' + normPhone(phone) + '?text=' + encodeURIComponent(groupMsg(name)); }
 async function setGroupInvited(uid, val) {
@@ -3506,21 +3590,35 @@ async function doUnlock(id, mode) {
 async function adminStats() {
   try {
     const mem = await Promise.all([acGet('users'), acGet('requests'), acGet('finance').catch(() => null)]);
-    const users = mem[0] || [], reqs = mem[1] || [], fin = mem[2];
+    const users = mem[0] || [], reqs = mem[1] || []; let fin = mem[2], adjErr = false;
+    if (fin) {
+      try {
+        const adj = (await rpc('adm_fin_adj', adminCred())) || [];
+        const sum = f => adj.filter(f).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+        fin = Object.assign({}, fin);
+        fin.current_balance = r2n(Number(fin.current_balance || 0) + sum(x => Number(x.period_no) === Number(fin.period_no || 1)));
+        fin.total_historical = r2n(Number(fin.total_historical || 0) + sum(x => x.hist));
+        fin.settlements = (Array.isArray(fin.settlements) ? fin.settlements : []).map(z => {
+          const d = sum(x => Number(x.period_no) === Number(z.period)); if (!d) return z;
+          const b = r2n(Number(z.balance) + d);
+          return Object.assign({}, z, { balance: b, laith: r2n(b * 0.693), khalil: r2n(b * 0.297), charity: r2n(b * 0.01) });
+        });
+      } catch (e) { console.error('adm_fin_adj', e); adjErr = true; }
+    }
     const active = users.filter(u => u.status === 'active').length;
     const card = (num, lab, cls) => '<div class="stat ' + (cls || '') + '"><div class="num">' + num + '</div><div class="lab">' + esc(lab) + '</div></div>';
-    let html = '';
+    let html = adjErr ? '<div class="warnbox">⚠️ شغّل ملف SQL الخاص بالإصدار 8.8 حتى تظهر تعديلات الدفع ضمن الأرباح.</div>' : '';
     if (fin) {
       const bal = Number(fin.current_balance) || 0, hist = Number(fin.total_historical) || 0, r2 = x => Math.round(x * 100) / 100;
       html += '<div class="card"><h2>💰 المحاسبة المالية</h2><div class="small muted" style="margin-bottom:10px">دورة المحاسبة الحالية رقم ' + esc(fin.period_no || 1) + '</div>' +
         '<div class="fin-big"><div class="lab">الرصيد الحالي المجموع (قبل المحاسبة)</div><div class="num">' + esc(fmtMoney(bal)) + '</div></div>' +
         '<div class="fin-grid">' +
-        card(esc(fmtMoney(r2(bal * 0.693))), 'حصة د. ليث (69.3% الصافية)', 'green') +
+        card(esc(fmtMoney(r2(bal * 0.693))), 'حصة ليث (69.3% الصافية)', 'green') +
         card(esc(fmtMoney(r2(bal * 0.297))), 'حصة خليل (29.7% الصافية)') +
         card(esc(fmtMoney(r2(bal * 0.01))), 'صندوق الصدقة (1%)', 'gold') + '</div>' +
         '<div class="btn-row" style="margin:0 0 12px"><button class="btn orange block" onclick="finSettle()">تصفير / محاسبة الفترة الحالية 🔄</button></div>' +
         '<div class="hist-grid"><div class="stat hist"><div class="num">' + esc(fmtMoney(hist)) + '</div><div class="lab">🏆 إجمالي أرباح المنصة الكلي (التاريخي) — لا يُصفَّر بالمحاسبة</div></div>' +
-        '<div class="stat hist laith"><div class="num">' + esc(fmtMoney(r2(hist * 0.693))) + '</div><div class="lab">🏆 إجمالي حصة د. ليث (التاريخية) — 69.3% الصافية بعد الصدقة 0.7%، ولا تُصفَّر بالمحاسبة</div></div></div>' +
+        '<div class="stat hist laith"><div class="num">' + esc(fmtMoney(r2(hist * 0.693))) + '</div><div class="lab">🏆 إجمالي حصة ليث (التاريخية) — 69.3% الصافية بعد الصدقة 0.7%، ولا تُصفَّر بالمحاسبة</div></div></div>' +
         '<div class="btn-row" style="margin:0 0 12px"><button class="btn block" style="background:#7f1d1d" onclick="finResetHistorical()">تصفير السجل التاريخي بالكامل ⚠️</button></div>' +
         '<p class="hint">الصدقة = 0.7% من حصة ليث + 0.3% من حصة خليل. الهدايا لا تدخل في الأرباح.</p></div>';
       const st = Array.isArray(fin.settlements) ? fin.settlements.slice().reverse() : [];
@@ -3566,12 +3664,13 @@ async function finSettle() {
 }
 
 async function finResetHistorical() {
-  if (!confirm('⚠️ تحذير شديد\nسيتم مسح إجمالي أرباح المنصة التاريخي وحصة د. ليث التاريخية التراكمية بالكامل.\nلا يمكن التراجع عن هذا الإجراء نهائياً.\nهل تريد المتابعة؟')) return;
+  if (!confirm('⚠️ تحذير شديد\nسيتم مسح إجمالي أرباح المنصة التاريخي وحصة ليث التاريخية التراكمية بالكامل.\nلا يمكن التراجع عن هذا الإجراء نهائياً.\nهل تريد المتابعة؟')) return;
   const w = prompt('للتأكيد النهائي اكتب كلمة: تصفير');
   if (w === null) return;
   if (w.trim() !== 'تصفير') { toast('لم تُكتب كلمة التأكيد بشكل صحيح — أُلغي الإجراء', 'bad'); return; }
   try {
     await rpc('adm_finance_reset_historical', Object.assign({ p_confirm: 'تصفير' }, adminCred()));
+    await rpc('adm_fin_adj', Object.assign({ p_reset_hist: true }, adminCred()));
     acBump('finance'); toast('تم تصفير السجل التاريخي بالكامل ✅', 'good'); adminStats();
   } catch (e) { dbErr(e, 'resetHist'); }
 }
@@ -3648,9 +3747,9 @@ function studentContact() {
     ['wa', '💬', 'واتساب الإدارة', 'للاستفسار عن التفعيل والدفع والمشاكل التقنية، أو لأي سؤال يخص حسابك. نرد عليك بأسرع وقت ممكن.', contactWaHref(), 'فتح المحادثة 💬'],
     ['chan', '📢', 'قناة المنصة الرسمية', 'القناة الرسمية للمنصة: إعلانات الاختبارات الجديدة والنوط والدورات والتحديثات المهمة. تابعها حتى لا يفوتك شيء.', LINK_CH_PLATFORM, 'انضم للقناة 📢'],
     ['sculpt', '🦷', 'قناة نحت الأسنان', 'قناة مخصصة لمادة نحت الأسنان: شروحات وصور ومراجع وفوائد عملية لطلاب النحت.', LINK_CH_SCULPT, 'انضم للقناة 🦷'],
-    ['insta', '📸', 'إنستغرام د. ليث السيد', 'الحساب الشخصي للدكتور ليث السيد على إنستغرام: محتوى تعليمي وأخبار ولقطات من المنصة.', LINK_INSTA, 'زيارة الحساب 📸']
+    ['insta', '📸', 'إنستغرام ليث السيد', 'الحساب الشخصي للدكتور ليث السيد على إنستغرام: محتوى تعليمي وأخبار ولقطات من المنصة.', LINK_INSTA, 'زيارة الحساب 📸']
   ];
-  let html = '<div class="card"><h2>📱 التواصل</h2><p class="muted small" style="margin:0">كل طرق التواصل مع إدارة المنصة والدكتور ليث السيد في مكان واحد. اختر ما يناسبك.</p></div>' +
+  let html = '<div class="card"><h2>📱 التواصل</h2><p class="muted small" style="margin:0">كل طرق التواصل مع إدارة المنصة وليث السيد في مكان واحد. اختر ما يناسبك.</p></div>' +
     '<div class="card sug-card"><h3 style="margin:0 0 4px">💡 اقتراحات وأفكار تحسينية</h3><p class="muted small" style="margin:0 0 10px">عندك فكرة لتطوير المنصة أو ميزة تتمنى وجودها؟ اكتبها لنا وستصل مباشرة للإدارة.</p><button class="btn block sug-btn" onclick="sugOpen()">اقتراحات وأفكار 💡</button></div><div class="contact-grid">';
   items.forEach(x => {
     html += '<div class="ccard2 ' + x[0] + '"><div class="ch"><span class="big">' + x[1] + '</span><b>' + esc(x[2]) + '</b></div><div class="cb"><p>' + esc(x[3]) + '</p>' +
@@ -3668,7 +3767,7 @@ function openContact() {
     L('wa', waLink(wa, 'السلام عليكم، أرغب بالتواصل مع إدارة المنصة'), 'تواصل واتساب الإدارة 💬') +
     L('chan', 'https://whatsapp.com/channel/0029Vb9Up6H4IBhHAEI2k42L', 'قناة المنصة الرسمية 📢') +
     L('sculpt2', 'https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R', 'قناة نحت الأسنان 🦷') +
-    L('insta', 'https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==', 'حساب إنستغرام د. ليث السيد 📸') + '</div>', '');
+    L('insta', 'https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==', 'حساب إنستغرام ليث السيد 📸') + '</div>', '');
 }
 
 /* ---- الاختبارات والمواد ---- */
@@ -5159,6 +5258,9 @@ async function checkVersion(forceCode) {
     if (r.ver !== null) VW.latest = r.ver;
     if (sig !== null) VW.latestSig = sig;
     const seenV = lsGet(LS_DATA), seenS = lsGet(LS_SIG);
+    if (!VW.first && r.ver !== null && VW.navVer !== r.ver) {
+      try { _cp = null; await pull('ads', FETCH.ads, ['images']); await pull('courses', FETCH.courses, ['image_urls']); VW.navVer = r.ver; paintNav(); rerenderIfChanged(); } catch (e) { console.warn('navNew', e); }
+    }
     if (VW.first) {
       // عند فتح التطبيق: تحديث صامت في الخلفية دون إزعاج الطالب
       VW.first = false;
