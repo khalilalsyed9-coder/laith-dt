@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "8.9.0";
+const SITE_BUILD_VERSION = "9.0.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -176,6 +176,11 @@ body{background:radial-gradient(1100px 480px at 90% -10%,#e3ecfa,transparent),va
 .qicons{display:flex;gap:4px;flex:none}
 .ico{border:0;background:#f1f4f8;border-radius:10px;width:36px;height:36px;font-size:18px;cursor:pointer;color:#94a3b8;padding:0}
 .ico.on{color:#f59e0b;background:#fef3c7}
+.ico.flag{display:inline-flex;align-items:center;justify-content:center}
+.ico.flag svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico.flag:hover,.ico.flag:active,.qz2 .ico.flag:hover,.qz2 .ico.flag:active{color:#f97316!important}
+.rp-q{max-height:110px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rp-badge{display:inline-block;min-width:18px;padding:0 5px;margin-inline-start:6px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:18px}
 .pbtn{border:0;background:linear-gradient(135deg,#fef3c7,#fde68a);color:#92400e;border-radius:10px;height:36px;padding:0 12px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;box-shadow:0 1px 0 rgba(146,64,14,.12);transition:transform .15s,box-shadow .15s}
 .pbtn:active{transform:scale(.96)}
 .para-card{position:relative;background:linear-gradient(160deg,#fffbeb 0%,#fff7e0 100%);border:1.5px solid #f3d98b;border-radius:16px;padding:16px 16px 14px;box-shadow:0 6px 22px rgba(180,120,20,.12);overflow:hidden}
@@ -533,29 +538,19 @@ nav.bottom button{min-width:0}
 .gender-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
 
 /* ===== v7.4: أزرار التواصل في الهيدر + تبويب التواصل + الهدايا + حصة ليث التاريخية ===== */
-.top-links{max-width:1100px;margin:0 auto;padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tl{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#fff;text-decoration:none;border:0;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;line-height:1.2;padding:7px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:transform .15s,filter .15s}
-.tl:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.tl .ti{font-size:15px}
+.top-links{max-width:640px;margin:0 auto 10px;width:calc(100% - 20px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px;border-radius:18px;background:rgba(255,255,255,.94);border:1px solid #e2e8f0;box-shadow:0 6px 18px rgba(15,41,66,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-sizing:border-box}
+.tl{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 4px;border-radius:13px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(15,41,66,.08);text-decoration:none;font-family:inherit;font-weight:700;font-size:12.5px;white-space:nowrap;min-width:0;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+.tl svg{width:16px;height:16px;flex:none;fill:none;stroke:#0284c7;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tl:hover,.tl:active{transform:translateY(-1px);border-color:rgba(2,132,199,.45);box-shadow:0 0 0 3px rgba(2,132,199,.14)}
 .tl .tt-s{display:none}
-.tl.wa{background:linear-gradient(135deg,#22c55e,#15803d)}
-.tl.chan{background:linear-gradient(135deg,#7c3aed,#6d28d9)}
-.tl.sculpt{background:linear-gradient(135deg,#0d9488,#0f766e)}
-.tl.insta{background:linear-gradient(135deg,#f58529,#dd2a7b 55%,#8134af)}
-@media(max-width:768px){
-  .top-links{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 12px 8px}
-  .tl{flex-direction:column;gap:2px;padding:6px 2px;border-radius:12px;font-size:10.5px;white-space:normal;text-align:center}
-  .tl .ti{font-size:17px}
-  .tl .tt-f{display:none}.tl .tt-s{display:inline}
-}
-@media(min-width:769px) and (max-width:1024px){.tl{padding:7px 11px;font-size:12.5px}}
+@media(max-width:768px){.tl .tt-f{display:none}.tl .tt-s{display:inline}.tl{font-size:11.5px}}
+@media(max-width:350px){.tl{gap:3px;font-size:10px;padding:0 2px}}
 body.solving .top-links{display:none}
-/* v8.9: تصميم زجاجي موحد لأزرار الهيدر */
-.top-links .tl.wa,.top-links .tl.chan,.top-links .tl.sculpt,.top-links .tl.insta{background:#ffffff;color:#0f172a;border:1px solid #d7dee8;box-shadow:0 3px 12px rgba(15,41,66,.12);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.top-links .tl:hover,.top-links .tl:active{filter:none;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22),0 4px 14px rgba(15,41,66,.14)}
 @media (prefers-color-scheme: dark){
-  .top-links .tl.wa,.top-links .tl.chan,.top-links .tl.sculpt,.top-links .tl.insta{background:rgba(15,23,42,.55);color:#ffffff;border:1px solid rgba(255,255,255,0.18);box-shadow:0 2px 10px rgba(0,0,0,.25)}
-  .top-links .tl:hover,.top-links .tl:active{box-shadow:0 0 12px rgba(255,255,255,.28)}
+  .top-links{background:rgba(15,23,42,.6);border-color:rgba(255,255,255,.1);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+  .tl{background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(56,189,248,.07));border:1px solid rgba(56,189,248,0.25);color:#fff;box-shadow:none}
+  .tl svg{stroke:#38bdf8}
+  .tl:hover,.tl:active{border-color:rgba(56,189,248,.6);box-shadow:0 0 12px rgba(56,189,248,.25)}
 }
 @media(max-width:480px){nav.bottom button{font-size:9.5px;padding:7px 1px}nav.bottom button .ic{font-size:17px}}
 .contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:14px}
@@ -900,10 +895,10 @@ nav.bottom button.fresh::before{content:"🔴 جديد";position:absolute;top:-1
     </div>
   </div>
   <div class="top-links" id="topLinks">
-    <a class="tl wa" id="tlWa" href="https://wa.me/963935706565" target="_blank" rel="noopener" onclick="this.href=contactWaHref()"><span class="ti">💬</span><span class="tt-f">واتساب الإدارة</span><span class="tt-s">الإدارة</span></a>
-    <a class="tl chan" href="https://chat.whatsapp.com/BUDP0aKhk5M6Wa25lrNnAg?s=cl&p=a&iam=2" target="_blank" rel="noopener"><span class="ti">👥</span><span class="tt-f">جروب المنصة الرسمي</span><span class="tt-s">الجروب</span></a>
-    <a class="tl sculpt" href="https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R" target="_blank" rel="noopener"><span class="ti">🦷</span><span class="tt-f">قناة النحت</span><span class="tt-s">النحت</span></a>
-    <a class="tl insta" href="https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==" target="_blank" rel="noopener"><span class="ti">📸</span><span class="tt-f">إنستغرام ليث</span><span class="tt-s">إنستغرام</span></a>
+    <a class="tl wa" id="tlWa" href="https://wa.me/963935706565" target="_blank" rel="noopener" onclick="this.href=contactWaHref()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="tt-f">واتساب الإدارة</span><span class="tt-s">الإدارة</span></a>
+    <a class="tl chan" href="https://chat.whatsapp.com/BUDP0aKhk5M6Wa25lrNnAg?s=cl&p=a&iam=2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.8 3 2.6 3 5.2"/></svg><span class="tt-f">جروب المنصة الرسمي</span><span class="tt-s">الجروب</span></a>
+    <a class="tl sculpt" href="https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3C5 3 3.5 5 4 8c.3 2 1.3 3 1.7 5.5.5 3 .8 7.5 2.6 7.5s1.4-6 3.7-6 1.9 6 3.7 6 2.1-4.5 2.6-7.5c.4-2.5 1.4-3.5 1.7-5.5.5-3-1-5-3.5-5-1.8 0-2.7 1-4.5 1S9.3 3 7.5 3z"/></svg><span class="tt-f">قناة النحت</span><span class="tt-s">النحت</span></a>
+    <a class="tl insta" href="https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span class="tt-f">إنستغرام ليث</span><span class="tt-s">إنستغرام</span></a>
   </div>
 </header>
 
@@ -932,7 +927,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.9.0';
+const APP_CODE_VERSION = '9.0.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -2334,7 +2329,7 @@ function studentHeaderCard() {
   const g = getGender(S.user);
   const gp = '';
   loadLogos();
-  return '<div class="card"><div class="stu-head"><div class="stu-info"><b>مرحباً ' + drTitle(S.user) + ' ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div></div>' + logoImg(S.user.institute, 'head') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '<button class="btn sm sug-btn" style="margin-top:10px" onclick="sugOpen()">اقتراحات وأفكار 💡</button></div>';
+  return '<div class="card"><div class="stu-head"><div class="stu-info"><b>مرحباً ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div></div>' + logoImg(S.user.institute, 'head') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '<button class="btn sm sug-btn" style="margin-top:10px" onclick="sugOpen()">اقتراحات وأفكار 💡</button></div>';
 }
 
 function navSem(k) { S.nav = { sem: k, subj: null }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
@@ -2492,6 +2487,35 @@ function starsKey() { return 'quiz_stars_' + (S.user ? S.user.id : 'x'); }
 function getStars() { try { return JSON.parse(localStorage.getItem(starsKey()) || '[]'); } catch (e) { return []; } }
 function setStars(a) { try { localStorage.setItem(starsKey(), JSON.stringify(a)); } catch (e) {} }
 function isStar(k) { return getStars().some(x => x.k === k); }
+/* ===== v9.0: الإبلاغ عن خطأ في السؤال ===== */
+let REPORT = null;
+function flagBtn(i) {
+  return '<button type="button" class="ico flag" onclick="openReport(' + i + ')" aria-label="الإبلاغ عن خطأ في السؤال" title="الإبلاغ عن خطأ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></button>';
+}
+function openReport(i) {
+  const Q = S.quiz, q = Q && Q.quiz.questions[i]; if (!q) return;
+  REPORT = {
+    p_question_id: String(q.id || ''), p_quiz_id: String(Q.id || ''), p_quiz_title: String(Q.quiz.title || ''),
+    p_subject_name: String((Q.subject && Q.subject.name) || ''), p_question_text: String(q.question || ''),
+    p_reporter_name: (!Q.guest && S.user && S.user.full_name) || 'زائر (القسم المجاني)'
+  };
+  openModal('<h3>الإبلاغ عن خطأ في السؤال 🚩</h3><div class="rp-q">' + formatMathAndDir(q.question) + '</div>' +
+    '<label for="rp_note">اكتب ملاحظتك حول الخطأ (إجباري) *</label><textarea id="rp_note" class="input" rows="4" maxlength="1000"></textarea><div id="rp_err" role="alert" style="color:#dc2626;font-weight:700;margin:6px 0"></div>' +
+    '<div class="btn-row"><button class="btn" style="flex:1" id="rp_go" onclick="sendReport()">إرسال البلاغ 🚩</button><button class="btn ghost" onclick="closeModal()">إلغاء</button></div>');
+}
+async function sendReport() {
+  const note = v('rp_note').trim(), err = $('rp_err'), b = $('rp_go');
+  if (note.length < 5) { err.textContent = '⚠️ يرجى كتابة ملاحظتك وتوضيح الخطأ أولاً قبل الإرسال' + (note ? ' (5 أحرف على الأقل)' : ''); return; }
+  err.textContent = ''; b.disabled = true;
+  try {
+    const d = await rpc('report_question', Object.assign({ p_note: note }, REPORT));
+    if (!d || d.ok !== true) throw new Error('report_question');
+    closeModal(); toast('وصل بلاغك للإدارة، شكراً لك ✅', 'good');
+  } catch (e) {
+    b.disabled = false;
+    err.textContent = isNetErr(e) ? '⚠️ تعذّر الاتصال بالإنترنت، حاول مجدداً' : '⚠️ تعذّر إرسال البلاغ، حاول لاحقاً';
+  }
+}
 function starBtn(i) {
   const on = isStar(S.quiz.id + '#' + i);
   return '<button id="st' + i + '" class="ico' + (on ? ' on' : '') + '" onclick="toggleStarQ(' + i + ')" aria-label="تمييز بنجمة">' + (on ? '★' : '☆') + '</button>';
@@ -2584,7 +2608,7 @@ function renderQuiz(keepScroll) {
   let h = '<div class="qz2"><div class="qz2-top"><button class="qz2-exit" type="button" aria-label="خروج من الاختبار" onclick="exitQuiz()">خروج 🚪</button><span class="qz2-no">سؤال ' + (i + 1) + ' من ' + qs.length + '</span><span class="qz2-title">' + esc(Q.quiz.title) + '</span>' +
     '<span class="qz2-ok">✅ ' + quizCorrectCount(Q) + '</span></div>' +
     '<div class="qz2-bar"><i id="qBar" style="width:' + from + '%"></i></div>' +
-    '<div class="qz2-card"><div class="qrow"><div class="qtext">' + formatMathAndDir(cur.question) + '</div><div class="qicons">' + (showBulb ? helpBtns(cur) : '') + starBtn(i) + '</div></div>' + wmHtml();
+    '<div class="qz2-card"><div class="qrow"><div class="qtext">' + formatMathAndDir(cur.question) + '</div><div class="qicons">' + (showBulb ? helpBtns(cur) : '') + flagBtn(i) + starBtn(i) + '</div></div>' + wmHtml();
   if (t === 'qa') {
     h += Q.shown[i] ? '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + formatMathAndDir(cur.answer || '') + '</div></div>'
       : '<button class="btn block ghost" onclick="showQA()">إظهار الجواب</button>';
@@ -2671,7 +2695,7 @@ function renderQuizReview() {
   qs.forEach((q, i) => {
     const t = q.type || 'mcq', ua = Q.answers[i];
     const mark = t === 'qa' ? '' : (isCor(q, ua) ? ' ✅' : ' ❌');
-    h += '<div class="card qz"><div class="small muted">السؤال ' + (i + 1) + mark + '</div><div class="qrow"><div class="qtext">' + formatMathAndDir(q.question) + '</div><div class="qicons">' + helpBtns(q) + starBtn(i) + '</div></div>' + wmHtml() + optsReview(q, ua);
+    h += '<div class="card qz"><div class="small muted">السؤال ' + (i + 1) + mark + '</div><div class="qrow"><div class="qtext">' + formatMathAndDir(q.question) + '</div><div class="qicons">' + helpBtns(q) + flagBtn(i) + starBtn(i) + '</div></div>' + wmHtml() + optsReview(q, ua);
     if (t !== 'qa' && ua === null) h += '<div class="small muted">لم تجب عن هذا السؤال</div>';
     h += '</div>';
   });
@@ -5666,6 +5690,10 @@ async function sugSend() {
 async function adminSuggestions() {
   if (!A.sugs) body(loadingHtml()); else sugRender();
   try {
+    const q = await rpc('adm_question_reports', adminCred());
+    A.reports = Array.isArray(q) ? q : []; A.repErr = false;
+  } catch (e) { console.error('adm_question_reports', e); A.repErr = true; }
+  try {
     const d = await rpc('adm_suggestions_list', adminCred());
     A.sugs = Array.isArray(d) ? d : [];
   } catch (e) {
@@ -5675,10 +5703,44 @@ async function adminSuggestions() {
   }
   if (A.tab === 'suggestions' && !A.builder) sugRender();
 }
+const SEEN_KEY = 'qr_seen_id';
+function seenReport() { try { return Number(localStorage.getItem(SEEN_KEY)) || 0; } catch (e) { return 0; } }
+function sugSwitch() {
+  const reps = A.reports || [], fresh = reps.some(x => Number(x.id) > seenReport());
+  const chip = (k, lab) => '<button class="chip' + ((A.sugView || 'sug') === k ? ' on' : '') + '" onclick="setSugView(\'' + k + '\')">' + lab + '</button>';
+  return '<div class="filters"><div class="frow">' + chip('sug', 'اقتراحات الطلاب 💡') +
+    chip('rep', 'بلاغات أخطاء الأسئلة 🚩 (' + reps.length + ')' + (fresh ? '<span class="rp-badge">جديد</span>' : '')) + '</div></div>';
+}
+function setSugView(k) { A.sugView = k; sugRender(); }
+function repRender() {
+  const list = A.reports || [];
+  let html = sugSwitch() + '<div class="btn-row"><button class="btn sm ghost" onclick="adminSuggestions()">تحديث 🔄</button></div>';
+  if (A.repErr) html += '<div class="card"><div class="err">تعذّر جلب البلاغات. تأكد من تشغيل كود SQL الخاص بالإصدار 9.0.</div></div>';
+  else if (!list.length) html += '<div class="card center muted">لا توجد بلاغات حالياً.</div>';
+  list.forEach(x => {
+    html += '<div class="card sug-item"><div class="sug-head"><span class="badge blue">📚 ' + esc(x.subject_name || '—') + '</span><span class="badge amber">📝 ' + esc(x.quiz_title || '—') + '</span><span class="small muted" dir="ltr">' + esc(fmtDate(x.created_at)) + '</span></div>' +
+      '<div class="rp-q">' + formatMathAndDir(x.question_text || '') + '</div><div class="small muted">المُبلّغ: <b>' + esc(x.reporter_name || '') + '</b></div>' +
+      '<div class="sug-msg">' + esc(x.note || '') + '</div><div class="btn-row" style="margin:8px 0 0"><button class="btn sm ok" onclick="repDelete(' + Number(x.id) + ')">حذف البلاغ بعد الإصلاح ✅</button></div></div>';
+  });
+  body(html);
+  // تُعتبر البلاغات المعروضة مقروءة
+  const max = list.reduce((m, x) => Math.max(m, Number(x.id)), 0);
+  if (max > seenReport()) { try { localStorage.setItem(SEEN_KEY, max); } catch (e) {} }
+}
+async function repDelete(id) {
+  if (!confirm('حذف هذا البلاغ؟')) return;
+  try {
+    const d = await rpc('adm_question_report_delete', Object.assign({ p_id: id }, adminCred()));
+    if (!d || d.ok !== true) throw new Error('adm_question_report_delete');
+    A.reports = (A.reports || []).filter(x => Number(x.id) !== id);
+    toast('تم حذف البلاغ', 'good'); sugRender();
+  } catch (e) { dbErr(e, 'repDelete'); }
+}
 function sugRender() {
+  if (A.sugView === 'rep') return repRender();
   const list = A.sugs || [];
   const guests = list.filter(x => x.sender_type !== 'student').length;
-  let html = '<div class="card"><h2>💡 الاقتراحات والأفكار التحسينية</h2><p class="muted small" style="margin:0 0 10px">كل ما يرسله الزوار والطلاب المشتركون لتطوير المنصة، الأحدث أولاً.</p><div class="stats-grid">' +
+  let html = sugSwitch() + '<div class="card"><h2>💡 الاقتراحات والأفكار التحسينية</h2><p class="muted small" style="margin:0 0 10px">كل ما يرسله الزوار والطلاب المشتركون لتطوير المنصة، الأحدث أولاً.</p><div class="stats-grid">' +
     '<div class="stat"><div class="num">' + list.length + '</div><div class="lab">إجمالي الاقتراحات</div></div>' +
     '<div class="stat green"><div class="num">' + (list.length - guests) + '</div><div class="lab">من المشتركين 🎓</div></div>' +
     '<div class="stat gold"><div class="num">' + guests + '</div><div class="lab">من الزوار 👤</div></div></div>' +
