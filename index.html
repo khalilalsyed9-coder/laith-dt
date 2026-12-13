@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "8.8.0";
+const SITE_BUILD_VERSION = "8.9.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -550,6 +550,13 @@ nav.bottom button{min-width:0}
 }
 @media(min-width:769px) and (max-width:1024px){.tl{padding:7px 11px;font-size:12.5px}}
 body.solving .top-links{display:none}
+/* v8.9: تصميم زجاجي موحد لأزرار الهيدر */
+.top-links .tl.wa,.top-links .tl.chan,.top-links .tl.sculpt,.top-links .tl.insta{background:#ffffff;color:#0f172a;border:1px solid #d7dee8;box-shadow:0 3px 12px rgba(15,41,66,.12);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.top-links .tl:hover,.top-links .tl:active{filter:none;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22),0 4px 14px rgba(15,41,66,.14)}
+@media (prefers-color-scheme: dark){
+  .top-links .tl.wa,.top-links .tl.chan,.top-links .tl.sculpt,.top-links .tl.insta{background:rgba(15,23,42,.55);color:#ffffff;border:1px solid rgba(255,255,255,0.18);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+  .top-links .tl:hover,.top-links .tl:active{box-shadow:0 0 12px rgba(255,255,255,.28)}
+}
 @media(max-width:480px){nav.bottom button{font-size:9.5px;padding:7px 1px}nav.bottom button .ic{font-size:17px}}
 .contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:14px}
 .ccard2{background:#fff;border-radius:20px;box-shadow:0 8px 26px rgba(15,41,66,.1);overflow:hidden;display:flex;flex-direction:column}
@@ -925,7 +932,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '8.8.0';
+const APP_CODE_VERSION = '8.9.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -3168,7 +3175,7 @@ async function adminExcel() {
       '<div class="xl-pd"><label for="xl_pd" style="margin-top:0">تاريخ الطباعة / التقرير 📅</label>' +
       '<input id="xl_pd" class="input" value="' + esc(A.xl.pd) + '" oninput="A.xl.pd=this.value" placeholder="اكتب تاريخاً أو ملاحظة تظهر في نهاية ملف الإكسل">' +
       '<div class="hint">يُملأ تلقائياً بتاريخ ووقت اليوم، ويمكنك تعديله يدوياً قبل التصدير.</div>' +
-      '<div class="btn-row"><button class="btn ok" onclick="exportExcel()">تنزيل كملف Excel (.xlsx / .csv) 📥</button><button class="btn ghost" onclick="$(\'xl_pd\').value=A.xl.pd=xlNow()">تحديث التاريخ الآن 🕒</button></div></div></div>');
+      '<div class="btn-row"><button class="btn ok" onclick="exportExcel()">تنزيل كملف Excel (.xlsx / .csv) 📥</button><button class="btn" onclick="exportPDF()">تخريج / طباعة PDF 📄</button><button class="btn ghost" onclick="$(\'xl_pd\').value=A.xl.pd=xlNow()">تحديث التاريخ الآن 🕒</button></div></div></div>');
     xlBar(); xlRender();
   } catch (e) { dbErr(e, 'adminExcel'); }
 }
@@ -3227,6 +3234,40 @@ function exportExcel() {
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     toast('تم تجهيز ملف Excel ✅', 'good');
   } catch (e) { toast('تعذر إنشاء الملف', 'bad'); }
+}
+
+// تقرير PDF: كل الطلاب المقبولين (دون فلاتر العرض) عبر نافذة الطباعة
+function exportPDF() {
+  const keep = A.xl; let rows;
+  A.xl = { inst: '', sub: '', q: '', sort: keep.sort, pd: keep.pd };
+  try { rows = xlRows(); } finally { A.xl = keep; }
+  if (!rows.length) return toast('لا توجد بيانات لتصديرها', 'bad');
+  const pd = ($('xl_pd') ? $('xl_pd').value : keep.pd) || xlNow();
+  const heads = ['#', 'الاسم الكامل', 'اسم المستخدم', 'كلمة المرور', 'الهاتف', 'المعهد', 'تاريخ القبول', 'بماذا مشترك', 'المبلغ المدفوع', 'نوع الاشتراك'];
+  const widths = [3, 13, 9, 8, 10, 11, 10, 18, 9, 9];
+  const trs = rows.map((r, i) => {
+    const u = r.u;
+    const sub = r.subj.map(x => '<div><b>' + esc(x.sem) + '</b>' + (x.subjects.length ? ': ' + esc(x.subjects.join('، ')) : '') + '</div>').join('') || '—';
+    const cells = [i + 1, esc(u.full_name), '<bdi>' + esc(u.username) + '</bdi>', '<bdi>' + esc(u.password) + '</bdi>', '<bdi>' + esc(u.phone || '-') + '</bdi>', esc(u.institute || ''), '<bdi>' + esc(r.date || '-') + '</bdi>', sub, esc(fmtMoney(r.total) + (r.dnote || '')), esc(r.type)];
+    return '<tr>' + cells.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+  }).join('');
+  const html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>سجل الطلاب المقبولين</title><style>' +
+    '@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'body{font-family:Cairo,Tahoma,Arial,sans-serif;margin:0;padding:8px;color:#111;background:#fff}' +
+    'h1{font-size:17px;text-align:center;margin:0 0 4px;color:#0f2942}p{margin:0 0 8px;text-align:center;font-size:11px}' +
+    'table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9px}' +
+    'th,td{border:1px solid #64748b;padding:3px;text-align:right;vertical-align:top;overflow-wrap:anywhere}' +
+    'th{background:#0f2942;color:#fff}tbody tr:nth-child(even){background:#f1f5f9}thead{display:table-header-group}tr{break-inside:avoid}' +
+    'footer{margin-top:10px;padding:6px 8px;border:1px solid #64748b;font-size:11px;font-weight:bold}' +
+    '.bar{text-align:center;margin-bottom:8px}.bar button{font:bold 14px Tahoma;padding:8px 18px}@media print{.bar{display:none}body{padding:0}}' +
+    '</style></head><body><div class="bar"><button onclick="window.print()">طباعة / حفظ PDF 📄</button></div>' +
+    '<h1>منصة اختبارات ليث السيد — سجل الطلاب المقبولين</h1><p>عدد الطلاب: ' + rows.length + '</p>' +
+    '<table><colgroup>' + widths.map(w => '<col style="width:' + w + '%">').join('') + '</colgroup><thead><tr>' + heads.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + trs + '</tbody></table>' +
+    '<footer>تاريخ الطباعة / التقرير المعتمد: ' + esc(pd) + '</footer></body></html>';
+  const w = window.open('', '_blank');
+  if (!w) return toast('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة', 'bad');
+  w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);
 }
 
 async function rejectReq(id) {
@@ -3392,14 +3433,75 @@ function payEditVals() {
   return { st: st, price: price, pct: pct, net: st === 'paid' ? price : st === 'discount' ? r2n(price * (100 - pct) / 100) : 0 };
 }
 function payEditCalc() { const x = payEditVals(); $('pe_dbox').classList.toggle('hidden', x.st !== 'discount'); $('pe_net').textContent = fmtMoney(Math.max(0, x.net)); }
+/* ===== v8.9: الفصل بين الدورات المالية ===== */
+function lastSettleTime(fin) {
+  return (fin && Array.isArray(fin.settlements) ? fin.settlements : []).reduce((m, x) => Math.max(m, new Date(x.date).getTime() || 0), 0);
+}
+async function saveResetAt() {
+  const t = lastSettleTime(await rpc('adm_finance_get', adminCred())) || Date.now();
+  const res = await AF('ai_settings').upsert({ id: 1, last_finance_reset_at: new Date(t).toISOString() });
+  if (res.error) throw res.error;
+}
+// الأحدث بين العمود المحفوظ وسجل المحاسبات (يغطي التصفيرات السابقة لهذا التحديث)
+async function lastResetTime() {
+  const res = await AF('ai_settings').select('*').eq('id', 1).maybeSingle();
+  if (res.error) throw res.error;
+  const saved = res.data && res.data.last_finance_reset_at ? new Date(res.data.last_finance_reset_at).getTime() || 0 : 0;
+  return Math.max(saved, lastSettleTime(await rpc('adm_finance_get', adminCred())));
+}
+async function freshUser(id) {
+  const res = await AF('users').select('*').eq('id', id).maybeSingle();
+  if (res.error) throw res.error;
+  if (!res.data) throw new Error('الطالب غير موجود');
+  return res.data;
+}
+function isOldCycle(u, y, s, resetAt) {
+  if (!resetAt) return false;
+  const r = activePay(u, y, s);
+  if (r && r.old_cycle) return true;      // سبق تعديله كسجل دورة قديمة
+  if (r && r.unpaid) return false;        // لم يدفع بعد: دفعته الآن تُحسب للدورة الحالية
+  const sem = unlockedList(u).find(x => Number(x.year) === Number(y) && Number(x.semester) === Number(s));
+  const d = (r && (r.cycle_at || recDate(r))) || recDate(sem) || u.created_at;
+  const t = new Date(d).getTime();
+  return !isNaN(t) && t <= resetAt;
+}
+// تعديل سجل الطالب فقط دون لمس رصيد الأرباح
+async function saveRecordOnly(u, y, s, x) {
+  const h = (Array.isArray(u.payment_history) ? u.payment_history : []).slice();
+  const old = activePay(u, y, s);
+  const sem = unlockedList(u).find(z => Number(z.year) === y && Number(z.semester) === s);
+  const rec = Object.assign({}, old || { year: y, semester: s, at: recDate(sem) || u.created_at }, {
+    is_gift: x.st === 'gift', unpaid: x.st === 'unpaid', discount_percent: x.pct,
+    amount: Math.max(0, x.net), original: x.price, old_cycle: true
+  });
+  if (old) h[h.indexOf(old)] = rec; else h.push(rec);
+  const res = await AF('users').update({ payment_history: h }).eq('id', u.id);
+  if (res.error) throw res.error;
+}
+
 async function payEditSave(id) {
   const x = payEditVals(), p = v('pe_sem').split('-');
   if ((x.st === 'paid' || x.st === 'discount') && !(x.price > 0)) return errBox('pe_err', 'اكتب رسم المعهد');
   if (x.st === 'discount' && !(x.pct > 0 && x.pct < 100)) return errBox('pe_err', 'نسبة الخصم بين 1 و 99');
   $('pe_go').disabled = true;
   try {
-    await rpc('adm_set_payment', Object.assign({ p_id: String(id), p_year: Number(p[0]), p_semester: Number(p[1]), p_status: x.st, p_price: x.price, p_discount: x.pct }, adminCred()));
-    closeModal(); await bumpVersion(); toast('تم تحديث حالة الدفع والأرباح ✅', 'good'); adminUsers();
+    const y = Number(p[0]), s = Number(p[1]);
+    const resetAt = await lastResetTime(); // إن فشل الجلب لا يُنفَّذ أي تعديل
+    const u = await freshUser(id);
+    const old = isOldCycle(u, y, s, resetAt);
+    const wasUnpaid = !!(activePay(u, y, s) || {}).unpaid;
+    if (old) await saveRecordOnly(u, y, s, x);
+    else {
+      await rpc('adm_set_payment', Object.assign({ p_id: String(id), p_year: y, p_semester: s, p_status: x.st, p_price: x.price, p_discount: x.pct }, adminCred()));
+      if (wasUnpaid && x.st !== 'unpaid') { // تثبيت تاريخ الدفع الفعلي ضمن الدورة الحالية
+        try {
+          const nu = await freshUser(id), r = activePay(nu, y, s);
+          if (r) { r.cycle_at = new Date().toISOString(); const up = await AF('users').update({ payment_history: nu.payment_history }).eq('id', nu.id); if (up.error) throw up.error; }
+        } catch (e) { console.error('cycle_at', e); }
+      }
+    }
+    acBump('users', 'finance');
+    closeModal(); await bumpVersion(); toast(old ? 'تم تعديل سجل الطالب فقط — دفعة من دورة سابقة، الأرباح الحالية لم تتغير ✅' : 'تم تحديث حالة الدفع والأرباح ✅', 'good'); adminUsers();
   } catch (e) { if ($('pe_go')) $('pe_go').disabled = false; dbErr(e, 'set payment'); }
 }
 
@@ -3475,8 +3577,10 @@ function remindPayWA(id) {
   const r = (A.requests || []).find(x => String(x.id) === String(id)); if (!r) return;
   const phone = A.reqPhone ? A.reqPhone[r.user_id] : '';
   if (!phone) return toast('لا يوجد رقم هاتف لهذا الطالب (أو لم يُحمَّل بعد)', 'bad');
-  const msg = 'عزيزي ' + (r.full_name || '') + ' 🦷\n' +
-    'عذراً .. لم يتم قبولك في منصة الاختبارات نظراً لعدم تسديدك رسم الاشتراك المقدر ب 380 ل.س.ج\n' +
+  const fee = reqPriceNum(r); // سعر معهد الطالب وفصله من تبويب الدفع
+  if (!(fee > 0)) return toast('حدّد رسم الاشتراك لمعهد هذا الطالب في تبويب الدفع أولاً', 'bad');
+  const msg = 'مرحباً ' + (r.full_name || '') + ' 🦷\n' +
+    'عذراً .. لم يتم قبولك في منصة الاختبارات نظراً لعدم تسديدك رسم الاشتراك المقدر ب ' + fee.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ل.س.ج\n' +
     'يرجى تسديد المبلغ ليتم قبولك بالمنصة - سيبقى الطلب قيد المراجعة 36 ساعة ويحذف في حال عدم استكمال إجراءات الدفع\n\n' +
     'تاريخ و توقيت التسجيل : ' + fmtDate(r.created_at) + '\n\n' +
     '_ للتواصل مع الإدارة : 0935706565\n' +
@@ -3659,6 +3763,7 @@ async function finSettle() {
   if (!confirm('محاسبة الفترة الحالية؟\nسيُحفظ سجل بالمحاسبة ثم تُصفَّر الأرصدة (الحالي وحصص ليث وخليل والصدقة) لتبدأ دورة جديدة.\nإجمالي الأرباح التاريخي لن يتأثر.')) return;
   try {
     await rpc('adm_finance_settle', adminCred());
+    try { await saveResetAt(); } catch (e) { console.error('reset_at', e); toast('تمت المحاسبة لكن تعذّر حفظ وقت التصفير — تأكد من تشغيل سطر SQL', 'bad'); }
     acBump('finance'); toast('تمت المحاسبة وبدأت دورة جديدة من الصفر ✅', 'good'); adminStats();
   } catch (e) { dbErr(e, 'settle'); }
 }
