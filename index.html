@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.0.1";
+const SITE_BUILD_VERSION = "9.1.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -804,6 +804,57 @@ body.dragging-now{user-select:none;-webkit-user-select:none;cursor:grabbing}
 nav.bottom button{position:relative}
 nav.bottom button.fresh{color:#b45309;border-radius:12px;animation:glow 1.3s infinite}
 nav.bottom button.fresh::before{content:"🔴 جديد";position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#dc2626;color:#fff;border-radius:99px;padding:0 6px;font-size:9px;white-space:nowrap}
+
+/* ===== v9.1: انتقالات سائلة (CSS نقي 0KB) + تبويبات الدخول + عنوان زجاجي ثلاثي الأبعاد ===== */
+:root{--liquid:cubic-bezier(0.68,-0.15,0.265,1.15);--liquid-t:.35s}
+@keyframes txL{0%{opacity:0;transform:translateX(-26px) scale(.975)}100%{opacity:1;transform:none}}
+@keyframes txR{0%{opacity:0;transform:translateX(26px) scale(.975)}100%{opacity:1;transform:none}}
+@keyframes txSweepL{0%{transform:translateX(70%);opacity:.9}100%{transform:translateX(-70%);opacity:0}}
+@keyframes txSweepR{0%{transform:translateX(-70%);opacity:.9}100%{transform:translateX(70%);opacity:0}}
+.txg-l{animation:txL var(--liquid-t) var(--liquid) backwards}
+.txg-r{animation:txR var(--liquid-t) var(--liquid) backwards}
+.auth-pane{position:relative}
+.auth-wrap.aw-l .auth-pane,.auth-wrap.aw-l.free-wrap>*:not(:first-child){animation:txL var(--liquid-t) var(--liquid) backwards}
+.auth-wrap.aw-r .auth-pane,.auth-wrap.aw-r.free-wrap>*:not(:first-child){animation:txR var(--liquid-t) var(--liquid) backwards}
+.auth-wrap.aw-l .auth-pane,.auth-wrap.aw-r .auth-pane{overflow:hidden}
+.auth-wrap.aw-l .auth-pane::after,.auth-wrap.aw-r .auth-pane::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.55) 50%,transparent 68%)}
+.auth-wrap.aw-l .auth-pane::after{animation:txSweepL var(--liquid-t) ease-out both}
+.auth-wrap.aw-r .auth-pane::after{animation:txSweepR var(--liquid-t) ease-out both}
+
+/* شريط تبويبات الدخول: [إنشاء حساب | تسجيل الدخول | القسم المجاني] — المؤشر ينزلق للتبويب النشط */
+.auth-tabs.v2{position:relative;display:flex;gap:0;background:#e8eef5;border-radius:16px;padding:5px;margin-bottom:16px;isolation:isolate;--i:1}
+.auth-tabs.v2 .ind{position:absolute;top:5px;bottom:5px;right:5px;width:calc((100% - 10px)/3);border-radius:12px;z-index:0;pointer-events:none;
+  background:linear-gradient(135deg,var(--accent-strong,#0ea5e9),var(--accent-dark,#0369a1));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 6px 16px rgba(var(--accent-rgb,2,132,199),.45),0 0 18px rgba(var(--accent-rgb,2,132,199),.4);
+  transform:translateX(calc(var(--i) * -100%)) translateY(-3px) scale(1.06);
+  transition:transform var(--liquid-t) var(--liquid),box-shadow var(--liquid-t) ease}
+.auth-tabs.v2 .ind::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#22c55e,#15803d);opacity:0;transition:opacity var(--liquid-t) ease}
+.auth-tabs.v2[data-a="2"] .ind::after{opacity:1}
+.auth-tabs.v2[data-a="2"] .ind{box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 6px 16px rgba(22,163,74,.45),0 0 18px rgba(34,197,94,.4)}
+.auth-tabs.v2 button{position:relative;z-index:1;flex:1;min-width:0;background:transparent;border:0;box-shadow:none;color:var(--primary);font-size:13px;font-weight:700;padding:11px 2px;border-radius:12px;white-space:nowrap;cursor:pointer;
+  transition:color var(--liquid-t) ease,transform var(--liquid-t) var(--liquid)}
+.auth-tabs.v2 button.active{background:transparent;color:#fff;font-weight:800;transform:translateY(-3px) scale(1.05);box-shadow:none}
+
+/* زر تعميم الدفع */
+.btn.bulk{width:100%;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(124,58,237,.35)}
+.btn.bulk:hover{background:linear-gradient(135deg,#6d28d9,#be185d)}
+.btn.bulk:disabled{opacity:.6}
+.dsc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dsc-grid label{font-size:13px}
+
+/* عنوان المنصة: Cyber Glass 3D */
+.brand h1{font-size:19px;font-weight:800;letter-spacing:.2px;line-height:1.35;padding-bottom:2px;
+  color:transparent;-webkit-text-fill-color:transparent;
+  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.5) 46%,rgba(255,255,255,0) 50%),
+             linear-gradient(100deg,#ffffff 0%,#a5f3fc 22%,#22d3ee 45%,#e0f2fe 60%,#67e8f9 80%,#ffffff 100%);
+  background-size:100% 100%,220% 100%;background-repeat:no-repeat;
+  -webkit-background-clip:text;background-clip:text;
+  filter:drop-shadow(0 1px 0 #0e7490) drop-shadow(0 2px 0 #0b6079) drop-shadow(0 3px 0 #094d63) drop-shadow(0 5px 5px rgba(0,0,0,.45)) drop-shadow(0 0 12px rgba(34,211,238,.38));
+  animation:brandShine 6s ease-in-out infinite alternate}
+@keyframes brandShine{0%{background-position:0 0,0% 0}100%{background-position:0 0,100% 0}}
+.brand svg{filter:drop-shadow(0 0 6px rgba(34,211,238,.75));animation:toothPulse 3.2s ease-in-out infinite}
+@keyframes toothPulse{0%,100%{filter:drop-shadow(0 0 4px rgba(34,211,238,.55))}50%{filter:drop-shadow(0 0 11px rgba(103,232,249,.95))}}
+@media (max-width:640px){.brand h1{font-size:16px}}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -890,8 +941,9 @@ nav.bottom button.fresh::before{content:"🔴 جديد";position:absolute;top:-1
   <div class="top-in">
     <div class="brand">
       <svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="16" fill="#ffffff22"/>
-        <path d="M32 12c-5-4-14-2-16 6-1.500 6 1 11 2.500 17 1 4 1.200 11 4.500 13 3 1.500 4-4 5-9 .6-3 1.500-4 4-4s3.400 1 4 4c1 5 2 10.500 5 9 3.300-2 3.500-9 4.500-13 1.500-6 4-11 2.500-17-2-8-11-10-16-6z" fill="#fff"/>
+        <defs><linearGradient id="toothG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a5f3fc"/></linearGradient></defs>
+        <rect width="64" height="64" rx="16" fill="#ffffff1f" stroke="#67e8f9" stroke-opacity=".6" stroke-width="1.5"/>
+        <path d="M32 12c-5-4-14-2-16 6-1.500 6 1 11 2.500 17 1 4 1.200 11 4.500 13 3 1.500 4-4 5-9 .6-3 1.500-4 4-4s3.400 1 4 4c1 5 2 10.500 5 9 3.300-2 3.500-9 4.500-13 1.500-6 4-11 2.500-17-2-8-11-10-16-6z" fill="url(#toothG)"/>
         <path d="M24 20c1-3 4-4 6-3" stroke="#132a4a" stroke-width="2" stroke-linecap="round" fill="none" opacity=".35"/>
       </svg>
       <div>
@@ -938,7 +990,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.0.2';
+const APP_CODE_VERSION = '9.1.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -2033,7 +2085,7 @@ function renderAuth(tab) {
   $('refreshBtn').classList.add('hidden');
   hideTheme();
   const isLogin = tab !== 'register';
-  let html = '<div class="auth-wrap"><div class="card">' + authTabsHtml(isLogin ? 'login' : 'register');
+  let html = '<div class="auth-wrap"><div class="card">' + authTabsHtml(isLogin ? 'login' : 'register') + '<div class="auth-pane">';
   if (isLogin) {
     html += (MAINT.on ? '<div class="warnbox">🚧 المنصة قيد الصيانة — الدخول متاح للمدير فقط حالياً. <button class="btn sm ghost" onclick="maintBack()">رجوع</button></div>' : '') + '<label>اسم المستخدم</label><input id="lg_user" class="input" autocomplete="username" autocapitalize="none" dir="ltr">' +
       '<label>كلمة المرور</label><input id="lg_pass" type="password" class="input" autocomplete="current-password" dir="ltr" onkeydown="if(event.key===\'Enter\')doLogin()">' +
@@ -2044,7 +2096,7 @@ function renderAuth(tab) {
       '<input id="rg_name" class="input" placeholder="مثال: أحمد محمد علي" value="' + esc(S.reg.name) + '" onkeydown="if(event.key===\'Enter\')regNext()">' +
       '<div id="rg_err"></div><div class="btn-row"><button class="btn block" onclick="regNext()">التالي</button></div>';
   }
-  html += '</div></div>';
+  html += '</div></div></div>';
   setApp(html);
 }
 function startRegister() { renderAuth('register'); }
@@ -2334,7 +2386,12 @@ function paintNav() {
   });
 }
 function markSeen(k) { const list = navItems(k); if (list) offSet('seen_' + k, list.map(x => String(x.id))); paintNav(); }
-function studentTab(t) { S.tab = t; renderStudent(); softSync(); }
+const ST_ORDER = ['quizzes', 'results', 'notes', 'courses', 'ads', 'contact', 'activate'];
+function studentTab(t) {
+  const o = ST_ORDER.indexOf(S.tab), n = ST_ORDER.indexOf(t);
+  S.tab = t; renderStudent(); softSync();
+  if (o !== n) txPlay($('app'), n > o ? 'l' : 'r');
+}
 
 function studentHeaderCard() {
   const g = getGender(S.user);
@@ -3033,13 +3090,17 @@ function renderAdmin() {
 const REVAL = {};
 function adminTab(t) {
   const wasBuilder = !!A.builder;
-  A.tab = t; A.builder = null;
+  const prevTab = A.tab; A.tab = t; A.builder = null;
   if (t !== 'notes') A.noteEdit = null; if (t !== 'courses') A.courseEdit = null; if (t !== 'ads') A.adEdit = null;
   const bd = $('adminBody');
   if (!bd || wasBuilder) return renderAdmin();
   document.querySelectorAll('.admin-tabs .tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-t') === t));
   if (!acReady(ADMIN_NEED[t] || [])) bd.innerHTML = loadingHtml();
   ADMIN_FN()[t]();
+  if (prevTab !== t) {
+    const order = Array.prototype.map.call(document.querySelectorAll('.admin-tabs .tab'), b => b.getAttribute('data-t'));
+    txPlay(bd, order.indexOf(t) > order.indexOf(prevTab) ? 'l' : 'r');
+  }
   const n = Date.now();
   if (!REVAL[t] || n - REVAL[t] > 30000) { REVAL[t] = n; acRevalidate(t); }
 }
@@ -3192,7 +3253,7 @@ function xlRows() {
     else if (paid.length) type = 'مدفوع 💰';
     else if (gift.length) type = 'هدية مجانية 🎁';
     if (unpaidRecs(u).length) type = (type === '—' ? '' : type + ' + ') + 'ما زال لم يدفع ⏳';
-    const dn = paid.filter(r => Number(r.discount_percent) > 0).map(r => 'خصم ' + r.discount_percent + '%').join(' + ');
+    const dn = paid.filter(r => Number(r.discount_percent) > 0).map(r => 'خصم ' + fmtPct(r.discount_percent) + '%').join(' + ');
     return { u: u, t: dt.t, date: dt.txt, subj: xlSubjects(u), total: total, type: type, dnote: dn ? ' (' + dn + ')' : '' };
   });
   list.sort((a, b) => F.sort === 'asc' ? a.t - b.t : b.t - a.t);
@@ -3406,7 +3467,7 @@ function payCell(u) {
   if (!h.length) return '<span class="muted small">—</span>';
   return h.map(r => {
     const amt = r.unpaid ? 'ما زال لم يدفع ⏳' : (r.is_gift ? 'هدية 🎁' : fmtMoney(r.amount));
-    return '<span class="paytag' + (r.kicked ? ' k' : '') + '">' + esc(semLabel(r.year, r.semester)) + ': <b>' + esc(amt) + '</b>' + (!r.is_gift && Number(r.discount_percent) > 0 ? ' <span class="badge amber">خصم ' + esc(r.discount_percent) + '%</span>' : '') +
+    return '<span class="paytag' + (r.kicked ? ' k' : '') + '">' + esc(semLabel(r.year, r.semester)) + ': <b>' + esc(amt) + '</b>' + (!r.is_gift && Number(r.discount_percent) > 0 ? ' <span class="badge amber">خصم ' + esc(fmtPct(r.discount_percent)) + '%</span>' : '') +
       (r.kicked ? ' (مطرود' + (r.refunded ? ' • خُصم من الأرباح' : '') + ')' : '') + '</span>';
   }).join('');
 }
@@ -3578,14 +3639,17 @@ function reqPriceNum(r) {
   return ps ? parsePriceJS(ps.subscription_price) : 0;
 }
 function r2n(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+function fmtPct(x) { return String(Math.round((Number(x) || 0) * 100) / 100); }
 function openDiscountModal(id) {
   const r = (A.requests || []).find(x => String(x.id) === String(id)); if (!r) return;
   const orig = reqPriceNum(r);
   if (!(orig > 0)) return toast('لم يُحدَّد مبلغ اشتراك لهذا الفصل — حدده من تبويب «الدفع» أولاً', 'bad');
-  A.dsc = { id: id, orig: orig };
+  A.dsc = { id: id, orig: orig, pct: 0, net: 0, last: 'p' };
   openModal('<div class="center"><div style="font-size:42px">🏷️</div><h3 style="margin:6px 0 4px">قبول بخصم</h3>' +
     '<div class="small muted" style="margin-bottom:10px">' + esc(r.full_name) + ' — ' + esc(semLabel(r.year, r.semester)) + '</div></div>' +
-    '<label>نسبة الخصم المئوية %</label><input id="dsc_pct" class="input" dir="ltr" inputmode="decimal" placeholder="مثال: 50" oninput="dscCalc()">' +
+    '<p class="small muted" style="margin:0 0 6px">اكتب أحد الحقلين وسيُحسب الآخر تلقائياً.</p>' +
+    '<div class="dsc-grid"><div><label>نسبة الخصم (%)</label><input id="dsc_pct" class="input" dir="ltr" inputmode="decimal" placeholder="مثال: 50" oninput="dscCalc(\'p\')"></div>' +
+    '<div><label>المبلغ الصافي المدفوع (ل.س.ج)</label><input id="dsc_netin" class="input" dir="ltr" inputmode="decimal" placeholder="مثال: 250" oninput="dscCalc(\'n\')"></div></div>' +
     '<div class="scard" style="margin:10px 0"><div class="sc-row"><span class="sc-l">المبلغ الأصلي</span><b id="dsc_orig">' + esc(fmtMoney(orig)) + '</b></div>' +
     '<div class="sc-row"><span class="sc-l">قيمة الخصم</span><b id="dsc_amt">—</b></div>' +
     '<div class="sc-row"><span class="sc-l">المبلغ الصافي بعد الخصم</span><b id="dsc_net" style="color:#16a34a">—</b></div></div>' +
@@ -3596,17 +3660,33 @@ function dscPct() {
   const p = parsePriceJS(toLatinDigits(($('dsc_pct') || {}).value || '').replace('%', ''));
   return p;
 }
-function dscCalc() {
-  const o = A.dsc.orig, p = dscPct();
-  const ok = p > 0 && p < 100;
-  const net = r2n(o * (100 - p) / 100);
-  $('dsc_amt').textContent = ok ? fmtMoney(r2n(o - net)) : '—';
-  $('dsc_net').textContent = ok ? fmtMoney(net) + ' (خصم ' + p + '%)' : '—';
+// src: 'p' = كتب المدير النسبة → نحسب الصافي | 'n' = كتب الصافي → نحسب النسبة
+function dscCalc(src) {
+  const o = A.dsc.orig;
+  A.dsc.last = src; A.dsc.pct = 0; A.dsc.net = 0;
+  if (src === 'n') {
+    const net = parsePriceJS(toLatinDigits(($('dsc_netin') || {}).value || ''));
+    if (net > 0 && net < o) {
+      const p = (o - net) / o * 100;
+      A.dsc.pct = Math.floor(p * 1e8) / 1e8; // تقريب للأسفل: يضمن أن يعيد السيرفر نفس الصافي بالضبط
+      A.dsc.net = r2n(net);
+      $('dsc_pct').value = fmtPct(p);
+    } else $('dsc_pct').value = '';
+  } else {
+    const p = dscPct();
+    if (p > 0 && p < 100) {
+      A.dsc.pct = p; A.dsc.net = r2n(o * (100 - p) / 100);
+      $('dsc_netin').value = String(A.dsc.net);
+    } else $('dsc_netin').value = '';
+  }
+  const ok = A.dsc.pct > 0;
+  $('dsc_amt').textContent = ok ? fmtMoney(r2n(o - A.dsc.net)) : '—';
+  $('dsc_net').textContent = ok ? fmtMoney(A.dsc.net) + ' (خصم ' + fmtPct(A.dsc.pct) + '%)' : '—';
 }
 function dscConfirm() {
-  const p = dscPct();
-  if (!(p > 0 && p < 100)) return errBox('dsc_err', 'اكتب نسبة خصم بين 1 و 99 (للقبول المجاني استخدم زر «هدية 🎁»)');
-  const id = A.dsc.id; closeModal(); approveReq(id, false, p);
+  const p = A.dsc.pct, net = A.dsc.net;
+  if (!(p > 0 && p < 100 && net > 0)) return errBox('dsc_err', 'اكتب نسبة خصم بين 1 و 99، أو مبلغاً صافياً أقل من المبلغ الأصلي (للقبول المجاني استخدم زر «هدية 🎁»)');
+  const id = A.dsc.id; closeModal(); approveReq(id, false, p, net);
 }
 function remindPayWA(id) {
   const r = (A.requests || []).find(x => String(x.id) === String(id)); if (!r) return;
@@ -3629,7 +3709,7 @@ const PENDING_TTL_MS = 36 * 3600 * 1000;
 function isExpiredReq(r) { const t = new Date(r && r.created_at).getTime(); return !isNaN(t) && Date.now() - t > PENDING_TTL_MS; }
 
 /* ---- قبول طلب / هدية (يفتح واتساب بدعوة الجروب ويحدّث الحالة) ---- */
-async function approveReq(id, gift, discount) {
+async function approveReq(id, gift, discount, wantNet) {
   discount = Number(discount) || 0;
   if (gift && !confirm('تفعيل هذا الفصل للطالب كهدية مجانية؟ لن يُضاف أي مبلغ لأرباح المنصة.')) return;
   const r = (A.requests || []).find(x => String(x.id) === String(id));
@@ -3644,7 +3724,8 @@ async function approveReq(id, gift, discount) {
     if (d && d.status === 'user_missing') { if (w) { try { w.close(); } catch (e) {} } toast('الطالب غير موجود (ربما حُذف) — تم رفض الطلب', 'bad'); }
     else {
       const p = d && d.payment;
-      toast(p && p.is_gift ? 'تم تفعيل الفصل هدية 🎁' : (p && Number(p.amount) > 0 ? 'تم قبول الطلب — سُجّل المبلغ: ' + fmtMoney(p.amount) + (discount > 0 ? ' (خصم ' + discount + '%)' : '') : 'تم قبول الطلب'), 'good');
+      toast(p && p.is_gift ? 'تم تفعيل الفصل هدية 🎁' : (p && Number(p.amount) > 0 ? 'تم قبول الطلب — سُجّل المبلغ: ' + fmtMoney(p.amount) + (discount > 0 ? ' (خصم ' + fmtPct(discount) + '%)' : '') : 'تم قبول الطلب'), 'good');
+      if (wantNet > 0 && p && Math.abs(Number(p.amount) - wantNet) > 0.01) setTimeout(() => toast('⚠️ سُجّل ' + fmtMoney(p.amount) + ' بدل ' + fmtMoney(wantNet) + ' — صحّحه من «تعديل حالة الدفع»', 'bad'), 400);
       if (r && phone && w) {
         try { w.location.href = groupUrl(phone, r.full_name); } catch (e) { window.open(groupUrl(phone, r.full_name), '_blank'); }
         await setGroupInvited(r.user_id, true);
@@ -4504,8 +4585,40 @@ async function adminPayment() {
       '<label>الكود الرقمي</label><input id="ps_code" class="input" dir="ltr" value="' + esc(ps.sham_cash_code || '') + '">' +
       '<label>مبلغ الاشتراك لهذا الفصل (ل.س جديدة)</label><input id="ps_price" class="input" value="' + esc(ps.subscription_price || '') + '" placeholder="مثال: 500 ل.س جديدة">' +
       '<label>رقم واتساب استلام الإشعارات</label><input id="ps_wa" class="input" dir="ltr" value="' + esc(ps.admin_whatsapp || '') + '">' +
-      '<div id="ps_err"></div><div class="btn-row"><button class="btn ok" onclick="savePayment()">حفظ إعدادات هذا الفصل</button></div></div>');
+      '<div id="ps_err"></div><div class="btn-row"><button class="btn ok" onclick="savePayment()">حفظ إعدادات هذا الفصل</button></div>' +
+      '<hr style="border:0;border-top:1px dashed var(--line);margin:16px 0">' +
+      '<div class="btn-row"><button class="btn bulk" onclick="broadcastPayment()">تعميم الرقم وكود الشام كاش على كافة الفصول دفعة واحدة ⚡</button></div>' +
+      '<p class="small muted">ينسخ باركود الشام كاش والكود الرقمي ورقم الواتساب كما هي في الحقول أعلاه إلى جميع المعاهد وجميع الفصول. لا يغيّر مبلغ الاشتراك الخاص بكل فصل، والحقل الفارغ لا يمسح القيمة الموجودة.</p></div>');
   } catch (e) { dbErr(e); }
+}
+/* ===== v9.1: تعميم رقم الدفع وكود/باركود الشام كاش على كل المعاهد والفصول دفعة واحدة ===== */
+async function broadcastPayment() {
+  const code = v('ps_code'), wa = v('ps_wa'), qr = IMG.pay || '';
+  if (!code && !wa && !qr) return errBox('ps_err', 'املأ رقم الواتساب أو الكود الرقمي أو ارفع الباركود أولاً ثم أعد المحاولة');
+  errBox('ps_err', '');
+  const targets = [];
+  INSTITUTES.concat([BOTH]).forEach(i => [1, 2].forEach(y => [1, 2].forEach(s => targets.push({ institute: i, year: y, semester: s }))));
+  const what = [wa ? 'الرقم: ' + wa : '', code ? 'الكود: ' + code : '', qr ? 'الباركود: مرفوع ✓' : ''].filter(Boolean).join(' • ');
+  if (!confirm('سيتم نسخ (' + what + ') إلى ' + targets.length + ' فصلاً دراسياً (كل المعاهد وكل السنوات والفصول).\nلن يتغيّر مبلغ الاشتراك. هل تريد المتابعة؟')) return;
+  const btn = document.querySelector('.btn.bulk'); if (btn) btn.disabled = true;
+  try {
+    const vals = {};
+    if (qr) vals.sham_cash_qr_url = qr;
+    if (code) vals.sham_cash_code = code;
+    if (wa) vals.admin_whatsapp = wa;
+    const key = x => x.institute + '|' + Number(x.year) + '|' + Number(x.semester);
+    const have = {};
+    ((await acGet('payments')) || []).forEach(x => { have[key(x)] = x; });
+    for (const tg of targets.filter(x => !have[key(x)])) { // الفصول التي لا سجل لها بعد: ننشئها بالقيم الجديدة وسعر فارغ
+      const r = await AF('payment_settings').upsert(Object.assign({ institute: tg.institute, year: tg.year, semester: tg.semester, sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: '' }, vals),
+        { onConflict: 'institute,year,semester', ignoreDuplicates: true });
+      if (r.error) throw r.error;
+    }
+    const res = await Promise.all(targets.filter(x => have[key(x)]).map(x => AF('payment_settings').update(vals).eq('id', have[key(x)].id)));
+    const bad = res.find(r => r && r.error); if (bad) throw bad.error;
+    acBump('payments'); bumpVersion(); S.cache.contactWa = null;
+    toast('تم تعميم بيانات الدفع على ' + targets.length + ' فصلاً ⚡', 'good'); adminPayment();
+  } catch (e) { if (btn) btn.disabled = false; dbErr(e, 'broadcastPayment'); }
 }
 function changePayInst(val) { A.payInst = val; adminPayment(); }
 
@@ -5485,10 +5598,32 @@ async function bumpVersion() {
 var FREE = { cat: null, nav: { inst: null, year: null, sem: null, subj: null }, busy: false, fail: '' };
 var FREE_USER = { id: 'guest', full_name: 'زائر', username: 'guest', institute: '', status: 'active', gender: '' };
 
+var AUTH_ORDER = ['register', 'login', 'free']; // اليمين → اليسار (الصفحة RTL)
+function txPlay(el, dir) { // انزلاق موجي قصير 350ms: transform + opacity فقط
+  if (!el) return;
+  el.classList.remove('txg-l', 'txg-r'); void el.offsetWidth; el.classList.add('txg-' + dir);
+  clearTimeout(el.__tx); el.__tx = setTimeout(function () { el.classList.remove('txg-l', 'txg-r'); }, 420);
+}
+function authAfter(idx) {
+  const bar = document.querySelector('.auth-tabs.v2');
+  if (bar) requestAnimationFrame(function () { bar.style.setProperty('--i', idx); bar.setAttribute('data-a', idx); });
+  const a = window.__authAnim, w = document.querySelector('.auth-wrap');
+  if (a && w && Date.now() - a.t < 700) {
+    w.classList.remove('aw-l', 'aw-r'); void w.offsetWidth; w.classList.add('aw-' + a.dir);
+    clearTimeout(w.__tx); w.__tx = setTimeout(function () { w.classList.remove('aw-l', 'aw-r'); }, 420);
+  }
+}
 function authTabsHtml(active) {
-  return '<div class="auth-tabs"><button class="' + (active === 'login' ? 'active' : '') + '" onclick="renderAuth(\'login\')">تسجيل الدخول</button>' +
-    '<button class="' + (active === 'register' ? 'active' : '') + '" onclick="startRegister()">إنشاء حساب جديد</button>' +
-    '<button class="free ' + (active === 'free' ? 'active' : '') + '" onclick="renderAuth(\'free\')">القسم المجاني 🎁</button></div>';
+  const idx = Math.max(0, AUTH_ORDER.indexOf(active));
+  const prev = window.__authIdx === undefined ? idx : window.__authIdx;
+  if (prev !== idx) window.__authAnim = { dir: idx > prev ? 'l' : 'r', t: Date.now() };
+  window.__authIdx = idx;
+  setTimeout(function () { authAfter(idx); }, 16);
+  const b = (k, fn, label) => '<button type="button" class="' + (active === k ? 'active' : '') + '" onclick="' + fn + '">' + label + '</button>';
+  return '<div class="auth-tabs v2" style="--i:' + prev + '" data-a="' + prev + '"><span class="ind"></span>' +
+    b('register', 'startRegister()', 'إنشاء حساب جديد') +
+    b('login', "renderAuth('login')", 'تسجيل الدخول') +
+    b('free', "renderAuth('free')", 'القسم المجاني 🎁') + '</div>';
 }
 function freeInstOk(x, inst) { const i = x && x.institute; return !i || i === BOTH || i === inst; }
 function freeNum(x) { return Number(x); }
