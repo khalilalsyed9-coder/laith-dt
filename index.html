@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.5.0";
+const SITE_BUILD_VERSION = "9.6.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -848,10 +848,25 @@ header.top .top-actions>.refresh-btn{background:#f59e0b;color:#1b2433;border-col
 .tab-slide{animation:slideTabContent .28s ease-out}
 @media (prefers-reduced-motion:reduce){.tab-slide{animation:none}}
 /* v9.5: الظهور المتتالي الطافي للبطاقات (Staggered Cascade Reveal) — CSS نقي */
-@keyframes cardCascadeIn{from{opacity:0;transform:translateX(22px) translateY(8px) scale(.98)}to{opacity:1;transform:translateX(0) translateY(0) scale(1)}}
-#app .casc{animation:cardCascadeIn .32s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes cardFloatReveal{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+#app.norerun>*,#app.norerun .card{animation:none}
+#app .casc{animation:cardFloatReveal .45s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*85ms)}
 #app .casc-done{animation:none}
 @media (prefers-reduced-motion:reduce){#app .casc{animation:none}}
+/* v9.6: عرض مضغوط (Compact) وسطر عنوان موحّد مع زر الرجوع */
+.head-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin-bottom:10px}
+.head-row .hr-t{min-width:0;flex:1}
+.head-row h2{margin:0;font-size:16px;line-height:1.35}
+.head-row .small{margin-top:1px;font-size:12px}
+.head-row .btn{flex:none;padding:6px 11px;font-size:12px;white-space:nowrap}
+#app .navcard{padding:13px 14px;margin-bottom:9px;gap:11px}
+#app .navcard .ni{width:44px;height:44px;border-radius:13px;font-size:22px}
+#app .navcard .nt b{font-size:16px}
+#app .card:has(>.stu-head){padding:11px 14px;margin-bottom:10px}
+#app .card:has(>.quiz-line){padding:8px 14px}
+#app .quiz-line{padding:6px 0}
+#app .back{margin-bottom:8px}
+main#app{padding:10px 10px 90px}
 
 /* زر تعميم الدفع */
 .btn.bulk{width:100%;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(124,58,237,.35)}
@@ -1014,7 +1029,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.5.0';
+const APP_CODE_VERSION = '9.6.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -2383,7 +2398,7 @@ function renderStudent() {
   bn.innerHTML = nav.map(n => '<button data-tab="' + n[0] + '" class="' + (S.tab === n[0] ? 'active' : '') + '" onclick="studentTab(\'' + n[0] + '\')"><span class="ic">' + n[1] + '</span><span class="lb">' + n[2] + '</span></button>').join('');
   paintNav();
   if (APP_CACHE.student.ads === undefined || APP_CACHE.student.courses === undefined) softSync();
-  if (S.tab !== 'quizzes') CASC_KEY = '';
+  if (S.tab !== 'quizzes') { CASC_KEY = ''; const _a = $('app'); if (_a) _a.classList.remove('norerun'); }
   bn.classList.remove('hidden'); slInd(bn, 'nav');
   { const _t = window.__lastStTab; window.__lastStTab = S.tab; if (_t !== undefined && _t !== S.tab) slideContent($('app')); }
   S.quiz = null; document.body.classList.remove('solving');
@@ -2447,12 +2462,11 @@ async function studentQuizzes() {
     const nav = S.nav = S.nav || { sem: null, subj: null };
     if (nav.sem && !groups[nav.sem]) { nav.sem = null; nav.subj = null; }
     if (nav.subj && !subs.some(s => s.id === nav.subj && (s.year + '-' + s.semester) === nav.sem)) nav.subj = null;
-    let html = studentHeaderCard();
+    let html = nav.sem ? '' : studentHeaderCard();
     if (!un.length) html += '<div class="warnbox">لا توجد فصول مفعّلة في حسابك حالياً. استخدم تبويب «تفعيل فصل».</div>';
     if (!nav.sem) {
       // الخطوة 1: الفصول المفعّلة
       const keys = Object.keys(groups).sort();
-      if (keys.length) html += '<div class="card"><h2>📅 اختر الفصل الدراسي</h2><p class="muted small" style="margin:0">اضغط على الفصل لعرض موادّه.</p></div>';
       keys.forEach(k => {
         const p = k.split('-'), ids = groups[k].map(x => x.id);
         const own = groups[k].find(x => logoKey(x.institute));
@@ -2463,7 +2477,7 @@ async function studentQuizzes() {
     } else if (!nav.subj) {
       // الخطوة 2: مواد الفصل
       const p = nav.sem.split('-');
-      html += '<button class="btn ghost back" onclick="navBack()">⬅️ رجوع</button><div class="card"><h2>📘 مواد ' + esc(semLabel(p[0], p[1])) + '</h2></div>';
+      html += headRow('📘 مواد ' + esc(semLabel(p[0], p[1])), '', 'navBack()');
       groups[nav.sem].forEach(sj => {
         html += navCard('📘', sj.name, quizzes.filter(q => q.subject_id === sj.id).length + ' اختبار', "navSubj('" + sj.id + "')");
       });
@@ -2471,7 +2485,7 @@ async function studentQuizzes() {
       // الخطوة 3: اختبارات المادة + تبويب «الأسئلة المميزة بنجمة ⭐» الخاص بهذه المادة
       const s = subs.find(x => x.id === nav.subj), qs = quizzes.filter(q => q.subject_id === s.id);
       const sv = S.subjView === 'stars' ? 'stars' : 'list';
-      html += '<button class="btn ghost back" onclick="navBack()">⬅️ رجوع</button><div class="card" style="margin-bottom:8px"><h2 style="margin:0 0 4px">📘 ' + esc(s.name) + '</h2><div class="small muted">' + esc(semLabel(s.year, s.semester)) + '</div></div>' + subjTabs(sv, starsOf(s.id).length);
+      html += headRow('📘 ' + esc(s.name), esc(semLabel(s.year, s.semester)), 'navBack()') + subjTabs(sv, starsOf(s.id).length);
       if (sv === 'stars') html += subjStarsHtml(s, qs);
       else {
         html += '<div class="card">';
@@ -5623,14 +5637,20 @@ var FREE = { cat: null, nav: { inst: null, year: null, sem: null, subj: null }, 
 var FREE_USER = { id: 'guest', full_name: 'زائر', username: 'guest', institute: '', status: 'active', gender: '' };
 
 var AUTH_ORDER = ['register', 'login', 'free']; // اليمين → اليسار (الصفحة RTL)
-var CASC_KEY = '';
-function cascade(key) { // يُفعَّل فقط عند تغيّر مستوى القائمة (فصول/مواد/اختبارات) لا عند إعادة الرسم الصامتة
-  if (key === CASC_KEY) return; CASC_KEY = key;
+var CASC_KEY = '', CASC_T = 0;
+function cascade(key) { // ظهور متتالي عند تغيّر مستوى القائمة؛ وإعادة الرسم الصامتة لنفس المستوى تكمل الحركة بسلاسة دون وميض
+  const app = document.getElementById('app'), now = Date.now(); let el0 = 0;
+  if (key === CASC_KEY) { if (app) app.classList.add('norerun'); el0 = now - CASC_T; if (el0 > 1500) return; }
+  else { CASC_KEY = key; CASC_T = now; if (app) app.classList.remove('norerun'); }
   document.querySelectorAll('#app .navcard,#app .quiz-line,#app .fq-open,#app .fq-lock').forEach(function (e, i) {
-    e.style.setProperty('--i', Math.min(i, 10)); // حد أقصى 450ms
+    e.style.setProperty('--i', Math.min(i, 10));
+    if (el0) e.style.animationDelay = 'calc(var(--i,0)*85ms - ' + el0 + 'ms)';
     e.classList.add('casc');
     e.addEventListener('animationend', function () { e.classList.remove('casc'); e.classList.add('casc-done'); }, { once: true });
   });
+}
+function headRow(t, sub, js) { // سطر عنوان رشيق: العنوان يميناً وزر الرجوع يساراً
+  return '<div class="card head-row"><div class="hr-t"><h2>' + t + '</h2>' + (sub ? '<div class="small muted">' + sub + '</div>' : '') + '</div><button type="button" class="btn sm ghost" onclick="' + js + '">⬅️ رجوع</button></div>';
 }
 function slideContent(el) { // يعيد تشغيل حركة انزلاق المحتوى عند تبديل التبويب
   if (!el) return;
@@ -5728,14 +5748,14 @@ async function renderFree(force) {
     const sig = INSTITUTES.join('|');
     loadLogos().then(() => { if (INSTITUTES.join('|') !== sig && !S.quiz && !S.role && !FREE.nav.inst) renderFree(); });
   } else if (!N.year) {
-    html += back + '<div class="card"><h2>📅 اختر السنة الدراسية</h2><div class="small muted">' + esc(N.inst) + '</div></div>';
+    html += headRow('📅 اختر السنة الدراسية', esc(N.inst), 'freeBack()');
     [1, 2].forEach(y => { html += '<div class="navcard" onclick="freeGo(\'year\',' + y + ')"><div class="ni">' + (y === 1 ? '1️⃣' : '2️⃣') + '</div><div class="nt"><b>' + esc(YEARS[y]) + '</b><div class="small muted">' + freeCount(inScope(N.inst, y)) + ' اختبار متاح مجاناً</div></div><span class="nav-arrow">❮</span></div>'; });
   } else if (!N.sem) {
-    html += back + '<div class="card"><h2>🗂️ اختر الفصل</h2><div class="small muted">' + esc(N.inst) + ' • ' + esc(YEARS[N.year]) + '</div></div>';
+    html += headRow('🗂️ اختر الفصل', esc(N.inst) + ' • ' + esc(YEARS[N.year]), 'freeBack()');
     [1, 2].forEach(s => { html += '<div class="navcard" onclick="freeGo(\'sem\',' + s + ')"><div class="ni">' + (s === 1 ? '📗' : '📘') + '</div><div class="nt"><b>' + esc(SEMS[s]) + '</b><div class="small muted">' + freeCount(inScope(N.inst, N.year, s)) + ' اختبار متاح مجاناً</div></div><span class="nav-arrow">❮</span></div>'; });
   } else if (!N.subj) {
     const ss = ordSort(inScope(N.inst, N.year, N.sem));
-    html += back + '<div class="card"><h2>📚 المواد</h2><div class="small muted">' + esc(N.inst) + ' • ' + esc(semLabel(N.year, N.sem)) + '</div></div>';
+    html += headRow('📚 المواد', esc(N.inst) + ' • ' + esc(semLabel(N.year, N.sem)), 'freeBack()');
     if (!ss.length) html += '<div class="card center muted">لا توجد مواد في هذا الفصل بعد.</div>';
     ss.forEach(s => {
       const n = quizzesOf(s).filter(fqFree).length;
@@ -5746,7 +5766,7 @@ async function renderFree(force) {
     const s = cat.find(x => String(x.id) === String(N.subj));
     if (!s) { N.subj = null; return renderFree(); }
     const qs = quizzesOf(s);
-    html += back + '<div class="card"><h2 style="margin:0 0 4px">📘 ' + esc(s.name) + '</h2><div class="small muted">' + esc(semLabel(s.year, s.semester)) + '</div></div><div class="card">';
+    html += headRow('📘 ' + esc(s.name), esc(semLabel(s.year, s.semester)), 'freeBack()') + '<div class="card">';
     if (!qs.length) html += '<div class="muted small">لا توجد اختبارات بعد</div>';
     qs.forEach(q => {
       if (fqFree(q)) {
