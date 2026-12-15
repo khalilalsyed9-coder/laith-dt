@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.7.0";
+const SITE_BUILD_VERSION = "9.8.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -886,6 +886,12 @@ main#app{padding:10px 10px 90px}
 .brand svg{filter:drop-shadow(0 0 6px rgba(34,211,238,.75));animation:toothPulse 3.2s ease-in-out infinite}
 @keyframes toothPulse{0%,100%{filter:drop-shadow(0 0 4px rgba(34,211,238,.55))}50%{filter:drop-shadow(0 0 11px rgba(103,232,249,.95))}}
 @media (max-width:640px){.brand h1{font-size:16px}}
+
+.quiz-line.qhid{background:rgba(245,158,11,.12);border:1px dashed #f59e0b;border-radius:12px}
+.quiz-line.qhid>div:first-child b{opacity:.75}
+.hd-btn{background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.45)}
+.hd-btn.on{background:rgba(245,158,11,.22);border-color:#f59e0b;color:#b45309}
+.hid-tag{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:rgba(245,158,11,.22);color:#b45309;font-size:.75rem;font-weight:700}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -1031,7 +1037,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.7.0';
+const APP_CODE_VERSION = '9.8.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
@@ -1501,7 +1507,18 @@ function dbErr(error, ctx) {
 }
 
 /* ===== RPC: كل العمليات تمر عبر دوال SECURITY DEFINER تتحقق من الهوية داخل السيرفر ===== */
-async function rpc(name, args) {
+/* v9.8: بعد أي تفعيل فصل ناجح (بكود أو غيره) نحدّث بيانات الطالب وبطاقات الفصول فوراً */
+const ACT_RPC = /(activat|redeem|unlock_sem|use_code|claim_code|_code$)/i;
+function hookActivation(name, r) {
+  if (S.role !== 'student' || !ACT_RPC.test(String(name))) return;
+  if (r && (r.ok === false || r.error)) return;
+  setTimeout(async () => {
+    try { const me = await srpc('app_login'); if (me && me.user) { S.user = me.user; cacheUser(me.user); } } catch (e) {}
+    refreshAfterSemesterChange();
+  }, 0);
+}
+async function rpc(name, args) { const r = await rpcBase(name, args); try { hookActivation(name, r); } catch (e) {} return r; }
+async function rpcBase(name, args) {
   if (!sb) await initSb();
   if (!sb) throw new Error('Failed to fetch');
   const r = await sb.rpc(name, args || {});
@@ -1681,9 +1698,32 @@ async function mergeOrder(list, kind) {
   } catch (e) {}
   return list || [];
 }
+function isHiddenQ(q) { return !!q && (q.is_hidden === true || q.is_hidden === 'true'); }
+function sigUnlocked(u) { return JSON.stringify(unlockedList(u).map(x => Number(x.year) + '-' + Number(x.semester)).sort()); }
+function invalidateStudentContent() { _cp = null; _om = null; APP_CACHE.student.subjects = undefined; APP_CACHE.student.quizzes = undefined; }
+let _rasc = false;
+// إعادة جلب المواد والاختبارات لكل الفصول المفعّلة (الأساسي + الإضافية) ثم إعادة رسم بطاقات الفصول فوراً
+async function refreshAfterSemesterChange() {
+  if (_rasc || S.role !== 'student' || !S.user || !isOnline()) return;
+  _rasc = true;
+  try {
+    _cp = null; _om = null;
+    await getContent(true);
+    try { await getOrderMap(true); } catch (e) {}
+    const subs = await FETCH.subjects(); offSave('subjects', subs); APP_CACHE.student.subjects = subs;
+    const qs = await FETCH.quizzes(); offSave('quizzes', qs); APP_CACHE.student.quizzes = qs;
+    try { paintNav(); } catch (e) {}
+    if (S.user.status === 'active' && !S.quiz) {
+      if ($('modalRoot') && $('modalRoot').innerHTML) APP_CACHE.studentChanged = true;
+      else { window.__keep = { y: window.scrollY || 0, t: Date.now() }; renderStudent(); }
+    }
+  } catch (e) { if (isNetErr(e)) markOffline(); else console.error('refreshAfterSemesterChange', e); }
+  finally { _rasc = false; }
+}
+window.onSemesterActivated = refreshAfterSemesterChange;
 const FETCH = {
   subjects: async () => ordSort(await mergeOrder((await getContent()).subjects || [], 'subjects')),
-  quizzes: async () => ordSort(await mergeOrder((await getContent()).quizzes || [], 'quizzes')),
+  quizzes: async () => ordSort(await mergeOrder(((await getContent()).quizzes || []).filter(q => !isHiddenQ(q)), 'quizzes')),
   notes: async () => (await getContent()).notes || [],
   courses: async () => (await getContent()).courses || [],
   wa: async () => (await getContent()).wa || [],
@@ -1871,7 +1911,8 @@ async function syncAll() {
   OFF.syncing = true;
   try {
     await flushOutbox();
-    try { const me = await srpc('app_login'); if (me && me.user) { S.user = me.user; cacheUser(me.user); regDeviceName(); } }
+    let semChg = false;
+    try { const me = await srpc('app_login'); if (me && me.user) { const b4 = sigUnlocked(S.user); S.user = me.user; cacheUser(me.user); regDeviceName(); if (b4 !== sigUnlocked(me.user)) semChg = true; } }
     catch (e) { if (isNetErr(e)) throw e; }
     try { await getContent(true); } catch (e) { if (isNetErr(e)) throw e; }
     try { await getOrderMap(true); } catch (e) {}
@@ -1883,6 +1924,7 @@ async function syncAll() {
     await pull('ads', FETCH.ads, ['images']);
     await pull('payment_wa', FETCH.wa);
     paintNav();
+    if (semChg) APP_CACHE.studentChanged = true;
     if ((S.tab === 'ads' || S.tab === 'courses') && !S.quiz) markSeen(S.tab);
     if (obGet().length === 0) {
       try { resSet(await srpc('stu_results') || []); } catch (e) { if (isNetErr(e)) throw e; }
@@ -2334,7 +2376,7 @@ async function bgValidate() {
     S.user = u; cacheUser(u);
     if (u.status !== 'active') return routeStudent();
     syncGender();
-    if (before !== JSON.stringify(unlockedList(u))) { APP_CACHE.studentChanged = true; rerenderIfChanged(); }
+    if (before !== JSON.stringify(unlockedList(u))) { refreshAfterSemesterChange(); }
   } catch (e) {
     OFF.booting = false;
     if (isNetErr(e)) markOffline(); else if (!(e && e.code2)) console.error('bgValidate', e);
@@ -2355,6 +2397,7 @@ async function routeStudent() {
       try {
         const me = await srpc('app_login');
         const data = me.user;
+        if (S.user && sigUnlocked(S.user) !== sigUnlocked(data)) invalidateStudentContent();
         S.user = data; cacheUser(data); syncGender();
         if (data.status === 'pending') return renderPending();
       } catch (e) {
@@ -2459,7 +2502,7 @@ async function studentQuizzes() {
     const sr = await dsGet('subjects', FETCH.subjects);
     const subs = ordSort(sr.data.filter(s => hasSem(S.user, s.year, s.semester) && instOk(s)));
     const qr = await dsGet('quizzes', () => FETCH.quizzes(subs));
-    const quizzes = ordSort(qr.data.filter(q => subs.some(s => s.id === q.subject_id) && instOk(q)));
+    const quizzes = ordSort(qr.data.filter(q => subs.some(s => s.id === q.subject_id) && instOk(q) && !isHiddenQ(q)));
     const rs = { data: localResults() };
     const last = {}; (rs.data || []).forEach(r => { const k = rkey(r); if (!last[k]) last[k] = r; });
     S.cache.subs = subs; S.cache.quizzes = quizzes; S.cache.matches = [];
@@ -3068,6 +3111,11 @@ const ADMIN_FETCH = {
       (Array.isArray(ids) ? ids : []).forEach(i => { set[String(i)] = true; });
       list.forEach(x => { x.is_free = !!set[String(x.id)]; });
     } catch (e) { console.error('adm_free_ids', e); list.forEach(x => { x.is_free = x.is_free === true; }); }
+    try { // v9.8: حالة الإخفاء من دالة مخصصة
+      const hid = await rpc('adm_hidden_ids', adminCred()); const hs = {};
+      (Array.isArray(hid) ? hid : []).forEach(i => { hs[String(i && typeof i === 'object' ? i.id : i)] = 1; });
+      list.forEach(x => { x.is_hidden = !!hs[String(x.id)]; });
+    } catch (e) { console.error('adm_hidden_ids', e); list.forEach(x => { x.is_hidden = x.is_hidden === true; }); }
     return list;
   },
   notes: async () => qres(await AF('notes').select('*').order('title')),
@@ -4122,8 +4170,8 @@ async function adminQuizzes() {
       const qOn = ordActive('q');
       html += '<div class="card"><h3>📝 اختبارات المادة (' + qs.length + ')</h3>' + (qs.length ? '' : '<p class="muted small" style="margin:0">لا توجد اختبارات بعد.</p>') + ordBar('q', qs.length) + '<div id="ordBox">';
       qs.forEach((x, qi) => {
-        html += '<div class="quiz-line wrap' + (qOn ? ' ordmode' : '') + '" data-oid="' + x.id + '">' + (qOn ? dragHandle() : '') + '<div style="' + (qOn ? 'flex:1;min-width:0' : '') + '"><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + '</div></div>' +
-          (qOn ? '' : '<div class="btn-row" style="margin:0"><button id="fr_' + x.id + '" class="btn sm ghost fr-btn' + (x.is_free ? ' on' : '') + '" onclick="toggleFree(\'' + x.id + '\')">' + (x.is_free ? 'مفتوح في القسم المجاني 🔓' : 'مقفل (مدفوع) 🔒') + '</button><button class="btn sm ghost" onclick="renameItem(\'q\',\'' + x.id + '\')">تعديل الاسم ✏️</button><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div>') + '</div>';
+        html += '<div class="quiz-line wrap' + (x.is_hidden ? ' qhid' : '') + (qOn ? ' ordmode' : '') + '" data-oid="' + x.id + '">' + (qOn ? dragHandle() : '') + '<div style="' + (qOn ? 'flex:1;min-width:0' : '') + '"><b>' + esc(x.title) + '</b><div class="small muted">' + (Array.isArray(x.questions) ? x.questions.length : 0) + ' سؤال ' + instBadge(x) + (x.is_hidden ? ' <span class="hid-tag">🙈 مخفي عن الطلاب</span>' : '') + '</div></div>' +
+          (qOn ? '' : '<div class="btn-row" style="margin:0"><button id="hd_' + x.id + '" class="btn sm ghost hd-btn' + (x.is_hidden ? ' on' : '') + '" onclick="toggleHidden(\'' + x.id + '\')">' + (x.is_hidden ? 'مخفي عن الطلاب 🙈' : 'ظاهر للطلاب 👁️') + '</button><button id="fr_' + x.id + '" class="btn sm ghost fr-btn' + (x.is_free ? ' on' : '') + '" onclick="toggleFree(\'' + x.id + '\')">' + (x.is_free ? 'مفتوح في القسم المجاني 🔓' : 'مقفل (مدفوع) 🔒') + '</button><button class="btn sm ghost" onclick="renameItem(\'q\',\'' + x.id + '\')">تعديل الاسم ✏️</button><button class="btn sm ghost" onclick="editQuiz(\'' + x.id + '\')">تعديل</button><button class="btn sm danger" onclick="deleteQuiz(\'' + x.id + '\')">حذف</button></div>') + '</div>';
       });
       html += '</div></div>';
     }
@@ -5770,7 +5818,7 @@ async function freeLoadCat(force) {
   await initSb();
   if (!sb) throw new Error('Failed to fetch');
   const d = await rpc('free_catalog');
-  FREE.cat = Array.isArray(d) ? d : [];
+  FREE.cat = (Array.isArray(d) ? d : []).map(s => Object.assign({}, s, { quizzes: Array.isArray(s.quizzes) ? s.quizzes.filter(q => !isHiddenQ(q)) : s.quizzes }));
   return FREE.cat;
 }
 
@@ -5904,6 +5952,20 @@ function freeExitAsk() {
 }
 
 /* ---- المدير: تبديل قفل الاختبار (مقفل مدفوع 🔒 ⇄ مفتوح مجاناً 🔓) ---- */
+async function toggleHidden(id) {
+  const x = (A.quizzes || []).find(q => String(q.id) === String(id)); if (!x) return;
+  const nv = !x.is_hidden;
+  const b = $('hd_' + id); if (b) b.disabled = true;
+  try {
+    let ok = false;
+    try { const d = await rpc('adm_set_hidden', Object.assign({ p_quiz_id: String(id), p_is_hidden: nv }, adminCred())); ok = !!(d && d.ok === true); } catch (e) { console.error('adm_set_hidden', e); }
+    if (!ok) { const r = await AF('quizzes').update({ is_hidden: nv }).eq('id', id); if (r.error) throw r.error; }
+    x.is_hidden = nv;
+    bumpVersion();
+    toast(nv ? 'أُخفي الاختبار عن الطلاب والزوار 🙈' : 'أصبح الاختبار ظاهراً للطلاب 👁️', 'good');
+  } catch (e) { dbErr(e, 'toggleHidden'); }
+  adminQuizzes();
+}
 async function toggleFree(id) {
   const x = (A.quizzes || []).find(q => String(q.id) === String(id)); if (!x) return;
   const nv = !x.is_free;
