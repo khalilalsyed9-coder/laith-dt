@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.8.0";
+const SITE_BUILD_VERSION = "9.9.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -971,6 +971,80 @@ main#app{padding:10px 10px 90px}
   });
 })();
 </script>
+<style id="v99-ui">
+/* ===== v9.9: وضع التركيز + شريط سفلي + بطاقات الاختبارات ===== */
+body.solving header.top{display:none!important}
+body.solving main{padding-top:0!important}
+body.solving .qz2{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.solving .qz2-top{position:sticky;top:0;z-index:45;height:42px;margin:0 -2px 6px;padding:0 6px;gap:8px;box-sizing:border-box;
+  background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid rgba(var(--accent-rgb),.25)}
+body.solving .qz2-top .qz2-no{flex:1;font-size:13.5px}
+body.solving .qz2-top .qz2-ok{font-size:12.5px;padding:1px 10px}
+body.solving .qz2-top .qz2-exit{padding:3px 10px;font-size:12.5px}
+body.solving .qz2-bar{height:5px;margin-bottom:8px}
+body.solving .qz2 .qrow{padding:13px 12px 8px;margin-bottom:5px;gap:6px}
+body.solving .qz2 .qtext{line-height:1.7}
+body.solving .qz2 .qopt{padding:9px 12px;margin-bottom:8px}
+body.solving .qz2 .qfb{margin-top:2px;padding:7px 10px}
+body.solving .qz2 .wm2{margin:8px 0 8px;padding:4px 10px}
+body.solving .qz2 .qicons{gap:4px}
+body.solving .qz2 .ico{width:28px;height:28px;font-size:14px;border-radius:8px}
+body.solving .qz2 .ico.flag svg{width:14px;height:14px}
+body.solving #offlineBadge{bottom:calc(84px + env(safe-area-inset-bottom))}
+.qz-bar{position:fixed;left:0;right:0;bottom:0;z-index:50;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid rgba(var(--accent-rgb),.3);box-shadow:0 -8px 22px rgba(15,41,66,.14)}
+.qz-bar-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:6px}
+.qz-help{display:flex;gap:6px;flex:none}
+.qz-help .pbtn,.qz-help .ico{height:42px;border-radius:12px;font-size:13px;white-space:nowrap}
+.qz-help .ico{width:42px;font-size:18px}
+.qz-help .pbtn{padding:0 10px}
+.qz-prev{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid rgba(var(--accent-rgb),.4);background:rgba(var(--accent-rgb),.08);font-size:16px;cursor:pointer;font-family:inherit}
+.qz-prev:disabled{opacity:.35;cursor:default}
+.qz-next{flex:1;min-width:0;height:44px;border:0;border-radius:14px;color:#fff;font-weight:800;font-size:16px;font-family:inherit;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent-color),var(--accent-dark));opacity:.78;transition:transform .15s,box-shadow .2s,opacity .2s}
+.qz-next.ready{opacity:1;box-shadow:0 0 0 3px rgba(var(--accent-rgb),.22),0 8px 20px rgba(var(--accent-rgb),.45);animation:qzPulse 1.8s ease-in-out infinite}
+.qz-next.fin{background:linear-gradient(135deg,#16a34a,#15803d)}
+.qz-next:active{transform:scale(.97)}
+@keyframes qzPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.015)}}
+.xq-list{display:flex;flex-direction:column;gap:12px}
+.xq-card{position:relative;padding:12px 14px;border-radius:20px;overflow:hidden;
+  background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(var(--accent-rgb),.10));
+  border:1.5px solid rgba(var(--accent-rgb),.38);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.05),0 10px 26px -10px rgba(15,41,66,.28);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.xq-card::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,transparent,var(--accent-color),transparent);opacity:.85}
+.xq-card:hover,.xq-card:active{transform:translateY(-2px);border-color:rgba(var(--accent-rgb),.8);box-shadow:0 0 0 3px rgba(var(--accent-rgb),.12),0 16px 32px -10px rgba(var(--accent-rgb),.45)}
+.xq-card.off{opacity:.6}
+.xq-row{display:flex;align-items:center;gap:12px}
+.xq-ico{flex:none;width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:21px;
+  background:linear-gradient(135deg,var(--accent-light),var(--accent-color) 55%,var(--accent-dark));box-shadow:0 6px 16px rgba(var(--accent-rgb),.45)}
+.xq-body{flex:1;min-width:0}
+.xq-t{display:block;font-size:15.5px;line-height:1.5;color:var(--primary-base,var(--primary));overflow-wrap:anywhere}
+.xq-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.xq-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:rgba(var(--accent-rgb),.14);color:var(--accent-dark)}
+.xq-badge.ok{background:#dcfce7;color:#166534}
+.xq-badge.warn{background:#fef3c7;color:#92400e}
+.xq-prog{height:6px;border-radius:999px;background:rgba(100,116,139,.2);overflow:hidden;margin-top:8px}
+.xq-prog>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-color),#10b981)}
+.xq-last{font-size:11.5px;color:#64748b;margin-top:3px}
+.xq-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.xq-go{flex:1 1 auto;min-height:42px;padding:0 16px;border:0;border-radius:14px;color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;
+  background:linear-gradient(135deg,var(--accent-light),var(--accent-color) 50%,var(--accent-dark));
+  box-shadow:0 0 0 3px rgba(var(--accent-rgb),.18),0 8px 20px rgba(var(--accent-rgb),.5);transition:transform .15s,box-shadow .2s}
+.xq-go:hover:not(:disabled){box-shadow:0 0 0 4px rgba(var(--accent-rgb),.25),0 12px 26px rgba(var(--accent-rgb),.6)}
+.xq-go:active:not(:disabled){transform:scale(.97)}
+.xq-go:disabled{opacity:.5;cursor:default;box-shadow:none}
+@media (prefers-color-scheme:dark){
+  body.solving .qz2-top{background:rgba(10,20,36,.92)}
+  .qz-bar{background:rgba(10,20,36,.92);box-shadow:0 -8px 22px rgba(0,0,0,.45)}
+  .qz-prev{color:#e2e8f0}
+  .xq-card{background:linear-gradient(145deg,rgba(30,41,59,.72),rgba(var(--accent-rgb),.18))}
+  .xq-t{color:#f1f5f9}.xq-last{color:#94a3b8}
+  .xq-badge{color:#e0f2fe}
+  .xq-badge.ok{background:rgba(34,197,94,.2);color:#86efac}
+  .xq-badge.warn{background:rgba(245,158,11,.2);color:#fcd34d}
+}
+@media(prefers-reduced-motion:reduce){.qz-next.ready{animation:none}}
+</style>
 </head>
 <body>
 
@@ -1037,7 +1111,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.8.0';
+const APP_CODE_VERSION = '9.9.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
@@ -2537,19 +2611,28 @@ async function studentQuizzes() {
       html += headRow('📘 ' + esc(s.name), esc(semLabel(s.year, s.semester)), 'navBack()') + subjTabs(sv, starsOf(s.id).length);
       if (sv === 'stars') html += subjStarsHtml(s, qs);
       else {
-        html += '<div class="card">';
-        if (!qs.length) html += '<div class="muted small">لا توجد اختبارات بعد</div>';
-        qs.forEach(q => {
+        html += '<div class="xq-list">';
+        if (!qs.length) html += '<div class="card muted small">لا توجد اختبارات بعد</div>';
+        qs.forEach((q, qi) => {
           const n = Array.isArray(q.questions) ? q.questions.length : 0;
           const m = { year: s.year, semester: s.semester, subject_name: s.name, quiz_title: q.title, kind: 'quiz' };
           const r = last[rkey(m)];
           const pg = getProgress(q.id), hasPg = !!(pg && pg.sig === quizSig(q));
-          html += '<div class="quiz-line wrap"><div><b>' + esc(q.title) + '</b><div class="small muted">' + n + ' سؤال' +
-            (r ? ' • <span class="badge green">آخر نتيجة: ' + r.score + ' / ' + r.total + '</span>' + (r._pending ? ' <span class="badge amber">⏳ بانتظار المزامنة</span>' : '') : '') +
-            (hasPg ? ' • <span class="badge amber">💾 تقدّم محفوظ: السؤال ' + ((Number(pg.idx) || 0) + 1) + ' من ' + n + '</span>' : '') + '</div></div>' +
-            '<button class="btn sm" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">' + (hasPg ? 'متابعة ⏯️' : (r ? 'حلّ مجدداً' : 'ابدأ')) + '</button>' +
+          const rs = r ? Number(r.score) || 0 : 0, rt = r ? Number(r.total) || 0 : 0;
+          const pct = r && rt > 0 ? Math.max(0, Math.min(100, Math.round(rs / rt * 100))) : null;
+          html += '<div class="xq-card' + (n ? '' : ' off') + '"><div class="xq-row">' +
+            '<div class="xq-ico" aria-hidden="true">' + (qi + 1) + '</div>' +
+            '<div class="xq-body"><b class="xq-t">' + esc(q.title) + '</b>' +
+            '<div class="xq-meta"><span class="xq-badge">' + n + ' سؤال 📝</span>' +
+            (pct !== null ? '<span class="xq-badge ok">آخر إنجاز ' + pct + '%</span>' : '') +
+            (r && r._pending ? '<span class="xq-badge warn">⏳ بانتظار المزامنة</span>' : '') +
+            (hasPg ? '<span class="xq-badge warn">💾 السؤال ' + ((Number(pg.idx) || 0) + 1) + ' من ' + n + '</span>' : '') + '</div>' +
+            (pct !== null ? '<div class="xq-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div><div class="xq-last">آخر نتيجة: ' + rs + ' / ' + rt + '</div>' : '') +
+            '</div></div>' +
+            '<div class="xq-act"><button class="xq-go" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">' + (hasPg ? 'متابعة الاختبار ⏯️' : (r ? 'حلّ مجدداً ◀' : 'ابدأ الاختبار ◀')) + '</button>' +
             (hasPg ? '<button class="btn sm ghost" onclick="discardProgress(\'' + q.id + '\')">إعادة من البداية</button>' : '') +
-            (r ? '<button class="btn sm orange" style="flex:1 1 100%" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') + '</div>';
+            (r ? '<button class="btn sm orange" style="flex:1 1 100%" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') +
+            '</div></div>';
         });
         html += '</div>';
       }
@@ -2762,10 +2845,10 @@ function renderQuiz(keepScroll) {
   Q.lastPct = pct;
   const locked = t !== 'qa' && ans !== null;
   const showBulb = (cur.explanation || String(cur.paragraph || '').trim()) && ((t === 'qa' && Q.shown[i]) || locked);
-  let h = '<div class="qz2"><div class="qz2-top"><button class="qz2-exit" type="button" aria-label="خروج من الاختبار" onclick="exitQuiz()">خروج 🚪</button><span class="qz2-no">سؤال ' + (i + 1) + ' من ' + qs.length + '</span><span class="qz2-title">' + esc(Q.quiz.title) + '</span>' +
+  let h = '<div class="qz2"><div class="qz2-top"><button class="qz2-exit" type="button" aria-label="خروج من الاختبار" onclick="exitQuiz()">خروج 🚪</button><span class="qz2-no">سؤال ' + (i + 1) + ' من ' + qs.length + '</span>' +
     '<span class="qz2-ok">✅ ' + quizCorrectCount(Q) + '</span></div>' +
     '<div class="qz2-bar"><i id="qBar" style="width:' + from + '%"></i></div>' +
-    '<div class="qz2-card"><div class="qrow"><div class="qtext">' + formatMathAndDir(cur.question) + '</div><div class="qicons">' + (showBulb ? helpBtns(cur) : '') + flagBtn(i) + starBtn(i) + '</div></div>' + wmHtml();
+    '<div class="qz2-card"><div class="qrow"><div class="qtext">' + formatMathAndDir(cur.question) + '</div><div class="qicons">' + (showBulb ? bulbBtn(cur) : '') + flagBtn(i) + starBtn(i) + '</div></div>' + wmHtml();
   if (t === 'qa') {
     h += Q.shown[i] ? '<div class="ansbox"><b>الجواب النموذجي:</b><div style="white-space:pre-wrap">' + formatMathAndDir(cur.answer || '') + '</div></div>'
       : '<button class="btn block ghost" onclick="showQA()">إظهار الجواب</button>';
@@ -2786,9 +2869,15 @@ function renderQuiz(keepScroll) {
         (fb.ok ? '' : '<small>' + (cl.length > 1 ? 'الإجابات الصحيحة: ' : 'الإجابة الصحيحة: ') + formatMathAndDir(cl.map(k => cur.options[k]).join(' / ')) + '</small>') + '</div>';
     }
   }
-  h += '</div><div class="btn-row"><button class="btn ghost" ' + (i === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">السابق</button>' +
-    (i < qs.length - 1 ? '<button class="btn" style="flex:1" onclick="quizMove(1)">التالي</button>' : '<button class="btn ok" style="flex:1" onclick="finishQuiz()">إنهاء</button>') +
-    '<button class="btn ghost" aria-label="خروج" onclick="exitQuiz()">✕</button></div></div>';
+  const ready = locked || (t === 'qa' && Q.shown[i]);
+  h += '</div></div>' +
+    '<div class="qz-bar" role="toolbar" aria-label="التنقل بين الأسئلة"><div class="qz-bar-in">' +
+    '<button class="qz-prev" type="button" aria-label="السابق" ' + (i === 0 ? 'disabled' : '') + ' onclick="quizMove(-1)">➡️</button>' +
+    (showBulb ? '<span class="qz-help">' + paraBtn(cur) + bulbBtn(cur) + '</span>' : '') +
+    (i < qs.length - 1
+      ? '<button class="qz-next' + (ready ? ' ready' : '') + '" type="button" onclick="quizMove(1)">التالي ⬅️</button>'
+      : '<button class="qz-next fin' + (ready ? ' ready' : '') + '" type="button" onclick="finishQuiz()">إنهاء ✅</button>') +
+    '</div></div>';
   setApp(h);
   if (keepScroll) window.scrollTo(0, y);
   requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('qBar'); if (b) b.style.width = pct + '%'; }));
@@ -5751,7 +5840,7 @@ function cascade(key) { // ظهور متتالي عند تغيّر مستوى ا
   const app = document.getElementById('app'), now = Date.now(); let el0 = 0;
   if (key === CASC_KEY) { if (app) app.classList.add('norerun'); el0 = now - CASC_T; if (el0 > 2100) return; }
   else { CASC_KEY = key; CASC_T = now; if (app) app.classList.remove('norerun'); }
-  document.querySelectorAll('#app .navcard,#app .quiz-line,#app .fq-open,#app .fq-lock').forEach(function (e, i) {
+  document.querySelectorAll('#app .navcard,#app .quiz-line,#app .xq-card,#app .fq-open,#app .fq-lock').forEach(function (e, i) {
     e.style.setProperty('--i', Math.min(i, 10));
     if (el0) e.style.animationDelay = 'calc(var(--i,0)*140ms - ' + el0 + 'ms)';
     e.classList.add('casc');
