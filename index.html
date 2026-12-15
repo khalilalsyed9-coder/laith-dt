@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.3.0";
+const SITE_BUILD_VERSION = "9.4.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -835,7 +835,18 @@ nav.bottom button{position:relative;z-index:1}
 .sug-btn:active{transform:scale(.96)}
 .sug-btn.hidden{display:none!important}
 .btn.sug-inline,.btn.sug-inline:hover{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f2937;font-weight:800;border-color:transparent;box-shadow:0 3px 12px rgba(245,158,11,.38)}
-@media(max-width:640px){.top-actions{flex-wrap:wrap}.top-actions>*{flex:1 1 auto;min-width:0}}
+/* v9.4: أزرار الرأس الأربعة مضغوطة في سطر واحد بتصميم زجاجي */
+header.top .top-actions{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
+header.top .top-actions>button{height:32px;min-height:0;font-size:11px;font-weight:700;padding:0 8px;line-height:1;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:none;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+header.top .top-actions>.theme-btn .dot{width:10px;height:10px}
+header.top .top-actions>.sug-btn{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f2937;border-color:transparent;box-shadow:0 2px 8px rgba(245,158,11,.4)}
+header.top .top-actions>.refresh-btn{background:#f59e0b;color:#1b2433;border-color:transparent}
+@media(max-width:640px){header.top .top-actions{width:100%;flex-wrap:nowrap}header.top .top-actions>button{flex:1 1 auto}}
+@media(max-width:380px){header.top .top-actions{gap:4px}header.top .top-actions>button{font-size:10px;padding:0 5px;gap:3px}header.top .top-actions>.theme-btn .dot{display:none}}
+/* v9.4: انزلاق محتوى التبويبات (opacity ثابتة = بلا وميض) */
+@keyframes slideTabContent{from{transform:translateX(25px)}to{transform:translateX(0)}}
+.tab-slide{animation:slideTabContent .28s ease-out}
+@media (prefers-reduced-motion:reduce){.tab-slide{animation:none}}
 
 /* زر تعميم الدفع */
 .btn.bulk{width:100%;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(124,58,237,.35)}
@@ -998,7 +1009,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.3.0';
+const APP_CODE_VERSION = '9.4.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -2368,6 +2379,7 @@ function renderStudent() {
   paintNav();
   if (APP_CACHE.student.ads === undefined || APP_CACHE.student.courses === undefined) softSync();
   bn.classList.remove('hidden'); slInd(bn, 'nav');
+  { const _t = window.__lastStTab; window.__lastStTab = S.tab; if (_t !== undefined && _t !== S.tab) slideContent($('app')); }
   S.quiz = null; document.body.classList.remove('solving');
   if (S.tab === 'quizzes') return studentQuizzes();
   if (S.tab === 'results') return studentResults();
@@ -3105,6 +3117,7 @@ function adminTab(t) {
   if (!acReady(ADMIN_NEED[t] || [])) bd.innerHTML = loadingHtml();
   ADMIN_FN()[t]();
   slInd(document.querySelector('.admin-tabs'), 'admin');
+  if (prevTab !== t) slideContent($('adminBody'));
   const n = Date.now();
   if (!REVAL[t] || n - REVAL[t] > 30000) { REVAL[t] = n; acRevalidate(t); }
 }
@@ -5603,6 +5616,10 @@ var FREE = { cat: null, nav: { inst: null, year: null, sem: null, subj: null }, 
 var FREE_USER = { id: 'guest', full_name: 'زائر', username: 'guest', institute: '', status: 'active', gender: '' };
 
 var AUTH_ORDER = ['register', 'login', 'free']; // اليمين → اليسار (الصفحة RTL)
+function slideContent(el) { // يعيد تشغيل حركة انزلاق المحتوى عند تبديل التبويب
+  if (!el) return;
+  el.classList.remove('tab-slide'); void el.offsetWidth; el.classList.add('tab-slide');
+}
 var SL_LAST = {}, SL_IND = {};
 /* v9.3: مؤشر منزلق دائم (عنصر واحد لكل شريط) يبقى حياً عند إعادة بناء التبويبات فينزلق من موضعه السابق إلى الجديد بنعومة */
 function slInd(cont, key, instant, tries) {
