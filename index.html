@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.2.0";
+const SITE_BUILD_VERSION = "9.3.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -826,14 +826,16 @@ nav.bottom button.fresh::before{content:"🔴 جديد";position:absolute;top:-1
 .admin-tabs .sl-ind{z-index:2;border-radius:14px;background:linear-gradient(135deg,var(--accent-strong,#0ea5e9),var(--accent-dark,#0369a1));box-shadow:0 6px 16px rgba(var(--accent-rgb,2,132,199),.4),0 0 14px rgba(var(--accent-rgb,2,132,199),.3)}
 .admin-tabs .tab{position:relative;z-index:1;transition:color .15s .12s,border-color .2s}
 .admin-tabs .tab.active{background:transparent;border-color:transparent;box-shadow:none;color:#fff;z-index:3}
-nav.bottom .sl-ind{z-index:0;border-radius:12px;background:rgba(var(--accent-rgb,2,132,199),.16);box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb,2,132,199),.25)}
+nav.bottom .sl-ind{z-index:0;border-radius:14px;background:linear-gradient(135deg,rgba(var(--accent-rgb,2,132,199),.28),rgba(var(--accent-rgb,2,132,199),.12));box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb,2,132,199),.42),0 4px 14px rgba(var(--accent-rgb,2,132,199),.3),0 0 16px rgba(var(--accent-rgb,2,132,199),.25)}
+nav.bottom button.active::after{display:none}
 nav.bottom button{position:relative;z-index:1}
-/* زر الاقتراح العائم */
-.sug-fab{position:fixed;right:0;top:50%;z-index:35;writing-mode:vertical-rl;border:0;cursor:pointer;font-weight:800;font-size:13px;color:#1f2937;
-  padding:14px 8px;border-radius:14px 0 0 14px;background:linear-gradient(180deg,#fbbf24,#f59e0b);box-shadow:-3px 4px 16px rgba(234,179,8,.45);
-  transform:translate(100%,-50%);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.25,1,.5,1),opacity .3s}
-.sug-fab.show{transform:translate(0,-50%);opacity:1;pointer-events:auto}
-.sug-fab.show:active{transform:translate(-3px,-50%)}
+/* زر «اقترح للمنصة» العادي (v9.3): في شريط الطالب العلوي وفي القسم المجاني */
+.sug-btn{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f2937;border:0;border-radius:999px;padding:6px 12px;cursor:pointer;font-weight:800;font-size:13px;white-space:nowrap;box-shadow:0 2px 10px rgba(245,158,11,.4);transition:transform .15s,box-shadow .2s}
+.sug-btn:hover{box-shadow:0 4px 14px rgba(245,158,11,.55)}
+.sug-btn:active{transform:scale(.96)}
+.sug-btn.hidden{display:none!important}
+.btn.sug-inline,.btn.sug-inline:hover{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1f2937;font-weight:800;border-color:transparent;box-shadow:0 3px 12px rgba(245,158,11,.38)}
+@media(max-width:640px){.top-actions{flex-wrap:wrap}.top-actions>*{flex:1 1 auto;min-width:0}}
 
 /* زر تعميم الدفع */
 .btn.bulk{width:100%;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-weight:800;box-shadow:0 6px 18px rgba(124,58,237,.35)}
@@ -842,16 +844,12 @@ nav.bottom button{position:relative;z-index:1}
 .dsc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dsc-grid label{font-size:13px}
 
-/* عنوان المنصة: Cyber Glass 3D */
+/* عنوان المنصة v9.3: أبيض ناصع مع توهج سماوي خفيف (بلا background-clip شفاف) */
 .brand h1{font-size:19px;font-weight:800;letter-spacing:.2px;line-height:1.35;padding-bottom:2px;
-  color:transparent;-webkit-text-fill-color:transparent;
-  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.5) 46%,rgba(255,255,255,0) 50%),
-             linear-gradient(100deg,#ffffff 0%,#a5f3fc 22%,#22d3ee 45%,#e0f2fe 60%,#67e8f9 80%,#ffffff 100%);
-  background-size:100% 100%,220% 100%;background-repeat:no-repeat;
-  -webkit-background-clip:text;background-clip:text;
-  filter:drop-shadow(0 1px 0 #0e7490) drop-shadow(0 2px 0 #0b6079) drop-shadow(0 3px 0 #094d63) drop-shadow(0 5px 5px rgba(0,0,0,.45)) drop-shadow(0 0 12px rgba(34,211,238,.38));
-  animation:brandShine 6s ease-in-out infinite alternate}
-@keyframes brandShine{0%{background-position:0 0,0% 0}100%{background-position:0 0,100% 0}}
+  color:#ffffff;-webkit-text-fill-color:#ffffff;
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;
+  filter:none;animation:none;
+  text-shadow:0 2px 12px rgba(56,189,248,.55)}
 .brand svg{filter:drop-shadow(0 0 6px rgba(34,211,238,.75));animation:toothPulse 3.2s ease-in-out infinite}
 @keyframes toothPulse{0%,100%{filter:drop-shadow(0 0 4px rgba(34,211,238,.55))}50%{filter:drop-shadow(0 0 11px rgba(103,232,249,.95))}}
 @media (max-width:640px){.brand h1{font-size:16px}}
@@ -953,6 +951,7 @@ nav.bottom button{position:relative;z-index:1}
     </div>
     <div class="top-actions">
       <button id="themeBtn" class="theme-btn hidden" type="button" onclick="toggleThemePop(event)" aria-haspopup="dialog"><span class="dot"></span>🎨 مظهر المنصة</button>
+      <button id="sugBtn" class="sug-btn hidden" type="button" onclick="sugOpen()">اقترح للمنصة 💡</button>
       <button id="refreshBtn" class="refresh-btn hidden" onclick="refreshData()" disabled title="لا يوجد تحديث جديد حالياً">تحديث البيانات 🔄</button>
       <button id="logoutBtn" class="logout-btn hidden" onclick="confirmLogout()">خروج</button>
     </div>
@@ -977,16 +976,14 @@ nav.bottom button{position:relative;z-index:1}
 
 <main id="app"><div class="loading"><span class="spinner"></span></div></main>
 <nav class="bottom hidden" id="bottomNav"></nav>
-<button id="sugFab" class="sug-fab" type="button" onclick="sugOpen()">اقترح للمنصة 💡</button>
 <script>
-/* زر «اقترح للمنصة» العائم: يظهر في القسم المجاني وواجهة الطالب، ويختفي أثناء حل الأسئلة أو فتح نافذة */
+/* زر «اقترح للمنصة 💡» في شريط الطالب العلوي: يظهر عند دخول الطالب فقط، ويختفي أثناء حل الأسئلة (عبر CSS أيضاً) */
 setInterval(function () {
-  var f = document.getElementById('sugFab'); if (!f) return;
-  var nav = document.getElementById('bottomNav'), mr = document.getElementById('modalRoot');
-  var ok = ((nav && !nav.classList.contains('hidden')) || !!document.querySelector('.free-wrap')) &&
-    !document.body.classList.contains('solving') && !(mr && mr.innerHTML);
-  f.classList.toggle('show', !!ok);
-}, 400);
+  var b = document.getElementById('sugBtn'); if (!b) return;
+  var nav = document.getElementById('bottomNav');
+  var ok = !!(nav && !nav.classList.contains('hidden')) && !document.body.classList.contains('solving');
+  b.classList.toggle('hidden', !ok);
+}, 300);
 </script>
 <div id="modalRoot"></div>
 <div id="lbRoot"></div>
@@ -1001,7 +998,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.2.0';
+const APP_CODE_VERSION = '9.3.0';
 
 /* ===== ثوابت ===== */
 const SITE_WA = '0935706565';
@@ -5606,20 +5603,36 @@ var FREE = { cat: null, nav: { inst: null, year: null, sem: null, subj: null }, 
 var FREE_USER = { id: 'guest', full_name: 'زائر', username: 'guest', institute: '', status: 'active', gender: '' };
 
 var AUTH_ORDER = ['register', 'login', 'free']; // اليمين → اليسار (الصفحة RTL)
-var SL_LAST = {};
-function slInd(cont, key) { // مؤشر منزلق فوق الزر النشط؛ يبدأ من موضعه السابق حتى لو أُعيد بناء الشريط
+var SL_LAST = {}, SL_IND = {};
+/* v9.3: مؤشر منزلق دائم (عنصر واحد لكل شريط) يبقى حياً عند إعادة بناء التبويبات فينزلق من موضعه السابق إلى الجديد بنعومة */
+function slInd(cont, key, instant, tries) {
   if (!cont) return;
-  const act = cont.querySelector('.active'); if (!act) return;
+  const act = cont.querySelector(':scope>.active'); if (!act) return;
+  if (!act.offsetWidth || !cont.offsetWidth) { // الشريط مخفي لحظياً: أعد المحاولة بعد الرسم (بحد أقصى 10 مرات)
+    const t = tries || 0;
+    if (t < 10) requestAnimationFrame(function () { slInd(cont, key, instant, t + 1); });
+    return;
+  }
   const pos = { x: act.offsetLeft, y: act.offsetTop, w: act.offsetWidth, h: act.offsetHeight };
-  let ind = cont.querySelector(':scope>.sl-ind');
+  let ind = SL_IND[key];
+  if (!ind) { ind = SL_IND[key] = document.createElement('span'); ind.className = 'sl-ind'; ind.setAttribute('aria-hidden', 'true'); }
   const set = p => { ind.style.width = p.w + 'px'; ind.style.height = p.h + 'px'; ind.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)'; };
-  if (!ind) {
-    ind = document.createElement('span'); ind.className = 'sl-ind'; cont.insertBefore(ind, cont.firstChild);
+  if (ind.parentNode !== cont) { // أُعيد بناء الشريط: ضع المؤشر عند موضعه السابق بلا حركة ثم انقله للجديد بحركة
+    cont.insertBefore(ind, cont.firstChild);
     ind.style.transition = 'none'; set(SL_LAST[key] || pos); void ind.offsetWidth; ind.style.transition = '';
   }
-  set(pos); SL_LAST[key] = pos;
+  if (instant) { ind.style.transition = 'none'; set(pos); void ind.offsetWidth; ind.style.transition = ''; }
+  else set(pos);
+  SL_LAST[key] = pos;
 }
-window.addEventListener('resize', function () { SL_LAST = {}; slInd(document.querySelector('.admin-tabs'), 'admin'); slInd(document.getElementById('bottomNav'), 'nav'); });
+function slResync() {
+  slInd(document.querySelector('.admin-tabs'), 'admin', true);
+  const bn = document.getElementById('bottomNav'); if (bn && !bn.classList.contains('hidden')) slInd(bn, 'nav', true);
+}
+window.addEventListener('resize', slResync);
+window.addEventListener('orientationchange', slResync);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(slResync);
+if (window.ResizeObserver) { const _bn = document.getElementById('bottomNav'); if (_bn) new ResizeObserver(function () { if (!_bn.classList.contains('hidden')) slInd(_bn, 'nav', true); }).observe(_bn); }
 function authAfter(idx) {
   const bar = document.querySelector('.auth-tabs.v2');
   if (bar) requestAnimationFrame(function () { bar.style.setProperty('--i', idx); bar.setAttribute('data-a', idx); });
@@ -5671,7 +5684,7 @@ async function renderFree(force) {
   let html = '<div class="auth-wrap free-wrap"><div class="card">' + authTabsHtml('free') + '</div>';
   const back = '<button class="btn ghost back" onclick="freeBack()">⬅️ رجوع</button>';
   if (!N.inst) {
-    html += '<div class="card free-hero"><h2>🎁 القسم المجاني</h2><p class="muted small" style="margin:0">جرّب اختبارات مفتوحة مجاناً دون إنشاء حساب. اختر المعهد للبدء.</p>' +
+    html += '<div class="card free-hero"><div class="sec-head"><h2>🎁 القسم المجاني</h2><button type="button" class="btn sm sug-inline" onclick="sugOpen()">اقترح للمنصة 💡</button></div><p class="muted small" style="margin:0">جرّب اختبارات مفتوحة مجاناً دون إنشاء حساب. اختر المعهد للبدء.</p>' +
       '</div>';
     INSTITUTES.forEach((i, k) => {
       const ss = inScope(i), n = freeCount(ss, i), t = allCount(ss, i);
@@ -5713,6 +5726,7 @@ async function renderFree(force) {
     });
     html += '</div>';
   }
+  if (N.inst) html += '<button type="button" class="btn sug-inline block" style="margin-top:10px" onclick="sugOpen()">اقترح للمنصة 💡</button>';
   html += '<button class="btn ghost block" style="margin-top:10px" onclick="renderAuth(\'login\')">العودة لتسجيل الدخول</button></div>';
   setApp(html);
 }
