@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.9.1";
+const SITE_BUILD_VERSION = "9.9.2";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -892,6 +892,35 @@ main#app{padding:10px 10px 90px}
 .hd-btn{background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.45)}
 .hd-btn.on{background:rgba(245,158,11,.22);border-color:#f59e0b;color:#b45309}
 .hid-tag{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:rgba(245,158,11,.22);color:#b45309;font-size:.75rem;font-weight:700}
+/* v9.9.2: شريط المادة المثبّت + بطاقات الاختبارات الأفقية المدمجة */
+#app .subj-sticky,.subj-sticky{position:sticky!important;top:0;z-index:50;box-shadow:0 4px 14px rgba(15,41,66,.14)}
+.cq-list{display:flex;flex-direction:column;gap:8px}
+.cq-card{display:flex;align-items:center;gap:10px;height:auto;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 6px rgba(15,41,66,.06)}
+.cq-card.off{opacity:.6}
+.cq-num{flex:none;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;background:linear-gradient(135deg,var(--accent-light,#38bdf8),var(--accent-color,#0284c7) 55%,var(--accent-dark,#0369a1))}
+.cq-body{flex:1;min-width:0}
+.cq-t{display:block;font-size:14px;font-weight:700;line-height:1.4;color:var(--primary-base,var(--primary));overflow-wrap:anywhere;word-break:break-word}
+.cq-m{font-size:11.5px;line-height:1.4;color:var(--muted);margin-top:1px}
+.cq-m .ok{color:#166534;font-weight:700}
+.cq-m .warn{color:#92400e;font-weight:700}
+.cq-act{flex:none;display:flex;align-items:center;gap:6px}
+.cq-go{min-height:34px;padding:0 14px;border:0;border-radius:11px;color:#fff;font-weight:800;font-size:13.5px;font-family:inherit;white-space:nowrap;cursor:pointer;background:linear-gradient(135deg,var(--accent-light,#38bdf8),var(--accent-color,#0284c7) 50%,var(--accent-dark,#0369a1));box-shadow:0 4px 12px rgba(2,132,199,.3);transition:transform .15s}
+.cq-go:active:not(:disabled){transform:scale(.96)}
+.cq-go:disabled{opacity:.5;cursor:default;box-shadow:none}
+.cq-go.ghost{background:#eef2f7;color:var(--primary);box-shadow:none}
+.cq-ic{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:10px;background:#eef2f7;color:var(--primary);font-size:15px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.cq-card.cq-free{border-color:#22c55e;background:#f0fdf4}
+.cq-card.cq-lock{border-style:dashed;border-color:#d1d5db;background:#f9fafb;cursor:pointer}
+.cq-card.cq-lock .cq-num{background:#94a3b8}
+.q-loading{padding:18px 14px}
+@media (prefers-color-scheme: dark){
+  .cq-card{background:rgba(30,41,59,.72);border-color:rgba(255,255,255,.14)}
+  .cq-t{color:#f1f5f9}
+  .cq-m .ok{color:#86efac}.cq-m .warn{color:#fcd34d}
+  .cq-ic,.cq-go.ghost{background:rgba(255,255,255,.1);color:#e2e8f0}
+  .cq-card.cq-free{background:rgba(34,197,94,.12)}
+  .cq-card.cq-lock{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.22)}
+}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -1111,7 +1140,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.9.1';
+const APP_CODE_VERSION = '9.9.2';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
@@ -2609,8 +2638,49 @@ function studentHeaderCard() {
   return '<div class="card"><div class="stu-head"><div class="stu-info"><b>مرحباً ' + esc(S.user.full_name) + '</b><div class="small muted">' + esc(S.user.institute || '') + '</div></div>' + logoImg(S.user.institute, 'head') + '</div><div style="margin-top:6px">' + semBadges(S.user) + '</div>' + gp + '</div>';
 }
 
-function navSem(k) { S.nav = { sem: k, subj: null }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
-function navSubj(id) { S.nav = { sem: (S.nav || {}).sem, subj: id }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
+function quizzesMissing(ids) {
+  const qz = APP_CACHE.student.quizzes, qc = APP_CACHE.student.qcounts || {};
+  if (!Array.isArray(qz)) return true;
+  return ids.some(id => { const live = qz.filter(q => String(q.subject_id) === String(id)).length; return live === 0 || live < (qc[id] || 0); });
+}
+/* v9.9.2: جلب الاختبارات من الخادم وتحديث الذاكرة والتخزين المحلي قبل الرسم */
+let _eqP = null;
+function ensureQuizzes() {
+  if (_eqP) return _eqP;
+  const run = async () => {
+    try {
+      if (!isOnline()) return false;
+      await getContent(true);
+      const data = await FETCH.quizzes();
+      offSave('quizzes', data);
+      APP_CACHE.student.quizzes = data;
+      return true;
+    } catch (e) { return false; }
+  };
+  _eqP = run().finally(() => { _eqP = null; });
+  return _eqP;
+}
+function stickyHead(t, sub, js) { // شريط اسم المادة المثبّت في الأعلى مع زر الرجوع
+  return '<div class="card head-row subj-sticky"><div class="hr-t"><h2>' + t + '</h2>' + (sub ? '<div class="small muted">' + sub + '</div>' : '') + '</div><button type="button" class="btn sm ghost" onclick="' + js + '">⬅️ رجوع</button></div>';
+}
+async function navSem(k) {
+  S.nav = { sem: k, subj: null }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync();
+  const qz = APP_CACHE.student.quizzes;
+  if (!Array.isArray(qz) || !qz.length) {
+    await ensureQuizzes();
+    if (S.role === 'student' && S.nav && S.nav.sem === k && !S.nav.subj && S.tab === 'quizzes' && !S.quiz) renderStudent();
+  }
+}
+async function navSubj(id) {
+  S.nav = { sem: (S.nav || {}).sem, subj: id }; S.subjView = 'list'; S.starFilter = 'all';
+  const need = quizzesMissing([id]);
+  S.qLoading = need ? String(id) : null;
+  renderStudent(); softSync();
+  if (!need) return;
+  await ensureQuizzes();
+  if (S.qLoading === String(id)) S.qLoading = null;
+  if (S.role === 'student' && S.nav && String(S.nav.subj) === String(id) && S.tab === 'quizzes' && !S.quiz) renderStudent();
+}
 function navBack() { const n = S.nav || {}; S.nav = n.subj ? { sem: n.sem, subj: null } : { sem: null, subj: null }; S.subjView = 'list'; S.starFilter = 'all'; renderStudent(); softSync(); }
 function navCard(icon, title, sub, js) {
   return '<div class="navcard" onclick="' + js + '"><div class="ni">' + icon + '</div><div class="nt"><b>' + esc(title) + '</b><div class="small muted">' + esc(sub) + '</div></div><span class="nav-arrow">❮</span></div>';
@@ -2654,11 +2724,13 @@ async function studentQuizzes() {
       // الخطوة 3: اختبارات المادة + تبويب «الأسئلة المميزة بنجمة ⭐» الخاص بهذه المادة
       const s = subs.find(x => x.id === nav.subj), qs = quizzes.filter(q => q.subject_id === s.id);
       const sv = S.subjView === 'stars' ? 'stars' : 'list';
-      html += headRow('📘 ' + esc(s.name), esc(semLabel(s.year, s.semester)), 'navBack()') + subjTabs(sv, starsOf(s.id).length);
+      html += stickyHead('📘 ' + esc(s.name), esc(semLabel(s.year, s.semester)), 'navBack()') + subjTabs(sv, starsOf(s.id).length);
       if (sv === 'stars') html += subjStarsHtml(s, qs);
       else {
-        html += '<div class="xq-list">';
-        if (!qs.length) html += '<div class="card muted small">لا توجد اختبارات بعد</div>';
+        html += '<div class="cq-list">';
+        if (!qs.length) html += (S.qLoading != null && String(S.qLoading) === String(s.id))
+          ? '<div class="card center muted small q-loading"><span class="spinner"></span><p class="muted" style="margin:6px 0 0">جاري تحميل الاختبارات ⏳...</p></div>'
+          : '<div class="card muted small">لا توجد اختبارات بعد</div>';
         qs.forEach((q, qi) => {
           const n = Array.isArray(q.questions) ? q.questions.length : 0;
           const m = { year: s.year, semester: s.semester, subject_name: s.name, quiz_title: q.title, kind: 'quiz' };
@@ -2666,18 +2738,16 @@ async function studentQuizzes() {
           const pg = getProgress(q.id), hasPg = !!(pg && pg.sig === quizSig(q));
           const rs = r ? Number(r.score) || 0 : 0, rt = r ? Number(r.total) || 0 : 0;
           const pct = r && rt > 0 ? Math.max(0, Math.min(100, Math.round(rs / rt * 100))) : null;
-          html += '<div class="xq-card' + (n ? '' : ' off') + '"><div class="xq-row">' +
-            '<div class="xq-ico" aria-hidden="true">' + (qi + 1) + '</div>' +
-            '<div class="xq-body"><b class="xq-t">' + esc(q.title) + '</b>' +
-            '<div class="xq-meta"><span class="xq-badge">' + n + ' سؤال 📝</span>' +
-            (pct !== null ? '<span class="xq-badge ok">آخر إنجاز ' + pct + '%</span>' : '') +
-            (r && r._pending ? '<span class="xq-badge warn">⏳ بانتظار المزامنة</span>' : '') +
-            (hasPg ? '<span class="xq-badge warn">💾 السؤال ' + ((Number(pg.idx) || 0) + 1) + ' من ' + n + '</span>' : '') + '</div>' +
-            (pct !== null ? '<div class="xq-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div><div class="xq-last">آخر نتيجة: ' + rs + ' / ' + rt + '</div>' : '') +
-            '</div></div>' +
-            '<div class="xq-act"><button class="xq-go" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">' + (hasPg ? 'متابعة الاختبار ⏯️' : (r ? 'حلّ مجدداً ◀' : 'ابدأ الاختبار ◀')) + '</button>' +
-            (hasPg ? '<button class="btn sm ghost" onclick="discardProgress(\'' + q.id + '\')">إعادة من البداية</button>' : '') +
-            (r ? '<button class="btn sm orange" style="flex:1 1 100%" onclick="resetMy(' + regMatch(m) + ')">إعادة المحاولة / تصفير حلي لهذا الاختبار 🔄</button>' : '') +
+          let meta = '<span>' + n + ' سؤال</span>';
+          if (pct !== null) meta += ' • <span class="ok">آخر إنجاز ' + pct + '%</span>';
+          if (r && r._pending) meta += ' • <span class="warn">⏳ بانتظار المزامنة</span>';
+          if (hasPg) meta += ' • <span class="warn">💾 ' + ((Number(pg.idx) || 0) + 1) + '/' + n + '</span>';
+          html += '<div class="cq-card' + (n ? '' : ' off') + '"><div class="cq-num" aria-hidden="true">' + (qi + 1) + '</div>' +
+            '<div class="cq-body"><b class="cq-t">' + esc(q.title) + '</b><div class="cq-m">' + meta + '</div></div>' +
+            '<div class="cq-act">' +
+            (hasPg ? '<button type="button" class="cq-ic" title="إعادة من البداية" aria-label="إعادة من البداية" onclick="discardProgress(\'' + q.id + '\')">↺</button>' : '') +
+            (r ? '<button type="button" class="cq-ic" title="تصفير حلي لهذا الاختبار" aria-label="تصفير حلي لهذا الاختبار" onclick="resetMy(' + regMatch(m) + ')">🔄</button>' : '') +
+            '<button type="button" class="cq-go" ' + (n ? '' : 'disabled') + ' onclick="startQuiz(\'' + q.id + '\')">' + (hasPg ? 'متابعة ⏯️' : (r ? 'حلّ مجدداً ◀' : 'ابدأ ◀')) + '</button>' +
             '</div></div>';
         });
         html += '</div>';
@@ -5886,7 +5956,7 @@ function cascade(key) { // ظهور متتالي عند تغيّر مستوى ا
   const app = document.getElementById('app'), now = Date.now(); let el0 = 0;
   if (key === CASC_KEY) { if (app) app.classList.add('norerun'); el0 = now - CASC_T; if (el0 > 2100) return; }
   else { CASC_KEY = key; CASC_T = now; if (app) app.classList.remove('norerun'); }
-  document.querySelectorAll('#app .navcard,#app .quiz-line,#app .xq-card,#app .fq-open,#app .fq-lock').forEach(function (e, i) {
+  document.querySelectorAll('#app .navcard,#app .quiz-line,#app .xq-card,#app .cq-card,#app .fq-open,#app .fq-lock').forEach(function (e, i) {
     e.style.setProperty('--i', Math.min(i, 10));
     if (el0) e.style.animationDelay = 'calc(var(--i,0)*140ms - ' + el0 + 'ms)';
     e.classList.add('casc');
@@ -6010,15 +6080,19 @@ async function renderFree(force) {
     const s = cat.find(x => String(x.id) === String(N.subj));
     if (!s) { N.subj = null; return renderFree(); }
     const qs = quizzesOf(s);
-    html += headRow('📘 ' + esc(s.name), esc(semLabel(s.year, s.semester)), 'freeBack()') + '<div class="card">';
-    if (!qs.length) html += '<div class="muted small">لا توجد اختبارات بعد</div>';
-    qs.forEach(q => {
+    html += stickyHead('📘 ' + esc(s.name), esc(semLabel(s.year, s.semester)), 'freeBack()') + '<div class="cq-list">';
+    if (!qs.length) html += (FREE.qLoading != null && String(FREE.qLoading) === String(s.id))
+      ? '<div class="card center muted small q-loading"><span class="spinner"></span><p class="muted" style="margin:6px 0 0">جاري تحميل الاختبارات ⏳...</p></div>'
+      : '<div class="card muted small">لا توجد اختبارات بعد</div>';
+    qs.forEach((q, qi) => {
+      const cnt = Number(q.q_count != null ? q.q_count : (q.questions_count != null ? q.questions_count : (q.count != null ? q.count : (Array.isArray(q.questions) ? q.questions.length : 0)))) || 0;
+      const cm = cnt ? cnt + ' سؤال • ' : '';
       if (fqFree(q)) {
-        html += '<div class="fq-open"><div class="fq-row"><div><b>' + esc(q.title) + '</b><div class="nt-badge"><span class="badge free-on">متاح مجاناً 🟢</span></div></div>' +
-          '<button class="btn sm ok" onclick="freeOpen(\'' + esc(String(q.id)) + '\')">ابدأ</button></div></div>';
+        html += '<div class="cq-card cq-free"><div class="cq-num">' + (qi + 1) + '</div><div class="cq-body"><b class="cq-t">' + esc(q.title) + '</b><div class="cq-m">' + cm + '<span class="ok">متاح مجاناً 🟢</span></div></div>' +
+          '<div class="cq-act"><button type="button" class="cq-go" onclick="freeOpen(\'' + esc(String(q.id)) + '\')">ابدأ ◀</button></div></div>';
       } else {
-        html += '<div class="fq-lock" onclick="freeLocked()"><div class="fq-row"><div><b>🔒 ' + esc(q.title) + '</b><div class="nt-badge"><span class="badge free-off">للمشتركين فقط</span></div></div>' +
-          '<button class="btn sm ghost" onclick="event.stopPropagation();freeLocked()">🔒</button></div></div>';
+        html += '<div class="cq-card cq-lock" onclick="freeLocked()"><div class="cq-num">' + (qi + 1) + '</div><div class="cq-body"><b class="cq-t">🔒 ' + esc(q.title) + '</b><div class="cq-m">' + cm + 'للمشتركين فقط</div></div>' +
+          '<div class="cq-act"><button type="button" class="cq-go ghost" onclick="event.stopPropagation();freeLocked()">🔒</button></div></div>';
       }
     });
     html += '</div>';
@@ -6029,13 +6103,22 @@ async function renderFree(force) {
   cascade('f|' + [N.inst, N.year, N.sem, N.subj].join('|'));
 }
 
-function freeGo(k, v) {
+async function freeGo(k, v) {
   const N = FREE.nav;
+  let wait = false;
   if (k === 'inst') { N.inst = INSTITUTES[v]; N.year = N.sem = N.subj = null; }
   else if (k === 'year') { N.year = v; N.sem = N.subj = null; }
   else if (k === 'sem') { N.sem = v; N.subj = null; }
-  else if (k === 'subj') { N.subj = v; }
+  else if (k === 'subj') {
+    N.subj = v;
+    const sj = (FREE.cat || []).find(x => String(x.id) === String(v));
+    if (sj && !(sj.quizzes || []).length) { wait = true; FREE.qLoading = String(v); }
+  }
   renderFree();
+  if (!wait) return;
+  try { await freeLoadCat(true); } catch (e) {}
+  FREE.qLoading = null;
+  if (!S.quiz && String(FREE.nav.subj) === String(v) && document.querySelector('.free-wrap')) renderFree();
 }
 function freeBack() {
   const N = FREE.nav;
