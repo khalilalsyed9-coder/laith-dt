@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.9.0";
+const SITE_BUILD_VERSION = "9.9.1";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -1111,7 +1111,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.9.0';
+const APP_CODE_VERSION = '9.9.1';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
@@ -1340,7 +1340,7 @@ function openModal(html) {
   $('modalRoot').innerHTML = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">' + html + '</div></div>';
   uiChanged();
 }
-function closeModal() { $('modalRoot').innerHTML = ''; uiChanged(); }
+function closeModal() { $('modalRoot').innerHTML = ''; uiChanged(); if (APP_CACHE.studentChanged) setTimeout(rerenderIfChanged, 80); }
 // نافذة منبثقة عصرية (Bottom Sheet): هيدر ثابت بالعنوان وزر ✕ صغير + محتوى قابل للتمرير + شريط سفلي ثابت للإجراء الرئيسي
 function openSheet(title, bodyHtml, footHtml) {
   $('modalRoot').innerHTML = '<div class="sheet-bg" onclick="if(event.target===this)closeModal()"><div class="sheet" role="dialog" aria-modal="true">' +
@@ -1465,7 +1465,16 @@ function ensureDb() {
 function unlockedList(u) {
   let l = u && u.unlocked_semesters;
   if (typeof l === 'string') { try { l = JSON.parse(l); } catch (e) { l = []; } }
-  return Array.isArray(l) ? l : [];
+  l = Array.isArray(l) ? l : [];
+  // v9.9.1: الفصول الإضافية (extra_semesters) تُعدّ مفعّلة أيضاً وتُدمج دون تكرار
+  let ex = u && u.extra_semesters;
+  if (typeof ex === 'string') { try { ex = JSON.parse(ex); } catch (e) { ex = []; } }
+  if (Array.isArray(ex) && ex.length) {
+    const seen = {}; const out = [];
+    l.concat(ex).forEach(x => { if (!x || x.year === undefined || x.semester === undefined) return; const k = Number(x.year) + '-' + Number(x.semester); if (!seen[k]) { seen[k] = 1; out.push(x); } });
+    return out;
+  }
+  return l;
 }
 
 /* ===== v7.3: إظهار «مظهر المنصة» بعد الدخول فقط + الجنس + أدوات البطاقات ===== */
@@ -1727,7 +1736,23 @@ function offSet(name, val) {
   try { localStorage.setItem(offKey(name), JSON.stringify(val)); return true; } catch (e) { return false; }
 }
 // حفظ مع احتياط: إن امتلأت مساحة المتصفح تُحفظ البيانات بدون الصور الكبيرة
+/* v9.9.1: عدّاد اختبارات كل مادة يُحفظ منفصلاً (صغير جداً) فلا يتصفّر الرقم حتى لو امتلأ التخزين أو تأخر وصول الاختبارات */
+function saveQCounts(list) {
+  try {
+    const c = {}; (list || []).forEach(q => { c[q.subject_id] = (c[q.subject_id] || 0) + 1; });
+    APP_CACHE.student.qcounts = c;
+    offSet('qcounts', { ts: Date.now(), c: c });
+    if (S.user) offSet('contentSig', sigUnlocked(S.user));
+  } catch (e) {}
+}
+function qCountFor(quizzes, subjectIds) {
+  const live = (quizzes || []).filter(q => subjectIds.indexOf(q.subject_id) >= 0).length;
+  const qc = APP_CACHE.student.qcounts;
+  if (live || !qc) return live;
+  let n = 0; subjectIds.forEach(id => { n += qc[id] || 0; }); return n;
+}
 function offSave(name, data, imgFields) {
+  if (name === 'quizzes' && Array.isArray(data)) saveQCounts(data);
   if (offSet(name, data)) return true;
   if (imgFields && Array.isArray(data)) {
     const lite = data.map(x => {
@@ -1776,21 +1801,30 @@ function isHiddenQ(q) { return !!q && (q.is_hidden === true || q.is_hidden === '
 function sigUnlocked(u) { return JSON.stringify(unlockedList(u).map(x => Number(x.year) + '-' + Number(x.semester)).sort()); }
 function invalidateStudentContent() { _cp = null; _om = null; APP_CACHE.student.subjects = undefined; APP_CACHE.student.quizzes = undefined; }
 let _rasc = false;
-// إعادة جلب المواد والاختبارات لكل الفصول المفعّلة (الأساسي + الإضافية) ثم إعادة رسم بطاقات الفصول فوراً
-async function refreshAfterSemesterChange() {
+// يعيد رسم شاشة الطالب (العدادات + المواد) فوراً إن أمكن، وإلا يؤجّلها حتى تُغلق النافذة/ينتهي الاختبار
+function repaintStudent() {
+  if (S.role !== 'student' || !S.user || S.user.status !== 'active' || S.quiz) return;
+  if (($('modalRoot') && $('modalRoot').innerHTML) || ($('lbRoot') && $('lbRoot').innerHTML)) { APP_CACHE.studentChanged = true; return; }
+  window.__keep = { y: window.scrollY || 0, t: Date.now() };
+  renderStudent();
+}
+// جلب المواد والاختبارات لكل الفصول المفعّلة (الأساسي + الإضافية) في طلب واحد، حفظها في localStorage، ثم إعادة رسم العدادات تلقائياً
+// opts.silentIfSame: لا تُعاد الرسم إن لم يتغير شيء | opts.noRender: لا رسم (المستدعي سيرسم)
+async function refreshAfterSemesterChange(opts) {
+  opts = opts || {};
   if (_rasc || S.role !== 'student' || !S.user || !isOnline()) return;
   _rasc = true;
   try {
+    const h0 = hashStr(JSON.stringify([APP_CACHE.student.subjects || null, APP_CACHE.student.quizzes || null]));
     _cp = null; _om = null;
     await getContent(true);
     try { await getOrderMap(true); } catch (e) {}
     const subs = await FETCH.subjects(); offSave('subjects', subs); APP_CACHE.student.subjects = subs;
     const qs = await FETCH.quizzes(); offSave('quizzes', qs); APP_CACHE.student.quizzes = qs;
+    try { offSet('contentSig', sigUnlocked(S.user)); } catch (e) {}
     try { paintNav(); } catch (e) {}
-    if (S.user.status === 'active' && !S.quiz) {
-      if ($('modalRoot') && $('modalRoot').innerHTML) APP_CACHE.studentChanged = true;
-      else { window.__keep = { y: window.scrollY || 0, t: Date.now() }; renderStudent(); }
-    }
+    const changed = h0 !== hashStr(JSON.stringify([subs, qs]));
+    if (!opts.noRender && (changed || !opts.silentIfSame)) repaintStudent();
   } catch (e) { if (isNetErr(e)) markOffline(); else console.error('refreshAfterSemesterChange', e); }
   finally { _rasc = false; }
 }
@@ -1827,6 +1861,7 @@ function hydrateStudentCache() {
   ['subjects', 'quizzes', 'notes', 'courses', 'ads', 'payment_wa', 'results'].forEach(n => {
     if (APP_CACHE.student[n] === undefined) { let c = offGet(n, null); if (c !== null) { if (n === 'subjects' || n === 'quizzes') c = ordSort(c); APP_CACHE.student[n] = c; } }
   });
+  try { const qc = offGet('qcounts', null); if (qc && qc.c && APP_CACHE.student.qcounts === undefined) APP_CACHE.student.qcounts = qc.c; } catch (e) {}
 }
 // لا تُعرض شاشة «جاري التحميل» إلا إذا كانت البيانات غير موجودة في الذاكرة إطلاقاً
 function coldLoad(names) {
@@ -1834,9 +1869,8 @@ function coldLoad(names) {
 }
 function rerenderIfChanged() {
   if (!APP_CACHE.studentChanged) return;
-  APP_CACHE.studentChanged = false;
   if (S.role === 'student' && S.user && S.user.status === 'active' && !S.quiz && S.subjView !== 'stars' && !$('modalRoot').innerHTML && !$('lbRoot').innerHTML &&
-    ['quizzes', 'notes', 'courses', 'ads', 'results'].indexOf(S.tab) >= 0) { window.__keep = { y: window.scrollY || 0, t: Date.now() }; renderStudent(); }
+    ['quizzes', 'notes', 'courses', 'ads', 'results'].indexOf(S.tab) >= 0) { APP_CACHE.studentChanged = false; window.__keep = { y: window.scrollY || 0, t: Date.now() }; renderStudent(); }
 }
 function offlineCard(what) {
   return '<div class="card center"><h2>📴 لا يوجد اتصال</h2><p class="muted">' + esc(what || 'هذه الصفحة') + ' تتطلب اتصالاً بالإنترنت. ستعمل تلقائياً فور عودة الاتصال.</p></div>';
@@ -2004,6 +2038,8 @@ async function syncAll() {
       try { resSet(await srpc('stu_results') || []); } catch (e) { if (isNetErr(e)) throw e; }
     }
     offSet('meta', { ts: Date.now() });
+    try { offSet('contentSig', sigUnlocked(S.user)); } catch (e) {}
+    try { rerenderIfChanged(); } catch (e) {} // أي تحديث جديد من الخادم يُعيد رسم العدادات تلقائياً
   } catch (e) {
     if (isNetErr(e)) markOffline(); else console.error('syncAll', e);
   } finally { OFF.syncing = false; }
@@ -2450,7 +2486,9 @@ async function bgValidate() {
     S.user = u; cacheUser(u);
     if (u.status !== 'active') return routeStudent();
     syncGender();
-    if (before !== JSON.stringify(unlockedList(u))) { refreshAfterSemesterChange(); }
+    // v9.9.1: عند كل فتح للمنصة نجلب فوراً اختبارات كل الفصول المفعّلة (الأساسي + الإضافية) دون انتظار نقر الطالب
+    { const semChanged = before !== JSON.stringify(unlockedList(u)); const sigOk = offGet('contentSig', null) === sigUnlocked(u);
+      refreshAfterSemesterChange({ silentIfSame: !semChanged && sigOk }); }
   } catch (e) {
     OFF.booting = false;
     if (isNetErr(e)) markOffline(); else if (!(e && e.code2)) console.error('bgValidate', e);
@@ -2487,7 +2525,15 @@ async function routeStudent() {
       }
     }
     S.tab = S.tab && ['quizzes', 'results', 'notes', 'courses', 'ads', 'contact', 'activate'].indexOf(S.tab) >= 0 ? S.tab : 'quizzes';
+    // v9.9.1: عند تسجيل الدخول نجلب كل الفصول المفعّلة فوراً (طلب واحد)؛ إن كان الكاش ناقصاً/قديماً ننتظره قبل أول رسم
+    let _bgAfter = false;
+    if (online && S.user && S.user.status === 'active') {
+      const sigOk = offGet('contentSig', null) === sigUnlocked(S.user);
+      if (APP_CACHE.student.subjects === undefined || APP_CACHE.student.quizzes === undefined || !sigOk) await refreshAfterSemesterChange({ noRender: true });
+      else _bgAfter = true;
+    }
     renderStudent();
+    if (_bgAfter) refreshAfterSemesterChange({ silentIfSame: true });
   } catch (e) { dbErr(e, 'route'); }
 }
 
@@ -2594,7 +2640,7 @@ async function studentQuizzes() {
         const p = k.split('-'), ids = groups[k].map(x => x.id);
         const own = groups[k].find(x => logoKey(x.institute));
         const semInst = own ? own.institute : S.user.institute;
-        html += navCard(logoImg(semInst, 'fill') || '🎓', semLabel(p[0], p[1]), groups[k].length + ' مادة • ' + quizzes.filter(q => ids.indexOf(q.subject_id) >= 0).length + ' اختبار', "navSem('" + k + "')");
+        html += navCard(logoImg(semInst, 'fill') || '🎓', semLabel(p[0], p[1]), groups[k].length + ' مادة • ' + qCountFor(quizzes, ids) + ' اختبار', "navSem('" + k + "')");
       });
       if (un.length && !subs.length) html += '<div class="card center muted">لا توجد مواد مضافة لفصولك بعد.</div>';
     } else if (!nav.subj) {
@@ -2602,7 +2648,7 @@ async function studentQuizzes() {
       const p = nav.sem.split('-');
       html += headRow('📘 مواد ' + esc(semLabel(p[0], p[1])), '', 'navBack()');
       groups[nav.sem].forEach(sj => {
-        html += navCard('📘', sj.name, quizzes.filter(q => q.subject_id === sj.id).length + ' اختبار', "navSubj('" + sj.id + "')");
+        html += navCard('📘', sj.name, qCountFor(quizzes, [sj.id]) + ' اختبار', "navSubj('" + sj.id + "')");
       });
     } else {
       // الخطوة 3: اختبارات المادة + تبويب «الأسئلة المميزة بنجمة ⭐» الخاص بهذه المادة
