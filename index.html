@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.6.0";
+const SITE_BUILD_VERSION = "9.7.0";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -848,11 +848,13 @@ header.top .top-actions>.refresh-btn{background:#f59e0b;color:#1b2433;border-col
 .tab-slide{animation:slideTabContent .28s ease-out}
 @media (prefers-reduced-motion:reduce){.tab-slide{animation:none}}
 /* v9.5: الظهور المتتالي الطافي للبطاقات (Staggered Cascade Reveal) — CSS نقي */
-@keyframes cardFloatReveal{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes cardFloatReveal{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 #app.norerun>*,#app.norerun .card{animation:none}
-#app .casc{animation:cardFloatReveal .45s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*85ms)}
+#app .casc{animation:cardFloatReveal .65s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*140ms)}
 #app .casc-done{animation:none}
 @media (prefers-reduced-motion:reduce){#app .casc{animation:none}}
+.mini-head{padding:7px 14px;margin-bottom:8px}
+.mini-head h2{margin:0;font-size:15px;line-height:1.4}
 /* v9.6: عرض مضغوط (Compact) وسطر عنوان موحّد مع زر الرجوع */
 .head-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin-bottom:10px}
 .head-row .hr-t{min-width:0;flex:1}
@@ -989,7 +991,7 @@ main#app{padding:10px 10px 90px}
   </div>
   <div class="top-links" id="topLinks">
     <a class="tl wa" id="tlWa" href="https://wa.me/963935706565" target="_blank" rel="noopener" onclick="this.href=contactWaHref()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="tt-f">واتساب الإدارة</span><span class="tt-s">الإدارة</span></a>
-    <a class="tl chan" href="https://chat.whatsapp.com/LQn5ZcligS7LF2TJIebQGe?s=cl&p=a&iam=2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.8 3 2.6 3 5.2"/></svg><span class="tt-f">جروب المنصة الرسمي</span><span class="tt-s">الجروب</span></a>
+    <a class="tl chan" id="tlGroup" href="https://chat.whatsapp.com/LQn5ZcligS7LF2TJIebQGe?s=cl&p=a&iam=2" target="_blank" rel="noopener" onclick="this.href=GROUP_LINK"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.8 3 2.6 3 5.2"/></svg><span class="tt-f">جروب المنصة الرسمي</span><span class="tt-s">الجروب</span></a>
     <a class="tl sculpt" href="https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3C5 3 3.5 5 4 8c.3 2 1.3 3 1.7 5.5.5 3 .8 7.5 2.6 7.5s1.4-6 3.7-6 1.9 6 3.7 6 2.1-4.5 2.6-7.5c.4-2.5 1.4-3.5 1.7-5.5.5-3-1-5-3.5-5-1.8 0-2.7 1-4.5 1S9.3 3 7.5 3z"/></svg><span class="tt-f">قناة النحت</span><span class="tt-s">النحت</span></a>
     <a class="tl insta" href="https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg><span class="tt-f">إنستغرام ليث</span><span class="tt-s">إنستغرام</span></a>
   </div>
@@ -1029,12 +1031,14 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.6.0';
+const APP_CODE_VERSION = '9.7.0';
 
 /* ===== ثوابت ===== */
-const SITE_WA = '0935706565';
+const SITE_WA_DEFAULT = '0935706565';
+let SITE_WA = SITE_WA_DEFAULT; // v9.7: قابل للتعديل من تبويب الإعدادات (جدول ai_settings)
 /* رابط جروب واتساب المنصة الرسمي (يُستخدم في الدعوات) */
-const GROUP_LINK = 'https://chat.whatsapp.com/LQn5ZcligS7LF2TJIebQGe?s=cl&p=a&iam=2';
+const GROUP_LINK_DEFAULT = 'https://chat.whatsapp.com/LQn5ZcligS7LF2TJIebQGe?s=cl&p=a&iam=2';
+let GROUP_LINK = GROUP_LINK_DEFAULT; // v9.7: قابل للتعديل من تبويب الإعدادات
 const BOTH = 'كلاهما';
 const GEMINI_DEFAULT_MODEL = 'gemini-3-flash-preview';
 
@@ -2109,6 +2113,7 @@ async function boot() {
       S.cred = null;
     }
   }
+  loadPublicContact(true);
   try { const mt0 = await checkMaintenance(); if (mt0) MAINT.on = true; } catch (e) {}
   renderAuth('login');
 }
@@ -2321,6 +2326,7 @@ async function bgValidate() {
     OFF.booting = false;
     updateOfflineBadge();
     if (!isOnline() || S.role !== 'student' || !S.user) return;
+    loadPublicContact();
     { const mt = await checkMaintenance(); if (mt) { MAINT.on = true; return maintKick(); } }
     const me = await srpc('app_login'); // أي خطأ هوية يسجّل الخروج تلقائياً عبر handleAuthErr
     if (S.role !== 'student' || !me || !me.user) return;
@@ -2384,7 +2390,7 @@ async function renderPending() {
   setApp('<div class="auth-wrap"><div class="card center">' + body +
     '<p class="small muted">اسم المستخدم: <b dir="ltr">' + esc(S.user.username) + '</b></p><div class="btn-row" style="flex-direction:column">' +
     (req && req.status === 'pending' ? '<button class="btn block" onclick="showPayment(' + "S.pendingReq" + ',\'new\')">عرض بيانات الدفع</button>' : '') +
-    '<a class="btn wa block" href="https://wa.me/963935706565" target="_blank" rel="noopener">تواصل عبر واتساب</a>' +
+    '<a class="btn wa block" href="' + esc(waLink(SITE_WA, '')) + '" target="_blank" rel="noopener">تواصل عبر واتساب</a>' +
     '<button class="btn ghost block" onclick="routeStudent()">تحديث الحالة</button></div></div></div>');
   S.pendingReq = req;
 }
@@ -2846,7 +2852,7 @@ async function studentNotes() {
     const data = (nr.data || []).filter(instOk);
     S.cache.notes = data;
     getContactWa();
-    let html = '<div class="card"><h2>📚 متجر النوط الطبية</h2><p class="muted small" style="margin:0">اختر النوطة التي تناسبك واستعرض تفاصيلها.</p></div>';
+    let html = '<div class="card mini-head"><h2>📚 متجر النوط الطبية</h2></div>';
     if (!data.length) html += '<div class="card center muted">لا توجد نوط حالياً لمعهدك.</div>';
     else {
       html += '<div class="shop-grid">';
@@ -2880,7 +2886,7 @@ async function studentCourses() {
     getContactWa();
     const list = (cr.data || []).filter(c => (!c.year || !c.semester || hasSem(S.user, c.year, c.semester)) && instOk(c));
     S.cache.courses = list;
-    let html = '<div class="card"><h2>🎓 الدورات التدريبية المعتمدة</h2></div>';
+    let html = '<div class="card mini-head"><h2>🎓 الدورات التدريبية المعتمدة</h2></div>';
     if (!list.length) html += '<div class="card center muted">لا توجد دورات حالياً لمعهدك.</div>';
     else html += '<div class="shop-grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">';
     list.forEach(c => {
@@ -2941,7 +2947,7 @@ async function studentAds() {
     const ar = await dsGet('ads', FETCH.ads, ['images']);
     const data = ar.data || [];
     S.cache.ads = data;
-    let html = '<div class="card"><h2>📢 الإعلانات</h2><p class="muted small" style="margin:0">آخر الإعلانات والعروض. اضغط على أي إعلان لاستعراض تفاصيله والتواصل مع صاحبه.</p></div>';
+    let html = '<div class="card mini-head"><h2>📢 الإعلانات</h2></div>';
     if (!data.length) html += '<div class="card center muted">لا توجد إعلانات حالياً.</div>';
     else {
       html += '<div class="shop-grid">';
@@ -3736,7 +3742,7 @@ function remindPayWA(id) {
     'عذراً .. لم يتم قبولك في منصة الاختبارات نظراً لعدم تسديدك رسم الاشتراك المقدر ب ' + fee.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ل.س.ج\n' +
     'يرجى تسديد المبلغ ليتم قبولك بالمنصة - سيبقى الطلب قيد المراجعة 36 ساعة ويحذف في حال عدم استكمال إجراءات الدفع\n\n' +
     'تاريخ و توقيت التسجيل : ' + fmtDate(r.created_at) + '\n\n' +
-    '_ للتواصل مع الإدارة : 0935706565\n' +
+    '_ للتواصل مع الإدارة : ' + SITE_WA + '\n' +
     '_ رابط المنصة :\nhttps://khalilalsyed9-coder.github.io/laith-dt/\n\n' +
     '_ باركود الدفع في الاسفل\n\n' +
     'ندعو الله بالتوفيق للجميع 🌹';
@@ -4000,7 +4006,7 @@ async function deleteAd(id) {
 const LINK_CH_PLATFORM = 'https://whatsapp.com/channel/0029Vb9Up6H4IBhHAEI2k42L';
 const LINK_CH_SCULPT = 'https://whatsapp.com/channel/0029VbEHcpnBPzjf9wnWIf2R';
 const LINK_INSTA = 'https://www.instagram.com/laith_al_sayed?jplx=MTA1OW5jdzJmanhyaQ==';
-function contactWaHref() { return waLink((S.cache && S.cache.contactWa) || SITE_WA, 'السلام عليكم، أرغب بالتواصل مع إدارة المنصة'); }
+function contactWaHref() { return waLink(SITE_WA, 'السلام عليكم، أرغب بالتواصل مع إدارة المنصة'); }
 function studentContact() {
   const items = [
     ['wa', '💬', 'واتساب الإدارة', 'للاستفسار عن التفعيل والدفع والمشاكل التقنية، أو لأي سؤال يخص حسابك. نرد عليك بأسرع وقت ممكن.', contactWaHref(), 'فتح المحادثة 💬'],
@@ -4637,17 +4643,21 @@ async function broadcastPayment() {
   const targets = [];
   INSTITUTES.concat([BOTH]).forEach(i => [1, 2].forEach(y => [1, 2].forEach(s => targets.push({ institute: i, year: y, semester: s }))));
   const what = [wa ? 'الرقم: ' + wa : '', code ? 'الكود: ' + code : '', qr ? 'الباركود: مرفوع ✓' : ''].filter(Boolean).join(' • ');
-  if (!confirm('سيتم نسخ (' + what + ') إلى ' + targets.length + ' فصلاً دراسياً (كل المعاهد وكل السنوات والفصول).\nلن يتغيّر مبلغ الاشتراك. هل تريد المتابعة؟')) return;
+  if (!confirm('سيتم نسخ (' + what + ') إلى ' + targets.length + ' فصلاً دراسياً (كل المعاهد وكل السنوات والفصول).\nلن يتغيّر سعر الاشتراك الخاص بكل معهد/فصل إطلاقاً. هل تريد المتابعة؟')) return;
   const btn = document.querySelector('.btn.bulk'); if (btn) btn.disabled = true;
   try {
+    // v9.7: نعمّم الرقم والكود والباركود فقط؛ حقل subscription_price لا يدخل في أي تحديث هنا أبداً
     const vals = {};
     if (qr) vals.sham_cash_qr_url = qr;
     if (code) vals.sham_cash_code = code;
     if (wa) vals.admin_whatsapp = wa;
+    delete vals.subscription_price;
     const key = x => x.institute + '|' + Number(x.year) + '|' + Number(x.semester);
     const have = {};
-    ((await acGet('payments')) || []).forEach(x => { have[key(x)] = x; });
-    for (const tg of targets.filter(x => !have[key(x)])) { // الفصول التي لا سجل لها بعد: ننشئها بالقيم الجديدة وسعر فارغ
+    const fr = await AF('payment_settings').select('id,institute,year,semester'); // قراءة طازجة من القاعدة لا من الكاش
+    if (fr.error) throw fr.error;
+    (fr.data || []).forEach(x => { have[key(x)] = x; });
+    for (const tg of targets.filter(x => !have[key(x)])) { // فصول بلا سجل: تُنشأ بالقيم الجديدة وسعر فارغ (لا يُوحَّد أي سعر)
       const r = await AF('payment_settings').upsert(Object.assign({ institute: tg.institute, year: tg.year, semester: tg.semester, sham_cash_qr_url: '', sham_cash_code: '', subscription_price: '', admin_whatsapp: '' }, vals),
         { onConflict: 'institute,year,semester', ignoreDuplicates: true });
       if (r.error) throw r.error;
@@ -4655,7 +4665,7 @@ async function broadcastPayment() {
     const res = await Promise.all(targets.filter(x => have[key(x)]).map(x => AF('payment_settings').update(vals).eq('id', have[key(x)].id)));
     const bad = res.find(r => r && r.error); if (bad) throw bad.error;
     acBump('payments'); bumpVersion(); S.cache.contactWa = null;
-    toast('تم تعميم بيانات الدفع على ' + targets.length + ' فصلاً ⚡', 'good'); adminPayment();
+    toast('تم تعميم الرقم والكود على ' + targets.length + ' فصلاً ⚡ (الأسعار بقيت كما هي)', 'good'); adminPayment();
   } catch (e) { if (btn) btn.disabled = false; dbErr(e, 'broadcastPayment'); }
 }
 function changePayInst(val) { A.payInst = val; adminPayment(); }
@@ -5194,6 +5204,7 @@ function renderResultsView() {
 /* ---- الإعدادات ---- */
 function adminSettings() {
   body('<div class="card maint-adm" id="maintBox"><h2>🚧 وضع الصيانة</h2><p class="muted small">جارٍ قراءة الحالة...</p></div>' +
+    contactCard() +
     logosCard() +
     '<div class="card"><h2>🔐 بيانات حساب المدير</h2>' +
     '<label>اسم المستخدم الجديد</label><input id="ad_user" class="input" dir="ltr" value="' + esc(S.admin.username) + '">' +
@@ -5203,6 +5214,7 @@ function adminSettings() {
     '<div class="card"><h2>⚠️ منطقة الخطر</h2><p class="muted small">يحذف جميع الطلاب والطلبات والنتائج، ويُبقي حساب المدير وإعدادات الدفع والمواد والاختبارات والنوط والدورات.</p>' +
     '<button class="btn danger block" onclick="resetPlatform()">تصفير بيانات المنصة بالكامل</button></div>');
   maintPaint();
+  loadContactAdmin();
   loadLogos(true).then(() => { const c = $('instCard'); if (c && A.tab === 'settings' && !c.contains(document.activeElement)) c.outerHTML = logosCard(); });
 }
 function logosCard() {
@@ -5372,17 +5384,65 @@ async function handleImage(input, key, prevId, maxDim, quality) {
 }
 
 /* ===== رقم واتساب التواصل ===== */
-async function getContactWa() {
-  if (S.cache.contactWa) return S.cache.contactWa;
-  let n = SITE_WA;
+async function getContactWa() { // v9.7: رقم واحد عام يحدّده المدير من الإعدادات
+  S.cache.contactWa = SITE_WA;
+  return SITE_WA;
+}
+
+/* ===== v9.7: روابط التواصل الرسمية (رقم الإدارة + جروب المنصة) ديناميكية ===== */
+function validWaInput(x) { const d = normPhone(String(x || '').trim()); return /^9639\d{8}$/.test(d); }
+function validGroupLink(x) {
+  try { const u = new URL(String(x || '').trim()); return u.protocol === 'https:' && /^(chat\.|www\.)?whatsapp\.com$|^wa\.me$/.test(u.hostname); } catch (e) { return false; }
+}
+function applyPublicContact(d, save) {
+  if (!d || typeof d !== 'object') return;
+  if (d.admin_whatsapp && validWaInput(d.admin_whatsapp)) SITE_WA = String(d.admin_whatsapp).trim();
+  if (d.group_link && validGroupLink(d.group_link) && !/^https:\/\/(www\.)?whatsapp\.com\/?$/.test(String(d.group_link).trim())) GROUP_LINK = String(d.group_link).trim();
+  if (S && S.cache) S.cache.contactWa = SITE_WA;
+  const w = document.getElementById('tlWa'); if (w) w.href = waLink(SITE_WA, 'السلام عليكم، أرغب بالتواصل مع إدارة المنصة');
+  const g = document.getElementById('tlGroup'); if (g) g.href = GROUP_LINK;
+  if (save) { try { localStorage.setItem('pubContact_v1', JSON.stringify({ admin_whatsapp: SITE_WA, group_link: GROUP_LINK })); } catch (e) {} }
+}
+var PC_LAST = 0;
+async function loadPublicContact(force) {
+  if (!force && Date.now() - PC_LAST < 60000) return;
+  PC_LAST = Date.now();
+  try { applyPublicContact(await rpc('get_public_contact'), true); } catch (e) { PC_LAST = 0; }
+}
+try { applyPublicContact(JSON.parse(localStorage.getItem('pubContact_v1') || 'null')); } catch (e) {}
+function contactCard() {
+  return '<div class="card" id="contactCard"><h2>روابط التواصل الرسمية (قابلة للتعديل في أي وقت) 🔗</h2>' +
+    '<p class="muted small">أي تغيير تحفظه هنا ينعكس فوراً على زرّي «الإدارة» و«الجروب» في الشريط العلوي، ورسالة التذكير بالدفع، ودعوة الجروب بعد القبول، وتبويب التواصل عند الطالب.</p>' +
+    '<label>رقم واتساب الإدارة 📞</label><input id="ct_wa" class="input" dir="ltr" inputmode="tel" placeholder="09XXXXXXXX أو 9639XXXXXXXX أو +9639XXXXXXXX" value="' + esc(SITE_WA) + '">' +
+    '<div class="small muted" id="ct_prev" dir="ltr" style="margin:-4px 0 8px"></div>' +
+    '<label>رابط جروب المنصة الرسمي 💬</label><input id="ct_group" class="input" dir="ltr" placeholder="https://chat.whatsapp.com/..." value="' + esc(GROUP_LINK) + '">' +
+    '<div id="ct_err"></div><div class="btn-row"><button class="btn ok" onclick="saveContactLinks()">حفظ الروابط ✅</button></div></div>';
+}
+function contactPrev() { const e = $('ct_wa'), p = $('ct_prev'); if (!e || !p) return; p.textContent = validWaInput(e.value) ? 'سيُفتح عبر: https://wa.me/' + normPhone(e.value.trim()) : (e.value.trim() ? 'صيغة الرقم غير صحيحة' : ''); }
+async function loadContactAdmin() {
   try {
-    const r = await dsGet('payment_wa', FETCH.wa);
-    const rows = (r.data || []).filter(x => x.admin_whatsapp && (!S.user || instOk(x)));
-    const pref = S.user ? (rows.find(x => x.institute === S.user.institute && hasSem(S.user, x.year, x.semester)) || rows.find(x => hasSem(S.user, x.year, x.semester))) : null;
-    n = (pref || rows[0] || {}).admin_whatsapp || SITE_WA;
-  } catch (e) { if (!e || e.message !== 'OFFLINE_NO_CACHE') console.error(e); }
-  S.cache.contactWa = n;
-  return n;
+    const r = await AF('ai_settings').select('*').eq('id', 1).maybeSingle();
+    if (r.error || !r.data) { contactPrev(); return; }
+    applyPublicContact({ admin_whatsapp: r.data.admin_whatsapp, group_link: r.data.group_link }, true);
+    const w = $('ct_wa'), g = $('ct_group');
+    if (w && A.tab === 'settings' && document.activeElement !== w) w.value = SITE_WA;
+    if (g && A.tab === 'settings' && document.activeElement !== g) g.value = GROUP_LINK;
+  } catch (e) {}
+  contactPrev(); const w = $('ct_wa'); if (w) w.oninput = contactPrev;
+}
+async function saveContactLinks() {
+  const wa = v('ct_wa').trim(), gl = v('ct_group').trim();
+  errBox('ct_err', '');
+  if (!validWaInput(wa)) return errBox('ct_err', 'رقم الواتساب غير صحيح: اكتب رقماً سورياً بصيغة 09XXXXXXXX أو 9639XXXXXXXX أو +9639XXXXXXXX');
+  if (!validGroupLink(gl)) return errBox('ct_err', 'رابط الجروب غير صحيح: يجب أن يكون رابط واتساب آمناً يبدأ بـ https://chat.whatsapp.com/');
+  const { error } = await AF('ai_settings').upsert({ id: 1, admin_whatsapp: wa, group_link: gl, updated_at: new Date().toISOString() });
+  if (error) {
+    if (/admin_whatsapp|group_link|column|schema/i.test(error.message || '')) return errBox('ct_err', 'نفّذ كود SQL الخاص بالإصدار 9.7 في Supabase أولاً ثم أعد المحاولة');
+    return dbErr(error);
+  }
+  applyPublicContact({ admin_whatsapp: wa, group_link: gl }, true);
+  bumpVersion();
+  toast('تم حفظ روابط التواصل وتحديثها في المنصة ✅', 'good');
 }
 
 /* ===== العملة: ل.س جديدة ===== */
@@ -5603,6 +5663,7 @@ async function hardRefresh() {
   window.location.href = window.location.pathname + '?v=' + Date.now();
 }
 async function refreshData() {
+  loadPublicContact(true);
   const b = $('refreshBtn'); if (b && b.disabled) return;
   if (S.role === 'student' && S.quiz && !S.quiz.done) return toast('أنهِ الاختبار الحالي أولاً ثم اضغط تحديث', 'bad');
   if (navigator.onLine === false || !sb) return toast('التحديث يتطلب اتصالاً بالإنترنت', 'bad');
@@ -5640,11 +5701,11 @@ var AUTH_ORDER = ['register', 'login', 'free']; // اليمين → اليسار
 var CASC_KEY = '', CASC_T = 0;
 function cascade(key) { // ظهور متتالي عند تغيّر مستوى القائمة؛ وإعادة الرسم الصامتة لنفس المستوى تكمل الحركة بسلاسة دون وميض
   const app = document.getElementById('app'), now = Date.now(); let el0 = 0;
-  if (key === CASC_KEY) { if (app) app.classList.add('norerun'); el0 = now - CASC_T; if (el0 > 1500) return; }
+  if (key === CASC_KEY) { if (app) app.classList.add('norerun'); el0 = now - CASC_T; if (el0 > 2100) return; }
   else { CASC_KEY = key; CASC_T = now; if (app) app.classList.remove('norerun'); }
   document.querySelectorAll('#app .navcard,#app .quiz-line,#app .fq-open,#app .fq-lock').forEach(function (e, i) {
     e.style.setProperty('--i', Math.min(i, 10));
-    if (el0) e.style.animationDelay = 'calc(var(--i,0)*85ms - ' + el0 + 'ms)';
+    if (el0) e.style.animationDelay = 'calc(var(--i,0)*140ms - ' + el0 + 'ms)';
     e.classList.add('casc');
     e.addEventListener('animationend', function () { e.classList.remove('casc'); e.classList.add('casc-done'); }, { once: true });
   });
