@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.9.2";
+const SITE_BUILD_VERSION = "9.9.3";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -921,6 +921,28 @@ main#app{padding:10px 10px 90px}
   .cq-card.cq-free{background:rgba(34,197,94,.12)}
   .cq-card.cq-lock{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.22)}
 }
+
+/* v9.9.3: إصلاح ألوان البطاقات في الوضع النهاري + منع تصادم شريط المادة مع الرأس */
+:root{color-scheme:light dark}
+#app .subj-sticky,.subj-sticky{position:static!important;top:auto!important;box-shadow:var(--shadow)}
+/* الوضع النهاري (افتراضي) */
+.cq-card,.sqcard,.subject,#app .navcard,.ccard{background:#ffffff!important;border:1px solid #e2e8f0!important;box-shadow:0 4px 12px rgba(15,23,42,.05)!important}
+.cq-card.cq-free{background:#f0fdf4!important;border-color:#22c55e!important}
+.cq-card.cq-lock{background:#f9fafb!important;border:1px dashed #cbd5e1!important}
+.cq-t,.sqcard b,.subject h4,#app .navcard .nt b,.ccard h3{color:#0f172a!important;font-weight:800!important}
+.cq-m,.sqcard .small.muted,.sqcard .muted,.subject .muted,#app .navcard .small,.ccard .cnt{color:#475569!important;font-weight:600!important}
+.cq-m .ok{color:#166534!important}.cq-m .warn{color:#92400e!important}
+.cq-ic,.cq-go.ghost{background:#eef2f7;color:#0f172a}
+/* الوضع الليلي: زجاجي داكن + نص أبيض + عدد أسئلة سماوي فاتح */
+@media (prefers-color-scheme: dark){
+  .cq-card,.sqcard,.subject,#app .navcard,.ccard{background:rgba(30,41,59,.72)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 4px 14px rgba(0,0,0,.28)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .cq-card.cq-free{background:rgba(34,197,94,.12)!important;border-color:rgba(34,197,94,.55)!important}
+  .cq-card.cq-lock{background:rgba(255,255,255,.04)!important;border:1px dashed rgba(255,255,255,.22)!important}
+  .cq-t,.sqcard b,.subject h4,#app .navcard .nt b,.ccard h3{color:#ffffff!important}
+  .cq-m,.sqcard .small.muted,.sqcard .muted,.subject .muted,#app .navcard .small,.ccard .cnt{color:#38bdf8!important}
+  .cq-m .ok{color:#86efac!important}.cq-m .warn{color:#fcd34d!important}
+  .cq-ic,.cq-go.ghost{background:rgba(255,255,255,.1);color:#e2e8f0}
+}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -1140,7 +1162,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.9.2';
+const APP_CODE_VERSION = '9.9.3';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
