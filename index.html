@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.9.3";
+const SITE_BUILD_VERSION = "9.9.4";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -1162,7 +1162,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.9.3';
+const APP_CODE_VERSION = '9.9.4';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
@@ -3345,6 +3345,7 @@ const ADMIN_FETCH = {
     } catch (e) { console.error('adm_hidden_ids', e); list.forEach(x => { x.is_hidden = x.is_hidden === true; }); }
     return list;
   },
+  nota: async () => notaRpc('list'),
   notes: async () => qres(await AF('notes').select('*').order('title')),
   courses: async () => qres(await AF('courses').select('*').order('title')),
   payments: async () => qres(await AF('payment_settings').select('*')),
@@ -3354,8 +3355,8 @@ const ADMIN_FETCH = {
   keys: async () => qres(await AF('gemini_keys').select('*').order('created_at')),
   model: async () => { const r = await AF('ai_settings').select('*').eq('id', 1).maybeSingle(); if (r.error) throw r.error; return (r.data && r.data.gemini_model) || GEMINI_DEFAULT_MODEL; }
 };
-const ADMIN_NEED = { ads: ['ads'], users: ['requests', 'users', 'payments'], quizzes: ['subjects', 'quizzes'], notes: ['notes'], courses: ['courses'], payment: ['payments'], results: ['results', 'subjects'], drafts: ['drafts'], gemini: ['keys', 'model', 'storage'], stats: ['users', 'requests', 'finance'], excel: ['users', 'subjects'] };
-const ADMIN_EXT = { excel: ['users'], stats: ['users', 'requests', 'finance'], users: ['requests', 'users'], results: ['results'], drafts: ['drafts'], gemini: ['keys', 'storage'] };
+const ADMIN_NEED = { ads: ['ads'], users: ['requests', 'users', 'payments'], quizzes: ['subjects', 'quizzes'], notes: ['notes'], nota: ['nota'], courses: ['courses'], payment: ['payments'], results: ['results', 'subjects'], drafts: ['drafts'], gemini: ['keys', 'model', 'storage'], stats: ['users', 'requests', 'finance'], excel: ['users', 'subjects'] };
+const ADMIN_EXT = { nota: ['nota'], excel: ['users'], stats: ['users', 'requests', 'finance'], users: ['requests', 'users'], results: ['results'], drafts: ['drafts'], gemini: ['keys', 'storage'] };
 function acGet(k) {
   if (!APP_CACHE.admin[k]) {
     const p = ADMIN_FETCH[k]();
@@ -3386,7 +3387,7 @@ async function acRevalidate(tab) {
   const ae = document.activeElement;
   if (changed && A.tab === tab && !A.builder && !$('modalRoot').innerHTML && !(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))) ADMIN_FN()[tab]();
 }
-function ADMIN_FN() { return { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, courses: adminCourses, ads: adminAds, payment: adminPayment, results: adminResults, drafts: adminDrafts, gemini: adminGemini, stats: adminStats, excel: adminExcel, suggestions: adminSuggestions, settings: adminSettings }; }
+function ADMIN_FN() { return { users: adminUsers, quizzes: adminQuizzes, notes: adminNotes, nota: adminNota, courses: adminCourses, ads: adminAds, payment: adminPayment, results: adminResults, drafts: adminDrafts, gemini: adminGemini, stats: adminStats, excel: adminExcel, suggestions: adminSuggestions, settings: adminSettings }; }
 
 function enterAdmin() {
   stopVersionWatch();
@@ -3401,7 +3402,7 @@ function enterAdmin() {
   renderAdmin();
 }
 function renderAdmin() {
-  const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['courses', 'الدورات'], ['ads', 'الإعلانات 📢'], ['payment', 'الدفع'], ['results', 'النتائج'], ['drafts', 'الاختبارات المؤقتة 📝'], ['gemini', 'مفاتيح الذكاء الاصطناعي 🔑'], ['stats', 'الإحصائيات والمحاسبة 💰'], ['excel', 'سجل الإكسل 📊'], ['suggestions', 'الاقتراحات 💡'], ['settings', 'الإعدادات']];
+  const tabs = [['users', 'المستخدمون والطلبات'], ['quizzes', 'الاختبارات'], ['notes', 'النوط'], ['nota', 'مبيع النوط 📓'], ['courses', 'الدورات'], ['ads', 'الإعلانات 📢'], ['payment', 'الدفع'], ['results', 'النتائج'], ['drafts', 'الاختبارات المؤقتة 📝'], ['gemini', 'مفاتيح الذكاء الاصطناعي 🔑'], ['stats', 'الإحصائيات والمحاسبة 💰'], ['excel', 'سجل الإكسل 📊'], ['suggestions', 'الاقتراحات 💡'], ['settings', 'الإعدادات']];
   const tb = '<div class="tabs admin-tabs">' + tabs.map(t => '<button class="tab ' + (A.tab === t[0] ? 'active' : '') + '" data-t="' + t[0] + '" onclick="adminTab(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div><div id="adminBody">' + (acReady(ADMIN_NEED[A.tab] || []) ? '' : loadingHtml()) + '</div>';
   setApp(tb); slInd(document.querySelector('.admin-tabs'), 'admin');
   ADMIN_FN()[A.tab]();
@@ -6274,6 +6275,141 @@ async function sugSend() {
 }
 
 /* ---- المدير: تبويب الاقتراحات 💡 ---- */
+/* ===== مبيع النوط (للمدير فقط): كل العمليات عبر adm_nota التي تتحقق من المدير داخل السيرفر ===== */
+const NOTA = { sub: 'new', types: [], sales: [], busy: false };
+const NOTA_GROUPS = ['الفئة الأولى', 'الفئة الثانية', 'الفئة الثالثة', 'الفئة الرابعة', 'الفئة الخامسة', 'الفئة السادسة', 'الفئة السابعة', 'الفئة الثامنة', 'غير محدد'];
+const NOTA_TITLE = 'منصة اختبارات ليث السيد';
+function notaRpc(action, data) { return rpc('adm_nota', Object.assign({ p_action: action, p_data: data || {} }, adminCred())); }
+function notaDigits(v) { return String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }
+function notaNum(v) { const t = notaDigits(v).replace(/[,،٬\s]|ل\.?س/g, ''); return /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; }
+function notaMoney(n) { return Number(n || 0).toLocaleString('en-US') + ' ل.س'; }
+function notaPaid(r) { return r.is_gift ? 'هدية' : notaMoney(r.paid_amount); }
+function notaDate(d) { const x = new Date(d), z = n => String(n).padStart(2, '0'); return x.getFullYear() + '-' + z(x.getMonth() + 1) + '-' + z(x.getDate()); }
+function notaPhone(v) {
+  let p = notaDigits(v).replace(/[\s\-()+]/g, '');
+  if (/^00/.test(p)) p = p.slice(2);
+  if (/^09\d{8}$/.test(p)) p = '963' + p.slice(1);
+  else if (/^9\d{8}$/.test(p)) p = '963' + p;
+  return /^\d{10,15}$/.test(p) ? p : '';
+}
+async function adminNota() {
+  let d;
+  try { d = await acGet('nota'); }
+  catch (e) { if (A.tab === 'nota') body('<div class="card">تعذر تحميل بيانات مبيع النوط. تأكد من تنفيذ كود SQL ثم اضغط تحديث. <button class="btn sm" onclick="notaReload()">إعادة المحاولة</button></div>'); return; }
+  if (A.tab !== 'nota') return;
+  NOTA.types = (d && d.types) || []; NOTA.sales = (d && d.sales) || [];
+  // لا نعيد رسم النموذج أثناء تعبئته
+  if (NOTA.sub === 'new' && $('nt_name') && $('nt_name').value) return notaFillTypes();
+  notaRender();
+}
+function notaReload() { acBump('nota'); adminNota(); }
+function notaSub(k) { NOTA.sub = k; notaRender(); }
+function notaTypeOptions(sel) { return '<option value="">— اختر النوطة —</option>' + NOTA.types.map(t => '<option' + (t.name === sel ? ' selected' : '') + '>' + esc(t.name) + '</option>').join(''); }
+function notaFillTypes(sel) { const e = $('nt_type'); if (e) e.innerHTML = notaTypeOptions(sel || e.value); }
+function notaRender() {
+  const tabs = [['new', 'تسجيل طالب / طلب جديد ✍️'], ['table', 'جدول الطلاب الشامل (إكسل / PDF) 📊'], ['money', 'حسابات وصافي أرباح النوط 💰']];
+  let h = '<div class="tabs">' + tabs.map(t => '<button class="tab' + (NOTA.sub === t[0] ? ' active' : '') + '" onclick="notaSub(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>';
+  if (NOTA.sub === 'new') {
+    const inp = (id, label, extra) => '<label>' + label + '</label><input id="' + id + '" class="input" ' + (extra || '') + '>';
+    const sel = (id, label, opts) => '<label>' + label + '</label><select id="' + id + '" class="input">' + opts + '</select>';
+    h += '<div class="card"><button class="btn ok block" onclick="$(\'nt_add\').classList.toggle(\'hidden\')">إضافة نوطة جديدة ➕</button>' +
+      '<div id="nt_add" class="hidden">' + inp('nt_new', 'اسم النوطة الجديدة') + '<div class="btn-row"><button class="btn" onclick="notaAddType()">حفظ النوطة</button></div></div></div>' +
+      '<div class="card"><h3>طلب طالب جديد</h3>' + inp('nt_name', 'اسم الطالب الكامل') +
+      sel('nt_year', 'السنة الدراسية', '<option>السنة الأولى</option><option>السنة الثانية</option>') +
+      sel('nt_group', 'الفئة', NOTA_GROUPS.map(g => '<option>' + g + '</option>').join('')) +
+      sel('nt_type', 'نوع النوطة', notaTypeOptions()) +
+      inp('nt_phone', 'رقم تواصل الطالب (واتساب)', 'type="tel" dir="ltr" placeholder="09xxxxxxxx"') +
+      inp('nt_paid', 'المبلغ المدفوع من الطالب (رقم أو كلمة هدية)', 'placeholder="25000"') +
+      '<label style="display:block;margin:8px 0"><input type="checkbox" id="nt_gift" onchange="$(\'nt_paid\').disabled=this.checked"> هدية 🎁</label>' +
+      inp('nt_cost', 'مبلغ التكلفة على المدير (الطباعة) — لا يظهر للطالب', 'inputmode="numeric"') +
+      '<div class="btn-row"><button id="nt_save" class="btn wa block" onclick="notaSave()">حفظ وتخريج وصل PDF + فتح واتساب الطالب ✅📲</button></div></div>';
+  } else if (NOTA.sub === 'table') {
+    const heads = ['#', 'الاسم', 'السنة', 'الفئة', 'نوع النوطة', 'رقم التواصل', 'المبلغ المدفوع', 'التكلفة على المدير', 'التاريخ', 'إجراءات'];
+    h += '<div class="card"><div class="btn-row" style="margin:0 0 12px"><button class="btn" onclick="notaPDF()">تصدير جدول كـ PDF مرتب (بتنسيق إكسل) 📄</button><button class="btn ok" onclick="notaCSV()">تصدير ملف Excel (.csv) 📥</button></div>' +
+      '<div class="table-wrap"><table style="white-space:nowrap"><thead><tr>' + heads.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' +
+      (NOTA.sales.map((r, i) => '<tr>' + notaCells(r, i).map(c => '<td>' + esc(c) + '</td>').join('') + '<td><button class="btn sm" onclick="notaAgain(' + Number(r.id) + ')">وصل PDF 📄</button> <button class="btn sm danger" onclick="notaDel(' + Number(r.id) + ')">حذف 🗑️</button></td></tr>').join('') || '<tr><td colspan="10" class="center muted">لا توجد طلبات بعد. سجّل أول طلب من التبويب الأول.</td></tr>') +
+      '</tbody></table></div></div>';
+  } else {
+    const paid = NOTA.sales.reduce((a, r) => a + (r.is_gift ? 0 : Number(r.paid_amount || 0)), 0);
+    const cost = NOTA.sales.reduce((a, r) => a + Number(r.cost_amount || 0), 0);
+    const card = (t, v, c) => '<div class="stat"><div class="muted">' + t + '</div><h2 style="margin:8px 0 0;color:' + c + '"><bdi>' + notaMoney(v) + '</bdi></h2></div>';
+    h += '<div class="grid">' + card('إجمالي المبالغ المدفوعة من الطلاب', paid, 'var(--primary)') + card('إجمالي تكاليف الطباعة (مع الهدايا)', cost, 'var(--warn)') + card('صافي الربح الفعلي', paid - cost, paid >= cost ? 'var(--ok)' : 'var(--bad)') + '</div>';
+  }
+  body(h);
+}
+function notaCells(r, i) { return [i + 1, r.student_name, r.study_year, r.group_number, r.nota_type, r.phone, notaPaid(r), notaMoney(r.cost_amount), notaDate(r.created_at)]; }
+async function notaAddType() {
+  const name = $('nt_new').value.trim();
+  if (!name) return toast('اكتب اسم النوطة', 'bad');
+  try {
+    const t = await notaRpc('add_type', { name: name });
+    if (!NOTA.types.some(x => x.id === t.id)) NOTA.types.push(t);
+    acBump('nota'); notaFillTypes(t.name); $('nt_new').value = ''; $('nt_add').classList.add('hidden');
+    toast('تمت إضافة النوطة ✅', 'good');
+  } catch (e) { dbErr(e); }
+}
+async function notaSave() {
+  if (NOTA.busy) return;
+  const val = id => $(id).value.trim();
+  const gift = $('nt_gift').checked || val('nt_paid') === 'هدية';
+  const d = { student_name: val('nt_name'), study_year: val('nt_year'), group_number: val('nt_group'), nota_type: val('nt_type'), phone: notaDigits(val('nt_phone')), paid_amount: gift ? 0 : notaNum(val('nt_paid')), cost_amount: notaNum(val('nt_cost')), is_gift: gift };
+  if (!d.student_name) return toast('اكتب اسم الطالب', 'bad');
+  if (!d.nota_type) return toast('اختر نوع النوطة', 'bad');
+  if (!notaPhone(d.phone)) return toast('رقم الواتساب غير صحيح', 'bad');
+  if (isNaN(d.paid_amount)) return toast('اكتب المبلغ المدفوع أو كلمة هدية', 'bad');
+  if (isNaN(d.cost_amount)) return toast('اكتب تكلفة الطباعة (0 إن لم توجد)', 'bad');
+  const w = window.open('', '_blank'); // تُفتح قبل الانتظار كي لا يحجبها المتصفح
+  NOTA.busy = true; $('nt_save').disabled = true;
+  try {
+    const row = await notaRpc('add_sale', d);
+    NOTA.sales.unshift(row); acBump('nota');
+    notaReceipt(row, w);
+    const msg = NOTA_TITLE + '\nوصل استلام نوطة\nالاسم: ' + row.student_name + '\nالسنة: ' + row.study_year + '\nالفئة: ' + row.group_number + '\nالنوطة: ' + row.nota_type + '\nالتاريخ: ' + notaDate(row.created_at) + '\nالمدفوع: ' + notaPaid(row);
+    const url = 'https://wa.me/' + notaPhone(row.phone) + '?text=' + encodeURIComponent(msg);
+    notaRender();
+    openModal('<h3>تم حفظ الطلب ✅</h3><p>احفظ الوصل كملف PDF، ثم افتح واتساب وأرفقه.</p><div class="btn-row"><a class="btn wa" style="flex:1;text-decoration:none" target="_blank" rel="noopener" href="' + esc(url) + '">فتح واتساب الطالب 📲</a><button class="btn" onclick="notaAgain(' + Number(row.id) + ')">إعادة فتح الوصل 📄</button><button class="btn ghost" onclick="closeModal()">إغلاق</button></div>');
+  } catch (e) { if (w) w.close(); dbErr(e); }
+  finally { NOTA.busy = false; const b = $('nt_save'); if (b) b.disabled = false; }
+}
+function notaPrint(title, inner, page, w) {
+  w = w || window.open('', '_blank');
+  if (!w) return toast('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة', 'bad');
+  w.document.open();
+  w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>@page{size:' + page + ';margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:Cairo,Tahoma,Arial,sans-serif;color:#111;background:#fff;margin:0;padding:8px}h1,h2,p{text-align:center;margin:4px 0 10px;color:#0f2942}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #64748b;padding:6px;text-align:right;overflow-wrap:anywhere}th{background:#0f2942;color:#fff}thead{display:table-header-group}tr{break-inside:avoid}.bar{text-align:center;margin-bottom:10px}.bar button{font:bold 14px Tahoma;padding:8px 18px}@media print{.bar{display:none}}</style></head><body><div class="bar"><button onclick="window.print()">طباعة / حفظ PDF 📄</button></div>' + inner + '</body></html>');
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500);
+}
+// وصل الطالب: الحقول المسموحة فقط — التكلفة لا تُمرَّر إليه إطلاقاً
+function notaReceipt(r, w) {
+  const rows = [['اسم الطالب', r.student_name], ['السنة', r.study_year], ['الفئة', r.group_number], ['نوع النوطة', r.nota_type], ['التاريخ', notaDate(r.created_at)], ['المبلغ المدفوع', notaPaid(r)]];
+  notaPrint('وصل ' + r.student_name, '<h1>' + NOTA_TITLE + '</h1><h2>وصل استلام نوطة</h2><table style="font-size:14px">' + rows.map(x => '<tr><th style="width:35%">' + x[0] + '</th><td>' + esc(x[1]) + '</td></tr>').join('') + '</table>', 'A5', w);
+}
+function notaAgain(id) { const r = NOTA.sales.find(x => Number(x.id) === id); if (r) notaReceipt(r); }
+async function notaDel(id) {
+  if (!confirm('حذف هذا الطلب نهائياً؟')) return;
+  try { await notaRpc('del_sale', { id: id }); NOTA.sales = NOTA.sales.filter(x => Number(x.id) !== id); acBump('nota'); notaRender(); toast('تم الحذف', 'good'); }
+  catch (e) { dbErr(e); }
+}
+const NOTA_HEADS = ['#', 'الاسم', 'السنة', 'الفئة', 'نوع النوطة', 'رقم التواصل', 'المبلغ المدفوع', 'التكلفة على المدير', 'التاريخ'];
+function notaPDF() {
+  if (!NOTA.sales.length) return toast('لا توجد بيانات لتصديرها', 'bad');
+  notaPrint('جدول مبيع النوط', '<h1>' + NOTA_TITLE + ' — مبيع النوط</h1><p>تاريخ التقرير: ' + notaDate(Date.now()) + ' | عدد الطلبات: ' + NOTA.sales.length + '</p><table><thead><tr>' + NOTA_HEADS.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + NOTA.sales.map((r, i) => '<tr>' + notaCells(r, i).map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>', 'A4 landscape');
+}
+function notaCSV() {
+  if (!NOTA.sales.length) return toast('لا توجد بيانات لتصديرها', 'bad');
+  // حماية من حقن الصيغ في إكسل
+  const q = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const lines = [NOTA_HEADS.map(q).join(',')].concat(NOTA.sales.map((r, i) => {
+    const c = notaCells(r, i); c[6] = r.is_gift ? 'هدية' : Number(r.paid_amount); c[7] = Number(r.cost_amount);
+    return c.map((v, k) => k === 5 && /^\+?\d+$/.test(v) ? '="' + v + '"' : q(v)).join(',');
+  }));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'مبيع_النوط_' + notaDate(Date.now()) + '.csv';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
 async function adminSuggestions() {
   if (!A.sugs) body(loadingHtml()); else sugRender();
   try {
