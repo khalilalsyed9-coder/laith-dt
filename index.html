@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.9.4";
+const SITE_BUILD_VERSION = "9.9.6";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -1162,7 +1162,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.9.4';
+const APP_CODE_VERSION = '9.9.6';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
@@ -6307,13 +6307,14 @@ function notaSub(k) { NOTA.sub = k; notaRender(); }
 function notaTypeOptions(sel) { return '<option value="">— اختر النوطة —</option>' + NOTA.types.map(t => '<option' + (t.name === sel ? ' selected' : '') + '>' + esc(t.name) + '</option>').join(''); }
 function notaFillTypes(sel) { const e = $('nt_type'); if (e) e.innerHTML = notaTypeOptions(sel || e.value); }
 function notaRender() {
-  const tabs = [['new', 'تسجيل طالب / طلب جديد ✍️'], ['table', 'جدول الطلاب الشامل (إكسل / PDF) 📊'], ['money', 'حسابات وصافي أرباح النوط 💰']];
-  let h = '<div class="tabs">' + tabs.map(t => '<button class="tab' + (NOTA.sub === t[0] ? ' active' : '') + '" onclick="notaSub(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>';
+  const tabs = [['new', 'تسجيل طلب ✍️'], ['table', 'جدول الطلاب 📊'], ['money', 'صافي الأرباح 💰']];
+  let h = '<div class="tabs nota-tabs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible">' + tabs.map(t => '<button class="tab' + (NOTA.sub === t[0] ? ' active' : '') + '" style="min-width:0;font-size:11px;padding:8px 4px;text-align:center;white-space:normal" onclick="notaSub(\'' + t[0] + '\')">' + t[1] + '</button>').join('') + '</div>';
   if (NOTA.sub === 'new') {
     const inp = (id, label, extra) => '<label>' + label + '</label><input id="' + id + '" class="input" ' + (extra || '') + '>';
     const sel = (id, label, opts) => '<label>' + label + '</label><select id="' + id + '" class="input">' + opts + '</select>';
-    h += '<div class="card"><button class="btn ok block" onclick="$(\'nt_add\').classList.toggle(\'hidden\')">إضافة نوطة جديدة ➕</button>' +
-      '<div id="nt_add" class="hidden">' + inp('nt_new', 'اسم النوطة الجديدة') + '<div class="btn-row"><button class="btn" onclick="notaAddType()">حفظ النوطة</button></div></div></div>' +
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn ok" style="height:36px;font-size:13px;padding:0 14px" onclick="$(\'nt_add\').classList.toggle(\'hidden\')">إضافة نوطة جديدة ➕</button>' +
+      (NOTA.types.length ? '<button class="btn ghost" style="height:36px;font-size:13px;padding:0 14px" onclick="notaManage()">إدارة النوط 🗑️</button>' : '') + '</div>' +
+      '<div id="nt_add" class="card hidden">' + inp('nt_new', 'اسم النوطة الجديدة') + '<div class="btn-row"><button class="btn" onclick="notaAddType()">حفظ النوطة</button></div></div>' +
       '<div class="card"><h3>طلب طالب جديد</h3>' + inp('nt_name', 'اسم الطالب الكامل') +
       sel('nt_year', 'السنة الدراسية', '<option>السنة الأولى</option><option>السنة الثانية</option>') +
       sel('nt_group', 'الفئة', NOTA_GROUPS.map(g => '<option>' + g + '</option>').join('')) +
@@ -6344,8 +6345,19 @@ async function notaAddType() {
   try {
     const t = await notaRpc('add_type', { name: name });
     if (!NOTA.types.some(x => x.id === t.id)) NOTA.types.push(t);
-    acBump('nota'); notaFillTypes(t.name); $('nt_new').value = ''; $('nt_add').classList.add('hidden');
+    acBump('nota'); if (NOTA.types.length === 1 && !$('nt_name').value) notaRender(); notaFillTypes(t.name); $('nt_new').value = ''; $('nt_add').classList.add('hidden');
     toast('تمت إضافة النوطة ✅', 'good');
+  } catch (e) { dbErr(e); }
+}
+function notaManage() {
+  openModal('<h3>النوط المحفوظة</h3>' + (NOTA.types.map(t => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0"><span>' + esc(t.name) + '</span><button class="btn sm danger" onclick="notaDelType(' + Number(t.id) + ')">حذف 🗑️</button></div>').join('') || '<p class="muted">لا توجد نوط محفوظة.</p>') + '<div class="btn-row"><button class="btn ghost" onclick="closeModal()">إغلاق</button></div>');
+}
+async function notaDelType(id) {
+  if (!confirm('حذف هذه النوطة من القائمة؟ الطلبات المسجلة تبقى كما هي.')) return;
+  try {
+    await rpc('adm_nota_del_type', Object.assign({ p_id: id }, adminCred()));
+    NOTA.types = NOTA.types.filter(t => Number(t.id) !== id); acBump('nota');
+    notaFillTypes(); notaManage(); toast('تم حذف النوطة', 'good');
   } catch (e) { dbErr(e); }
 }
 async function notaSave() {
