@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
 /* رقم إصدار الموقع: ارفعه عند كل نشر؛ عند اختلافه عن المحفوظ في الهاتف يُمسح الكاش ويُعاد تحميل الصفحة تلقائياً مرة واحدة */
-const SITE_BUILD_VERSION = "9.9.6";
+const SITE_BUILD_VERSION = "9.9.7";
 (function () {
   try {
     var KEY = 'saved_build_version';
@@ -943,6 +943,11 @@ main#app{padding:10px 10px 90px}
   .cq-m .ok{color:#86efac!important}.cq-m .warn{color:#fcd34d!important}
   .cq-ic,.cq-go.ghost{background:rgba(255,255,255,.1);color:#e2e8f0}
 }
+/* v9.9.7: عناوين اختبارات القسم المجاني: داكنة في الوضع الفاتح وبيضاء في الداكن */
+#app .free-wrap .cq-list .cq-card b.cq-t{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;font-weight:700!important;opacity:1!important;text-shadow:none!important}
+@media (prefers-color-scheme: dark){
+  #app .free-wrap .cq-list .cq-card b.cq-t{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}
+}
 </style>
 
 <meta name="theme-color" content="#0f2942">
@@ -1162,7 +1167,7 @@ const SUPABASE_URL = 'https://rsngosowjdlkxzjklsmv.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_jTbnoTD0Rj4PPsaiM0plAQ_rUbI5ogP';
 
 // يُنصح بتغيير هذا الرقم عند كل تحديث للكود؛ يكتشفه تطبيق الطالب تلقائياً (كل 5 دقائق وعند فتح التطبيق) فيتفعّل زر «تحديث البيانات»
-const APP_CODE_VERSION = '9.9.6';
+const APP_CODE_VERSION = '9.9.7';
 
 /* ===== ثوابت ===== */
 const SITE_WA_DEFAULT = '0935706565';
@@ -6120,7 +6125,6 @@ async function renderFree(force) {
     });
     html += '</div>';
   }
-  if (N.inst) html += '<button type="button" class="btn sug-inline block" style="margin-top:10px" onclick="sugOpen()">اقترح للمنصة 💡</button>';
   html += '<button class="btn ghost block" style="margin-top:10px" onclick="renderAuth(\'login\')">العودة لتسجيل الدخول</button></div>';
   setApp(html);
   cascade('f|' + [N.inst, N.year, N.sem, N.subj].join('|'));
